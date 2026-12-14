@@ -17,6 +17,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 export interface InputProps extends Omit<TextInputProps, 'style'> {
   label?: string;
+  required?: boolean;
   error?: string;
   helperText?: string;
   secureToggle?: boolean;
@@ -30,6 +31,7 @@ export interface InputProps extends Omit<TextInputProps, 'style'> {
 export const Input = forwardRef<ComponentRef<typeof TextInput>, InputProps>(function Input(
   {
     label,
+    required = false,
     error,
     helperText,
     secureToggle = false,
@@ -61,12 +63,17 @@ export const Input = forwardRef<ComponentRef<typeof TextInput>, InputProps>(func
     ? theme.danger
     : focused
       ? theme.ring
-      : theme.border;
+      : theme.inputBorder;
 
   return (
     <View style={[styles.container, containerStyle]}>
       {label ? (
-        <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
+        <Text style={[styles.label, { color: theme.text }]}>
+          {label}
+          {required ? (
+            <Text style={{ color: theme.expense }}> *</Text>
+          ) : null}
+        </Text>
       ) : null}
 
       <View
@@ -115,7 +122,7 @@ export const Input = forwardRef<ComponentRef<typeof TextInput>, InputProps>(func
           >
             <Ionicons
               name={passwordHidden ? 'eye-outline' : 'eye-off-outline'}
-              size={20}
+              size={18}
               color={theme.mutedForeground}
             />
           </Pressable>
@@ -127,7 +134,7 @@ export const Input = forwardRef<ComponentRef<typeof TextInput>, InputProps>(func
       {error ? (
         <Text
           accessibilityRole="alert"
-          style={[styles.feedback, { color: theme.danger }]}
+          style={[styles.feedback, { color: theme.expense }]}
         >
           {error}
         </Text>
@@ -145,22 +152,22 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   label: {
-    fontSize: Typography.scale.sm.fontSize,
-    lineHeight: Typography.scale.sm.lineHeight,
+    fontSize: Typography.scale.base.fontSize,
+    lineHeight: Typography.scale.base.lineHeight,
     fontWeight: Typography.weights.medium,
   },
   fieldWrapper: {
-    minHeight: 48,
+    minHeight: 44,
     borderWidth: 1,
     borderRadius: Radii.lg,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: Spacing.md,
+    paddingHorizontal: Spacing.sm + 4,
     gap: Spacing.sm,
   },
   input: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 42,
     fontSize: Typography.scale.md.fontSize,
     lineHeight: Typography.scale.md.lineHeight,
     paddingVertical: Spacing.sm,

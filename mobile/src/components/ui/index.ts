@@ -17,3 +17,4 @@ export {
 } from './PickerSheet';
 export { Skeleton, type SkeletonProps } from './Skeleton';
 export { ToastViewport } from './Toast';
+export { ValenceLogo, type ValenceLogoProps } from './ValenceLogo';

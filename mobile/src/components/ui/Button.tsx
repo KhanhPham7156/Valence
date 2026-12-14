@@ -14,11 +14,12 @@ import {
 import { Radii, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'destructive' | 'ghost';
+export type ButtonVariant = 'primary' | 'navy' | 'secondary' | 'destructive' | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> {
   title: string;
+  loadingTitle?: string;
   variant?: ButtonVariant;
   size?: ButtonSize;
   loading?: boolean;
@@ -40,21 +41,22 @@ const SIZE_STYLES: Record<
     lineHeight: Typography.scale.sm.lineHeight,
   },
   md: {
+    minHeight: 44,
+    paddingHorizontal: Spacing.md,
+    fontSize: Typography.scale.base.fontSize,
+    lineHeight: Typography.scale.base.lineHeight,
+  },
+  lg: {
     minHeight: 48,
     paddingHorizontal: Spacing.lg,
     fontSize: Typography.scale.md.fontSize,
     lineHeight: Typography.scale.md.lineHeight,
   },
-  lg: {
-    minHeight: 52,
-    paddingHorizontal: Spacing.lg,
-    fontSize: Typography.scale.lg.fontSize,
-    lineHeight: Typography.scale.lg.lineHeight,
-  },
 };
 
 export function Button({
   title,
+  loadingTitle,
   variant = 'primary',
   size = 'md',
   loading = false,
@@ -76,16 +78,23 @@ export function Button({
     switch (variant) {
       case 'primary':
         return {
+          backgroundColor: theme.accent,
+          textColor: theme.onAccent,
+          borderColor: 'transparent',
+          borderWidth: 1,
+        };
+      case 'navy':
+        return {
           backgroundColor: theme.primary,
           textColor: theme.onPrimary,
           borderColor: 'transparent',
-          borderWidth: 0,
+          borderWidth: 1,
         };
       case 'secondary':
         return {
-          backgroundColor: theme.backgroundElement,
+          backgroundColor: 'transparent',
           textColor: theme.text,
-          borderColor: theme.border,
+          borderColor: theme.inputBorder,
           borderWidth: 1,
         };
       case 'destructive':
@@ -93,17 +102,19 @@ export function Button({
           backgroundColor: theme.danger,
           textColor: theme.onDanger,
           borderColor: 'transparent',
-          borderWidth: 0,
+          borderWidth: 1,
         };
       case 'ghost':
         return {
           backgroundColor: 'transparent',
-          textColor: theme.text,
+          textColor: theme.mutedForeground,
           borderColor: 'transparent',
-          borderWidth: 0,
+          borderWidth: 1,
         };
     }
   })();
+
+  const displayLabel = loading && loadingTitle ? loadingTitle : title;
 
   return (
     <Pressable
@@ -118,45 +129,55 @@ export function Button({
           minHeight: sizeSpec.minHeight,
           paddingHorizontal: sizeSpec.paddingHorizontal,
           backgroundColor:
-            variant === 'ghost' && pressed ? theme.backgroundElement : palette.backgroundColor,
-          borderColor: palette.borderColor,
+            isDisabled && variant !== 'ghost'
+              ? theme.muted
+              : (variant === 'ghost' || variant === 'secondary') && pressed
+                ? theme.muted
+                : palette.backgroundColor,
+          borderColor: isDisabled ? theme.border : palette.borderColor,
           borderWidth: palette.borderWidth,
-          opacity: isDisabled ? 0.5 : pressed ? 0.84 : 1,
+          opacity: pressed && !isDisabled ? 0.88 : 1,
         },
         fullWidth && styles.fullWidth,
         style,
       ]}
       {...rest}
     >
-      {loading ? (
-        <ActivityIndicator size="small" color={palette.textColor} />
-      ) : (
-        <View style={styles.content}>
-          {leftIcon ? <View style={styles.iconSlot}>{leftIcon}</View> : null}
-          <Text
-            numberOfLines={1}
-            style={[
-              styles.label,
-              {
-                color: palette.textColor,
-                fontSize: sizeSpec.fontSize,
-                lineHeight: sizeSpec.lineHeight,
-              },
-              textStyle,
-            ]}
-          >
-            {title}
-          </Text>
-          {rightIcon ? <View style={styles.iconSlot}>{rightIcon}</View> : null}
-        </View>
-      )}
+      <View style={styles.content}>
+        {loading ? (
+          <ActivityIndicator
+            size="small"
+            color={isDisabled && variant !== 'ghost' ? theme.mutedForeground : palette.textColor}
+          />
+        ) : leftIcon ? (
+          <View style={styles.iconSlot}>{leftIcon}</View>
+        ) : null}
+        <Text
+          numberOfLines={1}
+          style={[
+            styles.label,
+            {
+              color:
+                isDisabled && variant !== 'ghost'
+                  ? theme.mutedForeground
+                  : palette.textColor,
+              fontSize: sizeSpec.fontSize,
+              lineHeight: sizeSpec.lineHeight,
+            },
+            textStyle,
+          ]}
+        >
+          {displayLabel}
+        </Text>
+        {!loading && rightIcon ? <View style={styles.iconSlot}>{rightIcon}</View> : null}
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: Radii.lg,
+    borderRadius: Radii.sm,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
