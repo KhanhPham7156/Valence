@@ -133,7 +133,13 @@ npm --prefix mobile run test
 
 ### Task 3: Shared Mobile UI Primitives & App Providers
 
-- [ ] **Task 3 Complete**
+- [x] **Task 3 Complete**
+
+**Delivered:**
+- Created `mobile/src/stores/toastStore.ts` (`createToastStore`, `useToastStore`, `toast` helpers with auto-dismiss timers and visible cap) and `mobile/src/lib/query-client.ts` (shared `QueryClient` with `60s` `staleTime` and `5m` `gcTime`).
+- Created touch-friendly, theme-aware, accessible shared UI primitives under `mobile/src/components/ui/`: `Button.tsx` (`primary`, `secondary`, `destructive`, `ghost`, loading state), `Card.tsx`, `Badge.tsx` (`income`, `expense`, `warning`, `transfer`, `muted`), `Input.tsx` (label, inline error, `secureToggle`, `numeric` keypad), `AmountText.tsx` (`decimal.js`, `tabular-nums`, explicit `+`/`-` sign, semantic tone), `PickerSheet.tsx` (searchable modal bottom sheet), `EmptyState.tsx`, `Skeleton.tsx` (animated pulse), `Toast.tsx` (`ToastViewport`), and barrel `index.ts`.
+- Wired `GestureHandlerRootView`, `QueryClientProvider` (with `focusManager` synced to React Native `AppState`), and `<ToastViewport />` in `mobile/src/app/_layout.tsx`.
+- Added 6 unit tests in `mobile/src/stores/toastStore.test.ts` (31/31 total passing) and verified `typecheck`, `lint`, and `test` all pass with 0 errors and 0 warnings.
 
 **Files:**
 - Create: `mobile/src/components/ui/Button.tsx`
