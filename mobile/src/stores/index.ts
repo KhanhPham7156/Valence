@@ -1,2 +1,9 @@
-// Client state stores (e.g. authStore.ts).
-export {};
+export {
+  THEME_STORAGE_KEY,
+  isValidThemePreference,
+  resolveTheme,
+  useThemeStore,
+  type ResolvedTheme,
+  type ThemePreference,
+  type ThemeState,
+} from './themeStore';

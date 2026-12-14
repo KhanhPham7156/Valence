@@ -58,7 +58,14 @@
 
 ### Task 1: Core Dependencies, Design Tokens & Theme Store
 
-- [ ] **Task 1 Complete**
+- [x] **Task 1 Complete**
+
+**Delivered:**
+- Installed Expo SDK 58-compatible core dependencies via `npx expo install`: `@tanstack/react-query`, `axios`, `zustand`, `react-hook-form`, `@hookform/resolvers`, `zod`, `decimal.js`, `expo-secure-store` (with config plugin in `mobile/app.json`), `@react-native-async-storage/async-storage`, and `@expo/vector-icons`, plus ESLint (`eslint-config-expo`) and Node unit `test` script in `mobile/package.json`.
+- Expanded `mobile/src/constants/tokens.ts` and `mobile/src/constants/theme.ts` with Valence Web-aligned light/dark semantic tokens (`income`, `expense`, `warning`, `transfer`, `danger`, `card`, `muted`, `border`, chart colors), `Radii`, `Spacing`, `Typography` (`tabular-nums`), and `getNavigationTheme()`.
+- Created `mobile/src/stores/themeStoreCore.ts` and `mobile/src/stores/themeStore.ts` (`light` | `dark` | `system` persisted via AsyncStorage) and connected `useTheme()` / `useResolvedTheme()` + `RootLayout` `<ThemeProvider>` and `<StatusBar>`.
+- Added focused/unfocused Ionicons to all 5 bottom tabs in `mobile/src/app/(tabs)/_layout.tsx`.
+- Added 13 unit tests (`tokens.test.ts`, `themeStore.test.ts`) and verified `typecheck`, `lint`, and `test` all pass.
 
 **Dependencies to confirm & install (via `npx expo install` in `mobile/`):**
 - Data & State: `@tanstack/react-query`, `axios`, `zustand`

@@ -1,20 +1,28 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { getNavigationTheme } from '@/constants/theme';
+import { useResolvedTheme } from '@/hooks/use-theme';
+import { useThemeStore } from '@/stores/themeStore';
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const hydrateTheme = useThemeStore((state) => state.hydrate);
+  const resolvedTheme = useResolvedTheme();
+
+  useEffect(() => {
+    void hydrateTheme();
+  }, [hydrateTheme]);
 
   return (
     <SafeAreaProvider>
-      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <ThemeProvider value={getNavigationTheme(resolvedTheme)}>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="(auth)" />
         </Stack>
-        <StatusBar style="auto" />
+        <StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />
       </ThemeProvider>
     </SafeAreaProvider>
   );
