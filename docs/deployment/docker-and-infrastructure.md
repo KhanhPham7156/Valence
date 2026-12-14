@@ -67,11 +67,10 @@ flowchart LR
 - **Backend readiness:** Spring Boot Actuator (`/actuator/health`) is **not** currently included in `backend/pom.xml`. Verify backend startup via `docker compose logs -f app` or `/swagger-ui.html`.
 - **Frontend deployment:** Deployed as static assets on Cloudflare Workers (`frontend/wrangler.jsonc` with `workers_dev: false`, `preview_urls: false`, and SPA `not_found_handling` → `https://valenceapp.dev`), built with `VITE_API_BASE_URL=https://api.valenceapp.dev/api/v1`. There is no `frontend/Dockerfile` in `docker-compose.yml`.
 - **Backend & Reverse Proxy (Production):** Running on an Oracle Cloud ARM (`arm64`) instance via `docker compose up -d --build`, fronted by Nginx reverse proxy (`127.0.0.1:8080`) + Let's Encrypt SSL (`certbot`) at `https://api.valenceapp.dev`. Note on Oracle Ubuntu instances: ingress ports (`80`, `443`) must be opened in both the VCN Security List and OS `iptables` (inserted *above* the default `REJECT` rule).
-- **CI/CD:**
-  - **Frontend:** Auto-deployed via Cloudflare Workers Git Integration (`frontend/wrangler.jsonc`).
-  - **Backend & CI:** Configured in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml):
-    - CI runs on every `push` / `pull_request` to `main` (and `workflow_dispatch`): `mvn -B test` (Java 21) and `npm run lint`, `npm test`, `npm run build` (Node 22).
-    - Backend CD (`deploy-backend`) runs after `backend` tests pass when `backend/` or `docker-compose.yml` changes on `main` (or when triggered manually via `workflow_dispatch`). It connects over SSH to the Oracle Cloud ARM instance (`ORACLE_HOST`, `ORACLE_USER`, `ORACLE_SSH_KEY`, optional `ORACLE_PORT` / `ORACLE_APP_DIR`), pulls `main`, runs `docker compose up -d --build --remove-orphans`, prunes dangling images, and verifies readiness on `http://127.0.0.1:8080/v3/api-docs`.
+- **CI/CD:** Configured in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml):
+  - **CI** runs on every `push` / `pull_request` to `main` (and `workflow_dispatch`): `mvn -B test` (Java 21) and `npm run lint`, `npm test`, `npm run build` (Node 22).
+  - **Backend CD (`deploy-backend`)** runs after `backend` tests pass when `backend/` or `docker-compose.yml` changes on `main` (or via `workflow_dispatch`). It connects over SSH to the Oracle Cloud ARM instance (`ORACLE_HOST`, `ORACLE_USER`, `ORACLE_SSH_KEY`, optional `ORACLE_PORT` / `ORACLE_APP_DIR`), pulls `main`, runs `docker compose up -d --build --remove-orphans`, prunes dangling images, and verifies readiness on `http://127.0.0.1:${APP_PORT:-8080}/v3/api-docs`.
+  - **Frontend CD (`deploy-frontend`)** runs after `frontend` checks pass when `frontend/` changes on `main` (or via `workflow_dispatch`). It builds with `VITE_API_BASE_URL` (defaulting to `https://api.valenceapp.dev/api/v1`) and deploys static assets to Cloudflare Workers via `cloudflare/wrangler-action@v3` (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`).
 
 ---
 
