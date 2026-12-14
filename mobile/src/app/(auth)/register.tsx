@@ -15,19 +15,22 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Card, Input } from '@/components/ui';
+import { Button, Card, Input, ValenceLogo } from '@/components/ui';
 import { Radii, Spacing, Typography } from '@/constants/theme';
 import {
   registerSchema,
   toRegisterRequest,
   type RegisterFormValues,
 } from '@/features/auth/schemas/authSchemas';
-import { useTheme } from '@/hooks/use-theme';
+import { useResolvedTheme, useTheme } from '@/hooks/use-theme';
 import { isApiError, normalizeApiError } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/authStore';
+import { useThemeStore } from '@/stores/themeStore';
 
 export default function RegisterScreen() {
   const theme = useTheme();
+  const resolvedTheme = useResolvedTheme();
+  const setThemePreference = useThemeStore((state) => state.setPreference);
   const register = useAuthStore((state) => state.register);
   const [apiError, setApiError] = useState<string | null>(null);
 
@@ -36,12 +39,18 @@ export default function RegisterScreen() {
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
   const confirmPasswordRef = useRef<ComponentRef<typeof TextInput>>(null);
 
+  const toggleTheme = () => {
+    void setThemePreference(resolvedTheme === 'dark' ? 'light' : 'dark');
+  };
+
   const {
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
+    mode: 'onBlur',
+    reValidateMode: 'onChange',
     defaultValues: {
       fullName: '',
       username: '',
@@ -68,6 +77,26 @@ export default function RegisterScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      <View style={styles.topBar}>
+        <Pressable
+          onPress={toggleTheme}
+          accessibilityRole="button"
+          accessibilityLabel={
+            resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+          }
+          style={({ pressed }) => [
+            styles.themeToggle,
+            pressed && { backgroundColor: theme.muted },
+          ]}
+        >
+          <Ionicons
+            name={resolvedTheme === 'dark' ? 'sunny-outline' : 'moon-outline'}
+            size={20}
+            color={theme.mutedForeground}
+          />
+        </Pressable>
+      </View>
+
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.flex}
@@ -77,199 +106,243 @@ export default function RegisterScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.header}>
-            <View style={[styles.brandBadge, { backgroundColor: theme.primary }]}>
-              <Ionicons name="person-add-outline" size={24} color={theme.onPrimary} />
-            </View>
-            <Text style={[styles.brandTitle, { color: theme.text }]}>
-              Create Account
-            </Text>
-            <Text style={[styles.brandSubtitle, { color: theme.textSecondary }]}>
-              Start tracking accounts, budgets, and spending with Valence
-            </Text>
-          </View>
-
-          <Card padding="lg" style={styles.card}>
-            {apiError ? (
-              <View
-                accessibilityRole="alert"
-                style={[
-                  styles.errorBanner,
-                  {
-                    backgroundColor: theme.expenseSubtle,
-                    borderColor: theme.danger,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name="alert-circle-outline"
-                  size={18}
-                  color={theme.danger}
-                />
-                <Text style={[styles.errorText, { color: theme.danger }]}>
-                  {apiError}
+          <View style={styles.container}>
+            <View style={styles.header}>
+              <View style={styles.brandRow}>
+                <ValenceLogo size={36} />
+                <Text style={[styles.brandTitle, { color: theme.text }]}>
+                  Create your account
                 </Text>
               </View>
-            ) : null}
-
-            <View style={styles.fields}>
-              <Controller
-                control={control}
-                name="fullName"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    label="Full Name (optional)"
-                    placeholder="Alex Nguyen"
-                    autoCapitalize="words"
-                    autoComplete="name"
-                    textContentType="name"
-                    returnKeyType="next"
-                    value={value ?? ''}
-                    onBlur={onBlur}
-                    onChangeText={(text) => {
-                      if (apiError) setApiError(null);
-                      onChange(text);
-                    }}
-                    onSubmitEditing={() => usernameRef.current?.focus()}
-                    error={errors.fullName?.message}
-                  />
-                )}
-              />
-
-              <Controller
-                control={control}
-                name="username"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    ref={usernameRef}
-                    label="Username"
-                    placeholder="alexnguyen"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    autoComplete="username"
-                    textContentType="username"
-                    returnKeyType="next"
-                    value={value}
-                    onBlur={onBlur}
-                    onChangeText={(text) => {
-                      if (apiError) setApiError(null);
-                      onChange(text);
-                    }}
-                    onSubmitEditing={() => emailRef.current?.focus()}
-                    error={errors.username?.message}
-                  />
-                )}
-              />
-
-              <Controller
-                control={control}
-                name="email"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    ref={emailRef}
-                    label="Email"
-                    placeholder="alex@example.com"
-                    keyboardType="email-address"
-                    inputMode="email"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    autoComplete="email"
-                    textContentType="emailAddress"
-                    returnKeyType="next"
-                    value={value}
-                    onBlur={onBlur}
-                    onChangeText={(text) => {
-                      if (apiError) setApiError(null);
-                      onChange(text);
-                    }}
-                    onSubmitEditing={() => passwordRef.current?.focus()}
-                    error={errors.email?.message}
-                  />
-                )}
-              />
-
-              <Controller
-                control={control}
-                name="password"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    ref={passwordRef}
-                    label="Password"
-                    placeholder="At least 6 characters"
-                    secureToggle
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    autoComplete="new-password"
-                    textContentType="newPassword"
-                    returnKeyType="next"
-                    value={value}
-                    onBlur={onBlur}
-                    onChangeText={(text) => {
-                      if (apiError) setApiError(null);
-                      onChange(text);
-                    }}
-                    onSubmitEditing={() => confirmPasswordRef.current?.focus()}
-                    error={errors.password?.message}
-                  />
-                )}
-              />
-
-              <Controller
-                control={control}
-                name="confirmPassword"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    ref={confirmPasswordRef}
-                    label="Confirm Password"
-                    placeholder="Re-enter your password"
-                    secureToggle
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    autoComplete="new-password"
-                    textContentType="newPassword"
-                    returnKeyType="done"
-                    value={value}
-                    onBlur={onBlur}
-                    onChangeText={(text) => {
-                      if (apiError) setApiError(null);
-                      onChange(text);
-                    }}
-                    onSubmitEditing={() => {
-                      void onSubmit();
-                    }}
-                    error={errors.confirmPassword?.message}
-                  />
-                )}
-              />
+              <Text style={[styles.brandSubtitle, { color: theme.mutedForeground }]}>
+                Start tracking accounts, budgets, and cashflow in one place.
+              </Text>
             </View>
 
-            <Button
-              title="Create Account"
-              variant="primary"
-              fullWidth
-              loading={isSubmitting}
-              onPress={() => {
-                void onSubmit();
-              }}
-            />
-          </Card>
+            <Card elevated padding="lg" style={styles.card}>
+              {apiError ? (
+                <View
+                  accessibilityRole="alert"
+                  style={[
+                    styles.errorBanner,
+                    {
+                      backgroundColor: theme.expenseSubtle,
+                      borderColor: theme.expense,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name="alert-circle-outline"
+                    size={18}
+                    color={theme.expense}
+                  />
+                  <Text style={[styles.errorText, { color: theme.expense }]}>
+                    {apiError}
+                  </Text>
+                </View>
+              ) : null}
 
-          <View style={styles.footer}>
-            <Text style={[styles.footerText, { color: theme.textSecondary }]}>
-              Already have an account?
-            </Text>
-            <Link href="/(auth)/login" asChild>
-              <Pressable
-                accessibilityRole="link"
-                accessibilityLabel="Sign in"
-                hitSlop={8}
-                style={styles.footerLinkButton}
-              >
-                <Text style={[styles.footerLink, { color: theme.accent }]}>
-                  Sign in
+              <View style={styles.fields}>
+                <Controller
+                  control={control}
+                  name="fullName"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      label="Full name"
+                      placeholder="Alex Morgan"
+                      autoCapitalize="words"
+                      autoComplete="name"
+                      textContentType="name"
+                      returnKeyType="next"
+                      leftAdornment={
+                        <Ionicons
+                          name="person-outline"
+                          size={17}
+                          color={theme.mutedForeground}
+                        />
+                      }
+                      value={value ?? ''}
+                      onBlur={onBlur}
+                      onChangeText={(text) => {
+                        if (apiError) setApiError(null);
+                        onChange(text);
+                      }}
+                      onSubmitEditing={() => usernameRef.current?.focus()}
+                      error={errors.fullName?.message}
+                    />
+                  )}
+                />
+
+                <Controller
+                  control={control}
+                  name="username"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      ref={usernameRef}
+                      label="Username"
+                      required
+                      placeholder="alex_morgan"
+                      helperText="3 to 100 characters"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="username"
+                      textContentType="username"
+                      returnKeyType="next"
+                      leftAdornment={
+                        <Ionicons
+                          name="at-outline"
+                          size={17}
+                          color={theme.mutedForeground}
+                        />
+                      }
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={(text) => {
+                        if (apiError) setApiError(null);
+                        onChange(text);
+                      }}
+                      onSubmitEditing={() => emailRef.current?.focus()}
+                      error={errors.username?.message}
+                    />
+                  )}
+                />
+
+                <Controller
+                  control={control}
+                  name="email"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      ref={emailRef}
+                      label="Email address"
+                      required
+                      placeholder="alex@example.com"
+                      keyboardType="email-address"
+                      inputMode="email"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="email"
+                      textContentType="emailAddress"
+                      returnKeyType="next"
+                      leftAdornment={
+                        <Ionicons
+                          name="mail-outline"
+                          size={17}
+                          color={theme.mutedForeground}
+                        />
+                      }
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={(text) => {
+                        if (apiError) setApiError(null);
+                        onChange(text);
+                      }}
+                      onSubmitEditing={() => passwordRef.current?.focus()}
+                      error={errors.email?.message}
+                    />
+                  )}
+                />
+
+                <Controller
+                  control={control}
+                  name="password"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      ref={passwordRef}
+                      label="Password"
+                      required
+                      placeholder="At least 6 characters"
+                      secureToggle
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="new-password"
+                      textContentType="newPassword"
+                      returnKeyType="next"
+                      leftAdornment={
+                        <Ionicons
+                          name="lock-closed-outline"
+                          size={17}
+                          color={theme.mutedForeground}
+                        />
+                      }
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={(text) => {
+                        if (apiError) setApiError(null);
+                        onChange(text);
+                      }}
+                      onSubmitEditing={() => confirmPasswordRef.current?.focus()}
+                      error={errors.password?.message}
+                    />
+                  )}
+                />
+
+                <Controller
+                  control={control}
+                  name="confirmPassword"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      ref={confirmPasswordRef}
+                      label="Confirm password"
+                      required
+                      placeholder="Re-enter your password"
+                      secureToggle
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="new-password"
+                      textContentType="newPassword"
+                      returnKeyType="done"
+                      leftAdornment={
+                        <Ionicons
+                          name="lock-closed-outline"
+                          size={17}
+                          color={theme.mutedForeground}
+                        />
+                      }
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={(text) => {
+                        if (apiError) setApiError(null);
+                        onChange(text);
+                      }}
+                      onSubmitEditing={() => {
+                        void onSubmit();
+                      }}
+                      error={errors.confirmPassword?.message}
+                    />
+                  )}
+                />
+              </View>
+
+              <Button
+                title="Create account"
+                loadingTitle="Creating account..."
+                variant="primary"
+                fullWidth
+                loading={isSubmitting}
+                onPress={() => {
+                  void onSubmit();
+                }}
+                style={styles.submitButton}
+              />
+
+              <View style={styles.footer}>
+                <Text style={[styles.footerText, { color: theme.mutedForeground }]}>
+                  Already have an account?
                 </Text>
-              </Pressable>
-            </Link>
+                <Link href="/(auth)/login" asChild>
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityLabel="Sign in"
+                    hitSlop={8}
+                    style={styles.footerLinkButton}
+                  >
+                    <Text style={[styles.footerLink, { color: theme.transfer }]}>
+                      Sign in
+                    </Text>
+                  </Pressable>
+                </Link>
+              </View>
+            </Card>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -281,31 +354,49 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.xs,
+  },
+  themeToggle: {
+    minWidth: 44,
+    minHeight: 44,
+    borderRadius: Radii.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   flex: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: Spacing.lg,
+    alignItems: 'center',
+    paddingHorizontal: Spacing.md,
+    paddingBottom: Spacing.xl,
+  },
+  container: {
+    width: '100%',
+    maxWidth: 448,
     gap: Spacing.lg,
   },
   header: {
     alignItems: 'center',
     gap: Spacing.sm,
   },
-  brandBadge: {
-    width: 56,
-    height: 56,
-    borderRadius: Radii.xl,
+  brandRow: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: Spacing.xs,
+    gap: 10,
   },
   brandTitle: {
     fontSize: Typography.scale.xl.fontSize,
     lineHeight: Typography.scale.xl.lineHeight,
-    fontWeight: Typography.weights.bold,
+    fontWeight: Typography.weights.semibold,
+    letterSpacing: -0.3,
   },
   brandSubtitle: {
     fontSize: Typography.scale.base.fontSize,
@@ -313,14 +404,15 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   card: {
-    gap: Spacing.lg,
+    gap: Spacing.md,
   },
   errorBanner: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: Spacing.sm,
-    padding: Spacing.sm + 4,
-    borderRadius: Radii.lg,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: Radii.md,
     borderWidth: 1,
   },
   errorText: {
@@ -332,11 +424,15 @@ const styles = StyleSheet.create({
   fields: {
     gap: Spacing.md,
   },
+  submitButton: {
+    marginTop: Spacing.xs,
+  },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.xs,
+    marginTop: Spacing.xs,
   },
   footerText: {
     fontSize: Typography.scale.base.fontSize,
@@ -345,7 +441,7 @@ const styles = StyleSheet.create({
   footerLinkButton: {
     minHeight: 44,
     justifyContent: 'center',
-    paddingHorizontal: Spacing.xs,
+    paddingHorizontal: 2,
   },
   footerLink: {
     fontSize: Typography.scale.base.fontSize,

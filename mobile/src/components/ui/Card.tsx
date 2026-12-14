@@ -18,6 +18,7 @@ export interface CardProps {
   children: ReactNode;
   variant?: CardVariant;
   padding?: CardPadding;
+  elevated?: boolean;
   onPress?: PressableProps['onPress'];
   disabled?: boolean;
   accessibilityLabel?: string;
@@ -29,7 +30,7 @@ export interface CardProps {
 const PADDING_MAP: Record<CardPadding, number> = {
   none: 0,
   sm: Spacing.sm,
-  md: Spacing.md,
+  md: 20,
   lg: Spacing.lg,
 };
 
@@ -37,6 +38,7 @@ export function Card({
   children,
   variant = 'default',
   padding = 'md',
+  elevated = false,
   onPress,
   disabled = false,
   accessibilityLabel,
@@ -64,8 +66,9 @@ export function Card({
         style={({ pressed }) => [
           styles.base,
           styles.interactive,
+          elevated && styles.elevated,
           baseStyle,
-          pressed && { backgroundColor: theme.backgroundElement, opacity: 0.92 },
+          pressed && { borderColor: theme.accent, opacity: 0.94 },
           disabled && styles.disabled,
           style,
         ]}
@@ -76,7 +79,10 @@ export function Card({
   }
 
   return (
-    <View testID={testID} style={[styles.base, baseStyle, style]}>
+    <View
+      testID={testID}
+      style={[styles.base, elevated && styles.elevated, baseStyle, style]}
+    >
       {children}
     </View>
   );
@@ -84,8 +90,15 @@ export function Card({
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: Radii.xl,
+    borderRadius: Radii.md,
     borderWidth: 1,
+  },
+  elevated: {
+    shadowColor: '#09090B',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
   },
   interactive: {
     minHeight: 44,
