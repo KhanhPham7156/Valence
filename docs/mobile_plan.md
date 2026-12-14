@@ -95,7 +95,14 @@ npm --prefix mobile run lint
 
 ### Task 2: Shared Core Infrastructure (Money, Secure Storage, API Client & Domain Types)
 
-- [ ] **Task 2 Complete**
+- [x] **Task 2 Complete**
+
+**Delivered:**
+- Created `mobile/src/lib/storage.ts` wrapping `expo-secure-store` (`getAccessToken`, `getRefreshToken`, `setTokens`, `clearTokens`) with a safe web fallback for dev preview.
+- Created `mobile/src/lib/money.ts` using `decimal.js` exclusively (`toDecimal`, `parseMoneyInput`, `formatCurrency`/`formatMoney`, `formatSignedAmount`/`formatSignedMoney`, `sumAmounts`/`sumMoney`, `subtractAmount`/`subtractMoney`, `calculatePercentage`/`budgetPercentage`, `largestRemainderPercentages`).
+- Created `mobile/src/lib/api-client-core.ts` and `mobile/src/lib/api-client.ts` with Bearer JWT injection, single-flight `401` refresh-token rotation queue (`POST /auth/refresh`), `setAuthExpiredHandler` hook, and `GlobalExceptionHandler` error normalization (`normalizeApiError`, `isApiError`).
+- Created `mobile/src/types/api.ts` and `mobile/src/types/domain.ts` covering all mobile-scope DTOs (`User`, `Session`, `AuthResponse`, `Account`, `Category`, `Transaction`, `RecurringTransaction`, `Budget`, `BudgetProgress`, `BudgetAlert`, and all 5 Analytics endpoints).
+- Added 12 new unit tests (`money.test.ts`, `api-client.test.ts`; 25/25 total passing) and verified `typecheck`, `lint`, and `test` all pass with 0 errors and 0 warnings.
 
 **Files:**
 - Create: `mobile/src/lib/storage.ts`
