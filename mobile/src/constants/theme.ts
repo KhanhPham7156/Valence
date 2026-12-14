@@ -1,27 +1,19 @@
+import { DarkTheme, DefaultTheme } from 'expo-router';
 import { Platform } from 'react-native';
 
-export const Colors = {
-  light: {
-    text: '#111827',
-    textSecondary: '#6B7280',
-    background: '#FFFFFF',
-    backgroundElement: '#F3F4F6',
-    backgroundSelected: '#E5E7EB',
-    border: '#E5E7EB',
-    accent: '#0F766E',
-  },
-  dark: {
-    text: '#F9FAFB',
-    textSecondary: '#9CA3AF',
-    background: '#0B0F14',
-    backgroundElement: '#161B22',
-    backgroundSelected: '#21262D',
-    border: '#262C36',
-    accent: '#2DD4BF',
-  },
-} as const;
+import {
+  Colors,
+  Radii,
+  Spacing,
+  Typography,
+  type ThemeColor,
+  type ThemePalette,
+} from '@/constants/tokens';
+import type { ResolvedTheme } from '@/stores/themeStoreCore';
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+export { Colors, Radii, Spacing, Typography, type ThemeColor, type ThemePalette };
+
+export type NavigationTheme = typeof DefaultTheme;
 
 export const Fonts = Platform.select({
   ios: {
@@ -44,10 +36,21 @@ export const Fonts = Platform.select({
   },
 });
 
-export const Spacing = {
-  xs: 4,
-  sm: 8,
-  md: 16,
-  lg: 24,
-  xl: 32,
-} as const;
+export function getNavigationTheme(mode: ResolvedTheme): NavigationTheme {
+  const base = mode === 'dark' ? DarkTheme : DefaultTheme;
+  const palette = Colors[mode];
+
+  return {
+    ...base,
+    dark: mode === 'dark',
+    colors: {
+      ...base.colors,
+      primary: palette.accent,
+      background: palette.background,
+      card: palette.card,
+      text: palette.text,
+      border: palette.border,
+      notification: palette.danger,
+    },
+  };
+}

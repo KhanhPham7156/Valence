@@ -1,6 +1,33 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router/js-tabs';
+import type { ComponentProps } from 'react';
+import type { ColorValue } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
+
+type IoniconName = ComponentProps<typeof Ionicons>['name'];
+
+function createTabBarIcon(activeName: IoniconName, inactiveName: IoniconName) {
+  return function TabBarIcon({
+    color,
+    focused,
+    size,
+  }: {
+    color: ColorValue;
+    focused: boolean;
+    size: number;
+  }) {
+    const iconColor = typeof color === 'number' ? undefined : (color ?? undefined);
+
+    return <Ionicons name={focused ? activeName : inactiveName} size={size} color={iconColor} />;
+  };
+}
+
+const overviewTabIcon = createTabBarIcon('grid', 'grid-outline');
+const transactionsTabIcon = createTabBarIcon('swap-horizontal', 'swap-horizontal-outline');
+const accountsTabIcon = createTabBarIcon('wallet', 'wallet-outline');
+const budgetsTabIcon = createTabBarIcon('pie-chart', 'pie-chart-outline');
+const settingsTabIcon = createTabBarIcon('settings', 'settings-outline');
 
 export default function TabsLayout() {
   const theme = useTheme();
@@ -11,19 +38,50 @@ export default function TabsLayout() {
         tabBarActiveTintColor: theme.accent,
         tabBarInactiveTintColor: theme.textSecondary,
         tabBarStyle: {
-          backgroundColor: theme.background,
+          backgroundColor: theme.card,
           borderTopColor: theme.border,
         },
         headerStyle: {
-          backgroundColor: theme.background,
+          backgroundColor: theme.card,
         },
         headerTintColor: theme.text,
+        headerShadowVisible: false,
       }}>
-      <Tabs.Screen name="index" options={{ title: 'Overview' }} />
-      <Tabs.Screen name="transactions" options={{ title: 'Transactions' }} />
-      <Tabs.Screen name="accounts" options={{ title: 'Accounts' }} />
-      <Tabs.Screen name="budgets" options={{ title: 'Budgets' }} />
-      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Overview',
+          tabBarIcon: overviewTabIcon,
+        }}
+      />
+      <Tabs.Screen
+        name="transactions"
+        options={{
+          title: 'Transactions',
+          tabBarIcon: transactionsTabIcon,
+        }}
+      />
+      <Tabs.Screen
+        name="accounts"
+        options={{
+          title: 'Accounts',
+          tabBarIcon: accountsTabIcon,
+        }}
+      />
+      <Tabs.Screen
+        name="budgets"
+        options={{
+          title: 'Budgets',
+          tabBarIcon: budgetsTabIcon,
+        }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: 'Settings',
+          tabBarIcon: settingsTabIcon,
+        }}
+      />
     </Tabs>
   );
 }

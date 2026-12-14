@@ -1,14 +1,21 @@
 /**
- * Learn more about light and dark modes:
- * https://docs.expo.dev/guides/color-schemes/
+ * Resolves the active Valence theme palette from user preference (light | dark | system)
+ * and the device color scheme.
  */
 
-import { Colors } from '@/constants/theme';
+import { Colors, type ThemePalette } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { resolveTheme, useThemeStore, type ResolvedTheme } from '@/stores/themeStore';
 
-export function useTheme() {
-  const scheme = useColorScheme();
-  const theme = scheme === 'dark' ? 'dark' : 'light';
+export function useResolvedTheme(): ResolvedTheme {
+  const preference = useThemeStore((state) => state.preference);
+  const systemScheme = useColorScheme();
 
-  return Colors[theme];
+  return resolveTheme(preference, systemScheme);
+}
+
+export function useTheme(): ThemePalette {
+  const resolvedTheme = useResolvedTheme();
+
+  return Colors[resolvedTheme];
 }
