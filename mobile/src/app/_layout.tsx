@@ -1,5 +1,12 @@
 import { QueryClientProvider, focusManager } from '@tanstack/react-query';
-import { Stack, ThemeProvider } from 'expo-router';
+import {
+  Stack,
+  ThemeProvider,
+  useRootNavigationState,
+  useRouter,
+  useSegments,
+} from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState, Platform, StyleSheet, type AppStateStatus } from 'react-native';
@@ -10,7 +17,12 @@ import { ToastViewport } from '@/components/ui/Toast';
 import { getNavigationTheme } from '@/constants/theme';
 import { useResolvedTheme } from '@/hooks/use-theme';
 import { queryClient } from '@/lib/query-client';
+import { useAuthStore } from '@/stores/authStore';
 import { useThemeStore } from '@/stores/themeStore';
+
+void SplashScreen.preventAutoHideAsync().catch(() => {
+  // Ignore when splash screen auto-hide prevention is unavailable (e.g. web / fast refresh).
+});
 
 function onAppStateChange(status: AppStateStatus) {
   if (Platform.OS !== 'web') {
@@ -20,11 +32,19 @@ function onAppStateChange(status: AppStateStatus) {
 
 export default function RootLayout() {
   const hydrateTheme = useThemeStore((state) => state.hydrate);
+  const themeHydrated = useThemeStore((state) => state.hydrated);
+  const hydrateAuth = useAuthStore((state) => state.hydrate);
+  const authStatus = useAuthStore((state) => state.status);
   const resolvedTheme = useResolvedTheme();
+
+  const segments = useSegments();
+  const router = useRouter();
+  const rootNavigationState = useRootNavigationState();
 
   useEffect(() => {
     void hydrateTheme();
-  }, [hydrateTheme]);
+    void hydrateAuth();
+  }, [hydrateTheme, hydrateAuth]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', onAppStateChange);
@@ -32,6 +52,30 @@ export default function RootLayout() {
       subscription.remove();
     };
   }, []);
+
+  const isReady = themeHydrated && authStatus !== 'hydrating';
+
+  useEffect(() => {
+    if (isReady) {
+      void SplashScreen.hideAsync().catch(() => {
+        // Ignore if splash screen is already hidden.
+      });
+    }
+  }, [isReady]);
+
+  useEffect(() => {
+    if (authStatus === 'hydrating' || !rootNavigationState?.key) {
+      return;
+    }
+
+    const inAuthGroup = segments[0] === '(auth)';
+
+    if (authStatus === 'unauthenticated' && !inAuthGroup) {
+      router.replace('/(auth)/login');
+    } else if (authStatus === 'authenticated' && inAuthGroup) {
+      router.replace('/(tabs)');
+    }
+  }, [authStatus, rootNavigationState?.key, router, segments]);
 
   return (
     <GestureHandlerRootView style={styles.root}>

@@ -173,7 +173,15 @@ npm --prefix mobile run lint
 
 ### Task 4: Authentication Flow & Route Guards
 
-- [ ] **Task 4 Complete**
+- [x] **Task 4 Complete**
+
+**Delivered:**
+- Created `mobile/src/features/auth/api/authApi.ts` (`login`, `register`, `refresh`, `logout`, `getMe`) through `apiClient` with `X-Device-Name` header from `expo-device`.
+- Created `mobile/src/features/auth/schemas/authSchemas.ts` (`loginSchema`, `registerSchema`, `toRegisterRequest`) matching backend `LoginRequest`/`RegisterRequest` validation rules.
+- Created `mobile/src/stores/authStoreCore.ts` and `mobile/src/stores/authStore.ts` managing `user`, `status` (`hydrating` | `authenticated` | `unauthenticated`), deduplicated `hydrate()`, `login()`, `register()` (with automatic post-registration login), and `logout()` (server refresh-token revocation, SecureStore cleanup, and React Query cache reset), and wired `setAuthExpiredHandler` to local logout.
+- Updated `mobile/src/app/_layout.tsx` to hold the splash screen until theme and auth hydration complete and guard `/(tabs)` vs `/(auth)` routes via `useSegments` + `useRouter().replace`.
+- Implemented `mobile/src/app/(auth)/_layout.tsx`, `mobile/src/app/(auth)/login.tsx`, and `mobile/src/app/(auth)/register.tsx` with React Hook Form + Zod, `KeyboardAvoidingView`, inline API error banners, and cross-navigation links.
+- Added 14 unit tests (`authSchemas.test.ts`, `authStore.test.ts`; 45/45 total passing) and verified `typecheck`, `lint`, and `test` all pass with 0 errors and 0 warnings.
 
 **Files:**
 - Create: `mobile/src/features/auth/api/authApi.ts`
