@@ -206,7 +206,14 @@ npm --prefix mobile run lint
 
 ### Task 5: Dashboard Overview & Analytics
 
-- [ ] **Task 5 Complete**
+- [x] **Task 5 Complete**
+
+**Delivered:**
+- Created `mobile/src/features/dashboard/api/analyticsApiCore.ts` and `mobile/src/features/dashboard/api/analyticsApi.ts` covering all 5 backend analytics endpoints (`GET /analytics/summary`, `/analytics/categories`, `/analytics/balance-history`, `/analytics/top-categories`, `/analytics/comparison`) plus supporting dashboard reads (`/accounts`, `/budgets/alerts`, `/transactions`) through `apiClient`.
+- Created `mobile/src/features/dashboard/utils/dashboardFormatters.ts` with `decimal.js`-only helpers (`computeNetWorth`, `computePeriodDateRange`, `computeBalanceHistoryInterval`, `formatPeriodRangeLabel`, `formatDeltaPercentage`, `formatSavingsRate`, `buildSpendingMixSegments`, `buildBalanceChartBars`, `formatShortChartDate`).
+- Created `mobile/src/features/dashboard/hooks/useDashboardData.ts` orchestrating TanStack Query queries, derived currency/net worth, and pull-to-refresh cache invalidation.
+- Built `BudgetAlertsBanner.tsx`, `SummaryHeroCard.tsx`, `PeriodComparisonCard.tsx`, `CategoryBreakdownCard.tsx`, `BalanceHistoryCard.tsx`, and `RecentTransactionsCard.tsx`, and integrated them in `mobile/src/app/(tabs)/index.tsx` with `WEEKLY` / `MONTHLY` / `YEARLY` period selector, quick `+ Add` button, and `RefreshControl`.
+- Added 18 unit tests (`dashboardFormatters.test.ts`, `analyticsApi.test.ts`; 63/63 total passing) and verified `typecheck`, `lint`, and `test` all pass with 0 errors and 0 warnings.
 
 **Files:**
 - Create: `mobile/src/features/dashboard/api/analyticsApi.ts`
