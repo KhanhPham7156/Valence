@@ -27,6 +27,78 @@ export const DEFAULT_TRANSACTION_FILTERS: TransactionFilterState = {
   sortDir: 'desc',
 };
 
+export interface TransactionRouteParamsInput {
+  accountId?: string | string[];
+  categoryId?: string | string[];
+  type?: string | string[];
+}
+
+export interface ParsedTransactionRouteParams {
+  accountId?: number;
+  categoryId?: number;
+  type?: CategoryType;
+  hasAnyParam: boolean;
+  key: string;
+}
+
+function firstRouteParam(value?: string | string[]): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function parsePositiveIntParam(raw?: string | string[]): number | undefined {
+  const first = firstRouteParam(raw)?.trim();
+  if (!first) {
+    return undefined;
+  }
+  const parsed = Number(first);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
+}
+
+function parseCategoryTypeParam(
+  raw?: string | string[],
+): CategoryType | undefined {
+  const first = firstRouteParam(raw)?.trim().toUpperCase();
+  if (first === 'INCOME' || first === 'EXPENSE') {
+    return first;
+  }
+  return undefined;
+}
+
+export function parseTransactionRouteParams(
+  raw: TransactionRouteParamsInput,
+): ParsedTransactionRouteParams {
+  const accountId = parsePositiveIntParam(raw.accountId);
+  const categoryId = parsePositiveIntParam(raw.categoryId);
+  const type = parseCategoryTypeParam(raw.type);
+
+  return {
+    accountId,
+    categoryId,
+    type,
+    hasAnyParam:
+      accountId !== undefined || categoryId !== undefined || type !== undefined,
+    key: `${accountId ?? ''}|${categoryId ?? ''}|${type ?? ''}`,
+  };
+}
+
+export function mergeTransactionRouteParams(
+  prev: TransactionFilterState,
+  parsed: ParsedTransactionRouteParams,
+): TransactionFilterState {
+  if (!parsed.hasAnyParam) {
+    return prev;
+  }
+
+  return {
+    ...DEFAULT_TRANSACTION_FILTERS,
+    ...(parsed.accountId !== undefined ? { accountId: parsed.accountId } : {}),
+    ...(parsed.categoryId !== undefined
+      ? { categoryId: parsed.categoryId }
+      : {}),
+    ...(parsed.type !== undefined ? { type: parsed.type } : {}),
+  };
+}
+
 export interface TransactionDateGroup {
   date: string;
   items: Transaction[];

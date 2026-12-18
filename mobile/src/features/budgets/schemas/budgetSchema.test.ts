@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { Decimal } from 'decimal.js';
 
 import type { Budget, Category } from '../../../types/domain';
 import {
@@ -304,5 +305,118 @@ describe('budgetSchema & helpers', () => {
       { id: 1, name: 'Food', label: 'Food', parentId: null },
       { id: 2, name: 'Groceries', label: 'Food > Groceries', parentId: 1 },
     ]);
+  });
+
+  it('enforces exact limitAmount boundaries (0.01 min, 16 integer digits max, multi-comma stripping), name max 100, and same-day date ranges', () => {
+    const minValid = budgetFormSchema.parse({
+      name: 'a'.repeat(100),
+      limitAmount: '0.01',
+      period: 'DAILY',
+      categoryId: null,
+      currencyCode: 'vnd',
+      startDate: '2026-12-01',
+      endDate: '2026-12-01',
+      isActive: true,
+    });
+    assert.equal(toCreateBudgetRequest(minValid).limitAmount, '0.01');
+
+    const max16Digits = budgetFormSchema.parse({
+      name: 'Max 16 Integer Digits',
+      limitAmount: '9,999,999,999,999,999.99',
+      period: 'YEARLY',
+      categoryId: null,
+      isActive: true,
+    });
+    assert.equal(toCreateBudgetRequest(max16Digits).limitAmount, '9999999999999999.99');
+
+    const nameTooLong = budgetFormSchema.safeParse({
+      name: 'a'.repeat(101),
+      limitAmount: '100',
+      period: 'MONTHLY',
+      categoryId: null,
+      isActive: true,
+    });
+    assert.equal(nameTooLong.success, false);
+  });
+
+  it('handles zero/Decimal limits in getBudgetThresholdState, empty summary, and deduplicates nested categories', () => {
+    const zeroLimitZeroSpent = getBudgetThresholdState(new Decimal('0'), new Decimal('0'));
+    assert.equal(zeroLimitZeroSpent.status, 'SAFE');
+    assert.equal(zeroLimitZeroSpent.percentage, 0);
+    assert.equal(zeroLimitZeroSpent.cappedPercentage, 0);
+
+    const zeroLimitPositiveSpent = getBudgetThresholdState('10', '0');
+    assert.equal(zeroLimitPositiveSpent.status, 'EXCEEDED');
+    assert.equal(zeroLimitPositiveSpent.isOver, true);
+    assert.equal(zeroLimitPositiveSpent.overAmount.toFixed(), '10');
+
+    const emptySummary = summarizeBudgets([]);
+    assert.deepEqual(emptySummary, {
+      byCurrency: [],
+      budgetCount: 0,
+      warningCount: 0,
+      exceededCount: 0,
+    });
+
+    const nestedWithDuplicate: Category[] = [
+      {
+        id: 10,
+        userId: null,
+        name: 'Living',
+        type: 'EXPENSE',
+        icon: null,
+        color: null,
+        isDefault: true,
+        parentId: null,
+        subcategories: [
+          {
+            id: 11,
+            userId: null,
+            name: 'Utilities',
+            type: 'EXPENSE',
+            icon: null,
+            color: null,
+            isDefault: true,
+            parentId: 10,
+            subcategories: [
+              {
+                id: 12,
+                userId: null,
+                name: 'Electric',
+                type: 'EXPENSE',
+                icon: null,
+                color: null,
+                isDefault: true,
+                parentId: 11,
+                subcategories: [],
+                createdAt: '',
+                updatedAt: '',
+              },
+            ],
+            createdAt: '',
+            updatedAt: '',
+          },
+        ],
+        createdAt: '',
+        updatedAt: '',
+      },
+      {
+        id: 10,
+        userId: null,
+        name: 'Living',
+        type: 'EXPENSE',
+        icon: null,
+        color: null,
+        isDefault: true,
+        parentId: null,
+        subcategories: [],
+        createdAt: '',
+        updatedAt: '',
+      },
+    ];
+    assert.deepEqual(
+      flattenExpenseCategories(nestedWithDuplicate).map((c) => c.label),
+      ['Living', 'Living > Utilities', 'Living > Utilities > Electric'],
+    );
   });
 });

@@ -289,5 +289,103 @@ describe('api-client-core', () => {
     assert.equal(normalizedNetwork.status, 0);
     assert.equal(normalizedNetwork.error, 'Network Error');
     assert.equal(normalizedNetwork.path, '/transactions');
+
+    assert.equal(normalizeApiError(normalized), normalized);
+    assert.equal(isApiError(null), false);
+    assert.equal(isApiError({ status: 400 }), false);
+
+    const stringBodyError = createHttpError(config, 502, 'Bad Gateway');
+    const normalizedStringBody = normalizeApiError(stringBodyError);
+    assert.equal(normalizedStringBody.status, 502);
+    assert.equal(normalizedStringBody.path, '/transactions');
+
+    const badDetailsError = createHttpError(config, 400, {
+      status: 400,
+      error: 'Bad Request',
+      message: 'Invalid',
+      details: { amount: 123 },
+    });
+    assert.equal(normalizeApiError(badDetailsError).details, undefined);
+
+    const genericErr = normalizeApiError(new Error('Boom'));
+    assert.equal(genericErr.status, 0);
+    assert.equal(genericErr.error, 'Unexpected Error');
+    assert.equal(genericErr.message, 'Boom');
+
+    const unknownErr = normalizeApiError('unexpected-string');
+    assert.equal(unknownErr.status, 0);
+    assert.equal(unknownErr.message, 'An unexpected error occurred');
+  });
+
+  it('clears tokens and avoids retry loops when refresh token is missing, refresh payload is invalid, or retry returns 401', async () => {
+    const noRefresh = createMemoryTokenStorage({ accessToken: 'stale-access', refreshToken: null });
+    let expiredCount = 0;
+    const clientNoRefresh = createApiClient({
+      baseURL: 'http://localhost:8080/api/v1',
+      tokenStorage: noRefresh.storage,
+      adapter: async (config) => {
+        throw createHttpError(config, 401, { message: 'Expired' });
+      },
+      getAuthExpiredHandler: () => () => {
+        expiredCount += 1;
+      },
+    });
+    await assert.rejects(() => clientNoRefresh.get('/accounts'));
+    assert.equal(expiredCount, 1);
+    assert.equal(noRefresh.getState().clearCalls, 1);
+
+    const badPayload = createMemoryTokenStorage({ accessToken: 'a1', refreshToken: 'r1' });
+    let badPayloadExpired = 0;
+    const clientBadRefresh = createApiClient({
+      baseURL: 'http://localhost:8080/api/v1',
+      tokenStorage: badPayload.storage,
+      adapter: async (config) => {
+        throw createHttpError(config, 401, { message: 'Expired' });
+      },
+      refreshClient: createAxios({
+        baseURL: 'http://localhost:8080/api/v1',
+        adapter: async (config) => ({
+          data: { accessToken: '' },
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+        }),
+      }),
+      getAuthExpiredHandler: () => () => {
+        badPayloadExpired += 1;
+      },
+    });
+    await assert.rejects(() => clientBadRefresh.get('/budgets'));
+    assert.equal(badPayloadExpired, 1);
+    assert.equal(badPayload.getState().accessToken, null);
+
+    const retry401 = createMemoryTokenStorage({ accessToken: 'a1', refreshToken: 'r1' });
+    let refreshCalls = 0;
+    let requestCalls = 0;
+    const clientRetry401 = createApiClient({
+      baseURL: 'http://localhost:8080/api/v1',
+      tokenStorage: retry401.storage,
+      adapter: async (config) => {
+        requestCalls += 1;
+        throw createHttpError(config, 401, { message: 'Still unauthorized' });
+      },
+      refreshClient: createAxios({
+        baseURL: 'http://localhost:8080/api/v1',
+        adapter: async (config) => {
+          refreshCalls += 1;
+          return {
+            data: { accessToken: 'a2', refreshToken: 'r2' },
+            status: 200,
+            statusText: 'OK',
+            headers: {},
+            config,
+          };
+        },
+      }),
+    });
+    await assert.rejects(() => clientRetry401.get('/budgets'));
+    assert.equal(refreshCalls, 1);
+    assert.equal(requestCalls, 2);
   });
 });

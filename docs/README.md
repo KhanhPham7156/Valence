@@ -1,14 +1,14 @@
 # Valence — Documentation
 
-Welcome to the technical documentation for **Valence**, a full-stack monorepo application built with **Spring Boot 4.1 (Java 21)**, **React 19 (TypeScript)**, and **PostgreSQL 16**.
+Welcome to the technical documentation for **Valence**, a full-stack monorepo application built with **Spring Boot 4.1 (Java 21)**, **React 19 (TypeScript)**, **React Native / Expo SDK 58 (`mobile/`)**, and **PostgreSQL 16**.
 
 ---
 
 ## Project Overview
 
-The project provides a REST API (`/api/v1`) for managing financial accounts, hierarchical income/expense categories, transactions with dynamic filtering, budgets with threshold alerts, and spending analytics, paired with a React 19 + TypeScript SPA frontend.
+The project provides a REST API (`/api/v1`) for managing financial accounts, hierarchical income/expense categories, transactions with dynamic filtering, budgets with threshold alerts, and spending analytics, paired with a React 19 + TypeScript SPA web frontend and a React Native (Expo) mobile app.
 
-- **Implemented:** Backend REST API (Auth, Sessions, Users, Accounts, Categories, Transactions, Recurring Transactions, Budgets, Analytics, Admin), JWT access + refresh token rotation, Bucket4j rate limiting, CORS policy (`SecurityConfig.java`), event-driven account balance recalculation, full React 19 + TypeScript Web Frontend (Auth, Dashboard & Analytics, Transactions, Budgets, Accounts, Categories, Settings, Admin Console), GitHub Actions CI (`.github/workflows/ci.yml`), and production deployment (Cloudflare Workers frontend at `https://valenceapp.dev` + Oracle Cloud ARM Docker Compose / Nginx + Certbot SSL backend at `https://api.valenceapp.dev`).
+- **Implemented:** Backend REST API (Auth, Sessions, Users, Accounts, Categories, Transactions, Recurring Transactions, Budgets, Analytics, Admin), JWT access + refresh token rotation, Bucket4j rate limiting, CORS policy (`SecurityConfig.java`), event-driven account balance recalculation, full React 19 + TypeScript Web Frontend (Auth, Dashboard & Analytics, Transactions, Budgets, Accounts, Categories, Settings, Admin Console), React Native + Expo Mobile App (`mobile/` — Auth, Dashboard & Analytics, Transactions, Accounts & Categories, Budgets & Alerts, Recurring Transactions, Settings & Sessions, `eas.json` build profiles, 134 unit tests), GitHub Actions CI (`.github/workflows/ci.yml`), and production deployment (Cloudflare Workers frontend at `https://valenceapp.dev` + Oracle Cloud ARM Docker Compose / Nginx + Certbot SSL backend at `https://api.valenceapp.dev`).
 - **Planned:** Receipt upload & OCR processing (entity/enum exist in the data model; service/controller not yet implemented), scheduled auto-execution & frontend UI for recurring transactions, forgot/reset password & email verification, Redis caching, observability, automated CD pipeline, and AI assistant features.
 
 ---
@@ -57,4 +57,5 @@ The project provides a REST API (`/api/v1`) for managing financial accounts, hie
 - [Security Overview](./security/security-overview.md) — Security controls matrix (Implemented / Partially Implemented / Not Implemented / Limitations).
 
 ### Roadmap
-- [Roadmap](./roadmap.md) — Current implementation status across Phases 1–7, distinguishing backend API availability from frontend UI status.
+- [Roadmap](./roadmap.md) — Current implementation status across Phases 1–7, distinguishing backend API availability from frontend/mobile UI status.
+- [Mobile Development Plan](./mobile_plan.md) — Valence Mobile (Expo SDK 58) architecture, endpoint coverage, and Tasks 0–11 completion log.

@@ -254,4 +254,22 @@ describe('authStoreCore', () => {
     assert.equal(store.getState().status, 'unauthenticated');
     assert.equal(getCacheClears(), 2);
   });
+
+  it('setUser updates user directly and logout skips server revoke when refresh token is absent', async () => {
+    const { store, calls, getCacheClears } = createTestHarness({
+      initialAccess: 'access-only',
+      initialRefresh: null,
+    });
+    await store.getState().hydrate();
+
+    const updatedUser: User = { ...MOCK_USER, fullName: 'Updated Name', defaultCurrency: 'USD' };
+    store.getState().setUser(updatedUser);
+    assert.deepEqual(store.getState().user, updatedUser);
+
+    await store.getState().logout();
+    assert.equal(calls.logout.length, 0);
+    assert.equal(store.getState().user, null);
+    assert.equal(store.getState().status, 'unauthenticated');
+    assert.equal(getCacheClears(), 1);
+  });
 });

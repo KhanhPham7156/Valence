@@ -9,6 +9,8 @@ import {
   formatTransactionDateHeader,
   getPresetDateRange,
   groupTransactionsByDate,
+  mergeTransactionRouteParams,
+  parseTransactionRouteParams,
   shiftIsoDate,
   validateFilterDraft,
 } from './transactionFilters.ts';
@@ -171,5 +173,90 @@ describe('transactionFilters', () => {
       startDate: '2026-01-01',
       endDate: '2026-12-31',
     });
+  });
+
+  it('parses valid accountId, categoryId, and type route params and ignores invalid values', () => {
+    assert.deepEqual(
+      parseTransactionRouteParams({
+        accountId: '5',
+        categoryId: '12',
+        type: 'expense',
+      }),
+      {
+        accountId: 5,
+        categoryId: 12,
+        type: 'EXPENSE',
+        hasAnyParam: true,
+        key: '5|12|EXPENSE',
+      },
+    );
+
+    assert.deepEqual(
+      parseTransactionRouteParams({
+        accountId: ['7', '9'],
+        categoryId: '-3',
+        type: 'INVALID',
+      }),
+      {
+        accountId: 7,
+        categoryId: undefined,
+        type: undefined,
+        hasAnyParam: true,
+        key: '7||',
+      },
+    );
+
+    assert.deepEqual(
+      parseTransactionRouteParams({
+        accountId: '0',
+        categoryId: 'abc',
+        type: '',
+      }),
+      {
+        accountId: undefined,
+        categoryId: undefined,
+        type: undefined,
+        hasAnyParam: false,
+        key: '||',
+      },
+    );
+  });
+
+  it('replaces stale route filter dimensions cleanly when merging new route params', () => {
+    const afterAccountNav = mergeTransactionRouteParams(
+      DEFAULT_TRANSACTION_FILTERS,
+      parseTransactionRouteParams({ accountId: '3' }),
+    );
+    assert.deepEqual(afterAccountNav, {
+      ...DEFAULT_TRANSACTION_FILTERS,
+      accountId: 3,
+    });
+
+    const afterCategoryBudgetNav = mergeTransactionRouteParams(
+      afterAccountNav,
+      parseTransactionRouteParams({ categoryId: '10', type: 'EXPENSE' }),
+    );
+    assert.deepEqual(afterCategoryBudgetNav, {
+      ...DEFAULT_TRANSACTION_FILTERS,
+      categoryId: 10,
+      type: 'EXPENSE',
+    });
+
+    const afterOverallBudgetNav = mergeTransactionRouteParams(
+      afterCategoryBudgetNav,
+      parseTransactionRouteParams({ type: 'EXPENSE' }),
+    );
+    assert.deepEqual(afterOverallBudgetNav, {
+      ...DEFAULT_TRANSACTION_FILTERS,
+      type: 'EXPENSE',
+    });
+
+    assert.deepEqual(
+      mergeTransactionRouteParams(
+        afterOverallBudgetNav,
+        parseTransactionRouteParams({}),
+      ),
+      afterOverallBudgetNav,
+    );
   });
 });

@@ -23,6 +23,7 @@ describe('mobile money helpers', () => {
   it('safely parses user money input strings and rejects invalid input', () => {
     assert.equal(parseMoneyInput('1250.50')?.toString(), '1250.5');
     assert.equal(parseMoneyInput('  1,250.50  ')?.toString(), '1250.5');
+    assert.equal(parseMoneyInput('1,234,567.89')?.toString(), '1234567.89');
     assert.equal(parseMoneyInput('-42.10')?.toString(), '-42.1');
     assert.equal(parseMoneyInput(''), null);
     assert.equal(parseMoneyInput('   '), null);
@@ -80,5 +81,7 @@ describe('mobile money helpers', () => {
     const tenths = largestRemainderPercentages(['1', '1', '1'], 1);
     assert.deepEqual(tenths, [33.4, 33.3, 33.3]);
     assert.equal(sumAmounts(tenths).toString(), '100');
+
+    assert.deepEqual(largestRemainderPercentages(['-10', '50', '50']), [0, 50, 50]);
   });
 });

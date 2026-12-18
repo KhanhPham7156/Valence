@@ -19,6 +19,8 @@ import {
   DEFAULT_TRANSACTION_FILTERS,
   formatTransactionDateHeader,
   groupTransactionsByDate,
+  mergeTransactionRouteParams,
+  parseTransactionRouteParams,
   TransactionFiltersSheet,
   TransactionRow,
   useInfiniteTransactions,
@@ -40,35 +42,37 @@ export default function TransactionsScreen() {
   const theme = useTheme();
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
-  const params = useLocalSearchParams<{ accountId?: string }>();
+  const params = useLocalSearchParams<{
+    accountId?: string;
+    categoryId?: string;
+    type?: string;
+  }>();
 
-  const initialAccountId = useMemo(() => {
-    const raw = params.accountId;
-    if (!raw) return undefined;
-    const parsed = Number(raw);
-    return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
-  }, [params.accountId]);
+  const parsedRouteParams = useMemo(
+    () =>
+      parseTransactionRouteParams({
+        accountId: params.accountId,
+        categoryId: params.categoryId,
+        type: params.type,
+      }),
+    [params.accountId, params.categoryId, params.type],
+  );
 
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [lastParamAccountId, setLastParamAccountId] = useState<number | undefined>(
-    initialAccountId,
+  const [lastRouteParamKey, setLastRouteParamKey] = useState<string>(
+    parsedRouteParams.key,
   );
-  const [filters, setFilters] = useState<TransactionFilterState>(() => ({
-    ...DEFAULT_TRANSACTION_FILTERS,
-    ...(initialAccountId ? { accountId: initialAccountId } : {}),
-  }));
+  const [filters, setFilters] = useState<TransactionFilterState>(() =>
+    mergeTransactionRouteParams(DEFAULT_TRANSACTION_FILTERS, parsedRouteParams),
+  );
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  // Sync accountId search param when navigated from Accounts tab without effect cascading.
-  if (initialAccountId !== lastParamAccountId) {
-    setLastParamAccountId(initialAccountId);
-    if (initialAccountId !== undefined) {
-      setFilters((prev) =>
-        prev.accountId === initialAccountId
-          ? prev
-          : { ...prev, accountId: initialAccountId },
-      );
+  // Sync route search params when navigated from Accounts or Budgets without effect cascading.
+  if (parsedRouteParams.key !== lastRouteParamKey) {
+    setLastRouteParamKey(parsedRouteParams.key);
+    if (parsedRouteParams.hasAnyParam) {
+      setFilters((prev) => mergeTransactionRouteParams(prev, parsedRouteParams));
     }
   }
 

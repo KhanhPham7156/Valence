@@ -128,21 +128,26 @@ export function userToProfileFormValues(user: User): ProfileFormValues {
   };
 }
 
+const isNonBlank = (value: string): boolean => value.trim().length > 0;
+
 export const changePasswordSchema = z
   .object({
     currentPassword: z
       .string()
       .min(1, 'Current password is required')
+      .refine(isNonBlank, 'Current password is required')
       .min(6, 'Password must be at least 6 characters')
       .max(128, 'Password must not exceed 128 characters'),
     newPassword: z
       .string()
       .min(1, 'New password is required')
+      .refine(isNonBlank, 'New password is required')
       .min(6, 'Password must be at least 6 characters')
       .max(128, 'Password must not exceed 128 characters'),
     confirmPassword: z
       .string()
       .min(1, 'Please confirm your new password')
+      .refine(isNonBlank, 'Please confirm your new password')
       .min(6, 'Password must be at least 6 characters')
       .max(128, 'Password must not exceed 128 characters'),
   })

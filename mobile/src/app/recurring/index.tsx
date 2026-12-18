@@ -232,7 +232,7 @@ export default function RecurringTransactionsScreen() {
           size="sm"
           variant="primary"
           onPress={handleOpenCreate}
-          leftIcon={<Ionicons name="add" size={18} color={theme.onPrimary} />}
+          leftIcon={<Ionicons name="add" size={18} color={theme.onAccent} />}
           accessibilityLabel="Add recurring transaction"
         />
       </View>

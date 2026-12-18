@@ -297,4 +297,111 @@ describe('recurringSchema', () => {
       isActive: true,
     });
   });
+
+  it('accepts exact amount/date boundaries and rejects out-of-bounds text lengths or nextExecutionDate > endDate without startDate', () => {
+    const minAndMax = [
+      { amount: '0.01', expected: '0.01' },
+      { amount: '1,234,567,890,123,456.99', expected: '1234567890123456.99' },
+    ];
+    for (const tc of minAndMax) {
+      const parsed = recurringFormSchema.parse({
+        type: 'EXPENSE',
+        accountId: 1,
+        categoryId: 2,
+        amount: tc.amount,
+        frequency: 'WEEKLY',
+        startDate: '2026-12-01',
+        endDate: '2026-12-01',
+        nextExecutionDate: '2026-12-01',
+        isActive: true,
+      });
+      assert.equal(toCreateRecurringRequest(parsed).amount, tc.expected);
+    }
+
+    const nextAfterEndWithoutStart = recurringFormSchema.safeParse({
+      type: 'EXPENSE',
+      accountId: 1,
+      categoryId: 2,
+      amount: '50',
+      frequency: 'MONTHLY',
+      startDate: '',
+      endDate: '2026-12-20',
+      nextExecutionDate: '2026-12-21',
+      isActive: true,
+    });
+    assert.equal(nextAfterEndWithoutStart.success, false);
+    if (!nextAfterEndWithoutStart.success) {
+      assert.ok(
+        nextAfterEndWithoutStart.error.issues.some((i) => i.path.join('.') === 'nextExecutionDate'),
+      );
+    }
+
+    const textOverflow = recurringFormSchema.safeParse({
+      type: 'EXPENSE',
+      accountId: 1,
+      categoryId: 2,
+      amount: '50',
+      frequency: 'MONTHLY',
+      merchant: 'm'.repeat(256),
+      location: 'l'.repeat(256),
+      description: 'd'.repeat(1001),
+      isActive: true,
+    });
+    assert.equal(textOverflow.success, false);
+    if (!textOverflow.success) {
+      const paths = textOverflow.error.issues.map((i) => i.path.join('.'));
+      assert.ok(paths.includes('merchant'));
+      assert.ok(paths.includes('location'));
+      assert.ok(paths.includes('description'));
+    }
+  });
+
+  it('slices ISO timestamps and handles null dates in recurringToFormValues and omits invalid fallback currency', () => {
+    const parsed = recurringFormSchema.parse({
+      type: 'EXPENSE',
+      accountId: 1,
+      categoryId: 2,
+      amount: '100',
+      currencyCode: '',
+      frequency: 'WEEKLY',
+      isActive: true,
+    });
+    assert.equal(toCreateRecurringRequest(parsed, 'INVALID').currencyCode, undefined);
+    assert.deepEqual(toUpdateRecurringRequest(parsed), {
+      accountId: 1,
+      categoryId: 2,
+      amount: '100',
+      frequency: 'WEEKLY',
+      endDate: null,
+      isActive: true,
+    });
+
+    const item: RecurringTransaction = {
+      id: 21,
+      userId: 1,
+      accountId: 2,
+      accountName: 'Main',
+      categoryId: 3,
+      categoryName: 'Rent',
+      categoryType: 'EXPENSE',
+      amount: '1000.50',
+      currencyCode: 'USD',
+      merchant: null,
+      location: null,
+      description: null,
+      frequency: 'MONTHLY',
+      startDate: '2026-01-01T10:20:30Z',
+      endDate: null,
+      nextExecutionDate: null,
+      lastExecutedDate: null,
+      isActive: false,
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+    };
+    const form = recurringToFormValues(item);
+    assert.equal(form.startDate, '2026-01-01');
+    assert.equal(form.endDate, '');
+    assert.equal(form.nextExecutionDate, '');
+    assert.equal(form.amount, '1000.5');
+  });
 });

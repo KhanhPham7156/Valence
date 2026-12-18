@@ -751,7 +751,7 @@ function RecurringFormModalContent({
                       false: theme.border,
                       true: theme.accent,
                     }}
-                    thumbColor={theme.onPrimary}
+                    thumbColor="#FFFFFF"
                   />
                 </View>
               )}

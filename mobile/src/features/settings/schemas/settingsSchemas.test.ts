@@ -183,29 +183,45 @@ describe('profileSchema & mappers', () => {
 });
 
 describe('changePasswordSchema & mapper', () => {
-  it('accepts valid matching passwords within 6-128 characters', () => {
+  it('accepts valid matching passwords within 6-128 characters without trimming', () => {
     const parsed = changePasswordSchema.safeParse({
-      currentPassword: 'oldPassword1',
-      newPassword: 'newPassword1',
-      confirmPassword: 'newPassword1',
+      currentPassword: ' oldPassword1 ',
+      newPassword: ' newPassword1 ',
+      confirmPassword: ' newPassword1 ',
     });
     assert.equal(parsed.success, true);
 
     if (parsed.success) {
       assert.deepEqual(toChangePasswordRequest(parsed.data), {
-        currentPassword: 'oldPassword1',
-        newPassword: 'newPassword1',
-        confirmPassword: 'newPassword1',
+        currentPassword: ' oldPassword1 ',
+        newPassword: ' newPassword1 ',
+        confirmPassword: ' newPassword1 ',
       });
     }
   });
 
-  it('rejects empty, too short (<6), or too long (>128) passwords', () => {
+  it('rejects empty, whitespace-only, too short (<6), or too long (>128) passwords', () => {
     assert.equal(
       changePasswordSchema.safeParse({
         currentPassword: '',
         newPassword: 'newPassword1',
         confirmPassword: 'newPassword1',
+      }).success,
+      false,
+    );
+    assert.equal(
+      changePasswordSchema.safeParse({
+        currentPassword: '      ',
+        newPassword: 'newPassword1',
+        confirmPassword: 'newPassword1',
+      }).success,
+      false,
+    );
+    assert.equal(
+      changePasswordSchema.safeParse({
+        currentPassword: 'oldPassword1',
+        newPassword: '      ',
+        confirmPassword: '      ',
       }).success,
       false,
     );
@@ -270,12 +286,18 @@ describe('session helpers', () => {
     );
     assert.equal(parseUserAgentSummary(null, 'Pixel 8 Pro'), 'Pixel 8 Pro');
     assert.equal(parseUserAgentSummary('', ''), 'Unknown device');
+    assert.equal(parseUserAgentSummary('Mozilla/5.0 (Windows NT 10.0) Edg/125.0', null), 'Edge on Windows');
+    assert.equal(parseUserAgentSummary('Mozilla/5.0 (Android 14; Mobile) Firefox/126.0', null), 'Firefox on Android');
+    assert.equal(parseUserAgentSummary('curl/8.5.0', null), 'curl');
+    assert.equal(parseUserAgentSummary('CustomAgent/1.0 '.repeat(10), null).length, 60);
   });
 
   it('detects sessions expiring within 24 hours', () => {
     const now = new Date('2026-06-01T12:00:00Z');
     assert.equal(isSessionExpiringSoon('2026-06-02T06:00:00Z', now), true);
     assert.equal(isSessionExpiringSoon('2026-06-02T12:00:00Z', now), true);
+    assert.equal(isSessionExpiringSoon('2026-06-01T12:00:00Z', now), false);
+    assert.equal(isSessionExpiringSoon('2026-06-02T12:00:00.001Z', now), false);
     assert.equal(isSessionExpiringSoon('2026-06-05T12:00:00Z', now), false);
     assert.equal(isSessionExpiringSoon('2026-06-01T11:00:00Z', now), false);
     assert.equal(isSessionExpiringSoon('bad-date', now), false);
@@ -314,5 +336,41 @@ describe('session helpers', () => {
     assert.equal(findCurrentSessionId(sessions, '   '), null);
     assert.equal(findCurrentSessionId(sessions, null), null);
     assert.equal(findCurrentSessionId([], 'iPhone 15 Pro'), null);
+  });
+
+  it('breaks findCurrentSessionId ties by highest id (including unparseable createdAt) and skips null deviceName', () => {
+    const tiedSessions: Session[] = [
+      {
+        id: 4,
+        deviceName: null,
+        userAgent: null,
+        ipAddress: '10.0.0.4',
+        createdAt: '2026-06-05T10:00:00Z',
+        expiresAt: '2026-06-12T10:00:00Z',
+      },
+      {
+        id: 10,
+        deviceName: 'iPhone 16',
+        userAgent: null,
+        ipAddress: '10.0.0.10',
+        createdAt: '2026-06-02T10:00:00Z',
+        expiresAt: '2026-06-09T10:00:00Z',
+      },
+      {
+        id: 15,
+        deviceName: 'IPHONE 16',
+        userAgent: null,
+        ipAddress: '10.0.0.15',
+        createdAt: '2026-06-02T10:00:00Z',
+        expiresAt: '2026-06-09T10:00:00Z',
+      },
+    ];
+    assert.equal(findCurrentSessionId(tiedSessions, 'iphone 16'), 15);
+
+    const invalidDateSessions: Session[] = [
+      { ...tiedSessions[1], id: 20, createdAt: 'invalid-date' },
+      { ...tiedSessions[2], id: 25, createdAt: 'invalid-date' },
+    ];
+    assert.equal(findCurrentSessionId(invalidDateSessions, 'iPhone 16'), 25);
   });
 });

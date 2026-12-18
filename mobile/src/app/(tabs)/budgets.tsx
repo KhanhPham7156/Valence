@@ -306,7 +306,7 @@ export default function BudgetsScreen() {
               variant="primary"
               onPress={handleOpenCreate}
               leftIcon={
-                <Ionicons name="add" size={18} color={theme.onPrimary} />
+                <Ionicons name="add" size={18} color={theme.onAccent} />
               }
               accessibilityLabel="Create Budget"
             />

@@ -1,6 +1,6 @@
 # Roadmap — Valence
 
-Single-source-of-truth roadmap for the monorepo (`backend/` Spring Boot 4.x + `frontend/` React 19 / TypeScript / Vite).
+Single-source-of-truth roadmap for the monorepo (`backend/` Spring Boot 4.x + `frontend/` React 19 / TypeScript / Vite + `mobile/` React Native / Expo SDK 58).
 
 > **Note for agents:** Items marked `[ ]` are **not implemented yet** — do not scaffold them unless explicitly asked.
 
@@ -10,7 +10,8 @@ Single-source-of-truth roadmap for the monorepo (`backend/` Spring Boot 4.x + `f
 
 - **Implemented (Backend & Core Infrastructure):** Auth & Sessions, User Profile, RBAC, CORS (`https://valenceapp.dev`, `http://localhost:5173`) & Rate Limiting, Accounts CRUD, Categories CRUD & Tree, Transactions Full CRUD + Filter/Search/Pagination, Recurring Transactions CRUD (`WEEKLY`/`MONTHLY` schedules), Budgets CRUD, Progress & Alerts, Dashboard Analytics API (`/api/v1/analytics`: `summary`, `categories`, `balance-history`, `top-categories`, `comparison`), Event-driven Balance Sync, GitHub Actions CI (`.github/workflows/ci.yml`), and production deployment (Cloudflare Workers `frontend/wrangler.jsonc` at `https://valenceapp.dev` + Oracle Cloud ARM Docker Compose / Nginx + Certbot SSL at `https://api.valenceapp.dev`).
 - **Implemented (Web Frontend):** Full React 19 + TypeScript SPA wired to `/api/v1` — Design tokens & Light/Dark theme, accessible UI primitives, Auth flow (Login, Register, Logout, auto-refresh session), Dashboard & 5-endpoint Analytics, Transactions Ledger (filters, search, pagination, modal, formula-safe CSV export), Budgets & Alerts, Accounts & Categories management, User Settings & Active Sessions, and Admin Console (`ROLE_ADMIN`).
-- **Planned:** Receipt Upload & OCR pipeline (`Receipts` entity, `OCRStatus` enum, and `ReceiptsRepository` exist in the data layer; service/controller not implemented), Recurring Transactions scheduled auto-execution & frontend UI, Forgot/Reset password & Email verification, Redis caching, Testcontainers, Observability, automated CD pipeline, optional Frontend Dockerfile, Automation/AI, Mobile App (Expo).
+- **Implemented (Mobile App):** Full React Native + Expo SDK 58 app (`mobile/`) wired to `/api/v1` — Design tokens & Light/Dark `themeStore`, `decimal.js` money helpers, `expo-secure-store` + `apiClient` single-flight JWT refresh, Auth & Route Guards, Dashboard Overview & 5-endpoint Analytics, Transactions Ledger (filters, search, infinite pagination, create/edit/delete), Accounts & Categories management, Budgets (progress tracking, threshold alerts, duplicate handling), Recurring Transactions (`WEEKLY`/`MONTHLY` schedules), Settings Hub (profile, change password, active sessions, theme, sign out), EAS Build config (`mobile/eas.json`), GitHub Actions CI `mobile` job, and 134 unit tests across 37 suites.
+- **Planned:** Receipt Upload & OCR pipeline (`Receipts` entity, `OCRStatus` enum, and `ReceiptsRepository` exist in the data layer; service/controller not implemented), Recurring Transactions scheduled auto-execution & web frontend UI, Forgot/Reset password & Email verification, Redis caching, Testcontainers, Observability, automated CD pipeline, optional Frontend Dockerfile, Automation/AI.
 
 ---
 
@@ -75,7 +76,7 @@ Single-source-of-truth roadmap for the monorepo (`backend/` Spring Boot 4.x + `f
 - [x] CORS policy configured in `SecurityConfig.java` (`https://valenceapp.dev`, `http://localhost:5173`)
 - [x] Backend test base (JUnit 5 + Mockito — 507 active tests passing across Auth, Users, Accounts, Categories, Transactions, Recurring Transactions, Budgets, Analytics, Admin & Balance sync; 1 DB-dependent context test disabled)
 - [x] Frontend unit test suite (Node test runner — 107 tests across 43 suites passing)
-- [x] GitHub Actions CI (`.github/workflows/ci.yml` — Backend Maven tests + Frontend ESLint, unit tests & production build)
+- [x] GitHub Actions CI (`.github/workflows/ci.yml` — Backend Maven tests + Frontend ESLint, unit tests & production build + Mobile typecheck, lint & unit tests)
 - [ ] Frontend `Dockerfile` (Nginx) + full-stack `docker-compose.yml` *(optional; production frontend uses Cloudflare Workers)*
 - [ ] Unit & integration tests expansion (Testcontainers for PostgreSQL)
 - [ ] Redis caching (dashboard summary, category tree) & distributed rate limiting / lock
@@ -90,4 +91,4 @@ Single-source-of-truth roadmap for the monorepo (`backend/` Spring Boot 4.x + `f
 - [ ] **Email Transaction Ingestion:** Gmail/Graph API + bank email parsers + idempotency + Kafka
 - [ ] **ML Insights:** Auto-categorization, spending forecasting, anomaly detection
 - [ ] **AI Financial Assistant:** Spring AI with Tool Calling (no hallucination) + RAG (`pgvector`)
-- [ ] **Mobile App (`mobile/`):** React Native + Expo reusing TypeScript types & `/api/v1`
+- [x] **Mobile App (`mobile/`):** React Native + Expo SDK 58 app reusing `/api/v1` (`docs/mobile_plan.md` Tasks 0–11 complete; `mobile/eas.json` configured; 134 unit tests passing across 37 suites)

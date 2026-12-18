@@ -436,7 +436,13 @@ npm --prefix mobile run lint
 
 ### Task 11: Testing, CI Integration & EAS Build Readiness
 
-- [ ] **Task 11 Complete**
+- [x] **Task 11 Complete**
+
+**Delivered:**
+- Created `mobile/eas.json` with `cli.version >= 15.0.0`, `appVersionSource: "remote"`, and `development` (`developmentClient: true`, `internal`), `preview` (`internal`), and `production` (`autoIncrement: true`, `EXPO_PUBLIC_API_BASE_URL=https://api.valenceapp.dev/api/v1`) profiles.
+- Added the `mobile` verification job (`Mobile (Typecheck, Lint & Test)`) to `.github/workflows/ci.yml` running `npm ci`, `npm run typecheck`, `npm run lint`, and `npm run test` under `working-directory: mobile` on Node 22.
+- Audited and expanded the Node unit test suite across `money.test.ts`, `api-client.test.ts`, `authStore.test.ts`, `themeStore.test.ts`, `toastStore.test.ts`, and Tasks 4–10 feature modules (`134/134` tests passing across `37` suites with `typecheck` and `lint` clean).
+- Executed `npx expo-doctor` in `mobile/` (19/20 checks passing; remaining 1 check reports upstream SDK 58 patch drift on existing dependencies kept pinned per `AGENTS.md`) and updated `docs/roadmap.md`, `docs/README.md`, and `docs/mobile_plan.md`.
 
 **Files:**
 - Create: `mobile/eas.json`
