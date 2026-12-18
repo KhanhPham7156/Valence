@@ -332,7 +332,14 @@ npm --prefix mobile run lint
 
 ### Task 8: Budgets, Progress Tracking & Alerts
 
-- [ ] **Task 8 Complete**
+- [x] **Task 8 Complete**
+
+**Delivered:**
+- Created `mobile/src/features/budgets/api/budgetsApiCore.ts` and `budgetsApi.ts` (`list`, `getAlerts`, `getProgress`, `create`, `update`, `remove`, plus `getExpenseCategories` with `type=EXPENSE&tree=true`) through `apiClient`.
+- Created `mobile/src/features/budgets/schemas/budgetSchema.ts` (Zod + `decimal.js` `limitAmount >= 0.01` & 16-integer/2-fraction validation, `getBudgetThresholdState`, `summarizeBudgets`, `filterBudgetsByPeriod`, `flattenExpenseCategories`, `formatDaysRemaining`, DTO mappers).
+- Created `mobile/src/features/budgets/hooks/useBudgets.ts` (`budgetKeys` preserving `['budgets', 'alerts']` with Dashboard alerts, and invalidating `['budgets']` and `['analytics']` on mutations).
+- Built `BudgetCard.tsx`, `BudgetFormModal.tsx`, and implemented `mobile/src/app/(tabs)/budgets.tsx` with active alerts summary banner (`>= 80%` warning, `> 100%` exceeded), Decimal currency summary header, period filter pills (`ALL`, `DAILY`, `WEEKLY`, `MONTHLY`, `YEARLY`), live progress expansion, delete confirmation, and inline `409 Conflict` duplicate-budget error handling.
+- Added 9 new unit tests (`budgetsApi.test.ts`, `budgetSchema.test.ts`; 98/98 baseline + Task 8 tests passing) and verified `typecheck`, `lint`, and `test` pass.
 
 **Files:**
 - Create: `mobile/src/features/budgets/api/budgetsApi.ts`
