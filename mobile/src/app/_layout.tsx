@@ -85,6 +85,11 @@ export default function RootLayout() {
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="(auth)" />
+              <Stack.Screen
+                name="transactions/new"
+                options={{ presentation: 'modal' }}
+              />
+              <Stack.Screen name="transactions/[id]" />
             </Stack>
             <ToastViewport />
             <StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />

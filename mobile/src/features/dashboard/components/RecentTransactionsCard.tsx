@@ -15,6 +15,7 @@ export interface RecentTransactionsCardProps {
   isError: boolean;
   onRetry: () => void;
   onSeeAll: () => void;
+  onSelectTransaction?: (transaction: Transaction) => void;
 }
 
 export function RecentTransactionsCard({
@@ -24,6 +25,7 @@ export function RecentTransactionsCard({
   isError,
   onRetry,
   onSeeAll,
+  onSelectTransaction,
 }: RecentTransactionsCardProps) {
   const theme = useTheme();
 
@@ -106,14 +108,19 @@ export function RecentTransactionsCard({
             const secondaryLabel = `${tx.accountName} · ${formatShortChartDate(tx.transactionDate.slice(0, 10))}`;
 
             return (
-              <View
+              <Pressable
                 key={tx.id}
-                style={[
+                disabled={!onSelectTransaction}
+                onPress={() => onSelectTransaction?.(tx)}
+                accessibilityRole={onSelectTransaction ? 'button' : undefined}
+                accessibilityLabel={primaryLabel}
+                style={({ pressed }) => [
                   styles.row,
                   index < transactions.length - 1 && {
                     borderBottomWidth: 1,
                     borderBottomColor: theme.border,
                   },
+                  pressed && onSelectTransaction && { opacity: 0.75 },
                 ]}
               >
                 <View style={[styles.iconBadge, { backgroundColor: badgeBg }]}>
@@ -149,7 +156,7 @@ export function RecentTransactionsCard({
                   size="sm"
                   weight="semibold"
                 />
-              </View>
+              </Pressable>
             );
           })}
         </View>

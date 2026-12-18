@@ -247,7 +247,15 @@ npm --prefix mobile run lint
 
 ### Task 6: Transactions Ledger, Filters & Quick Entry
 
-- [ ] **Task 6 Complete**
+- [x] **Task 6 Complete**
+
+**Delivered:**
+- Created `mobile/src/features/transactions/api/transactionsApiCore.ts` and `transactionsApi.ts` covering `list` (with sanitized JPA Specification params), `getById`, `create`, `update`, `remove`, plus supporting `getAccounts` and `getCategories` reads through `apiClient`.
+- Created `mobile/src/features/transactions/schemas/transactionSchema.ts` (Zod + `decimal.js` validation matching backend `@DecimalMin("0.01")` and `@Digits(16, 2)`, DTO mappers, and edit defaults) and `utils/transactionFilters.ts` (filter state, active-filter badge count, query builder, date/amount validation, date presets, and date grouping).
+- Created `mobile/src/features/transactions/hooks/useTransactions.ts` (`useInfiniteTransactions`, `useTransactionDetail`, account/category pickers, and create/update/delete mutations that invalidate `transactions`, `accounts`, `budgets`, and `analytics` queries immediately).
+- Built `TransactionRow.tsx`, `TransactionFiltersSheet.tsx` (type, account, category, date range + presets, decimal amount range, sort by/dir), and shared `TransactionForm.tsx` (Create/Edit with segmented type toggle, decimal-safe amount input, searchable pickers, and date steppers).
+- Implemented `mobile/src/app/(tabs)/transactions.tsx` (debounced search, active-filter badge, date-grouped infinite `FlatList`, `RefreshControl`, skeleton/empty/error states, floating `+ Add` button, and optional `accountId` deep-link param), `mobile/src/app/transactions/new.tsx` (modal route), and `mobile/src/app/transactions/[id].tsx` (detail, inline edit toggle, and delete confirmation), plus wired Dashboard's `+ Add` button and recent rows to the new routes.
+- Added 15 new unit tests (`transactionsApi.test.ts`, `transactionSchema.test.ts`, `transactionFilters.test.ts`; 78/78 total passing) and verified `typecheck`, `lint`, and `test` all pass with 0 errors and 0 warnings.
 
 **Files:**
 - Create: `mobile/src/features/transactions/api/transactionsApi.ts`

@@ -61,6 +61,17 @@ export default function OverviewScreen() {
     router.push('/(tabs)/transactions');
   };
 
+  const handleOpenNewTransaction = () => {
+    router.push('/transactions/new');
+  };
+
+  const handleOpenTransactionDetail = (id: number) => {
+    router.push({
+      pathname: '/transactions/[id]',
+      params: { id: String(id) },
+    });
+  };
+
   const handleOpenBudgets = () => {
     router.push('/(tabs)/budgets');
   };
@@ -100,7 +111,7 @@ export default function OverviewScreen() {
           size="sm"
           variant="primary"
           leftIcon={<Ionicons name="add" size={18} color={theme.onPrimary} />}
-          onPress={handleOpenTransactions}
+          onPress={handleOpenNewTransaction}
           accessibilityLabel="Add Transaction"
         />
       </View>
@@ -205,6 +216,7 @@ export default function OverviewScreen() {
           void recentTransactionsQuery.refetch();
         }}
         onSeeAll={handleOpenTransactions}
+        onSelectTransaction={(tx) => handleOpenTransactionDetail(tx.id)}
       />
     </ScrollView>
   );
