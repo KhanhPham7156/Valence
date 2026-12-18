@@ -90,6 +90,7 @@ export default function RootLayout() {
                 options={{ presentation: 'modal' }}
               />
               <Stack.Screen name="transactions/[id]" />
+              <Stack.Screen name="categories/index" />
             </Stack>
             <ToastViewport />
             <StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />

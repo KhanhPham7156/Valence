@@ -289,7 +289,15 @@ npm --prefix mobile run lint
 
 ### Task 7: Accounts & Categories Management
 
-- [ ] **Task 7 Complete**
+- [x] **Task 7 Complete**
+
+**Delivered:**
+- Created `mobile/src/features/accounts/api/accountsApiCore.ts` and `accountsApi.ts` (`list`, `getById`, `create`, `update` via `PATCH`, `remove`) and `mobile/src/features/categories/api/categoriesApiCore.ts` and `categoriesApi.ts` (`list` with `type` & `tree`, `create`, `update` via `PATCH`, `remove`) through `apiClient`.
+- Created `mobile/src/features/accounts/schemas/accountSchema.ts` (Zod + `decimal.js` `initialBalance >= 0` validation, `sumActiveAccountBalances`, `groupAccountsByType`, DTO mappers) and `mobile/src/features/categories/schemas/categorySchema.ts` (Zod schema with `parent_category_id` serialization and `canModifyCategory` protection for system defaults).
+- Created TanStack Query hooks (`useAccounts.ts`, `useCategories.ts`) invalidating `accounts`, `categories`, `transactions`, `budgets`, and `analytics` caches on mutation success.
+- Built `AccountCard.tsx`, `AccountFormModal.tsx`, and implemented `mobile/src/app/(tabs)/accounts.tsx` with `decimal.js` Net Worth header, type-grouped sections (`BANK`, `E_WALLET`, `CASH`, `CREDIT_CARD`), create/edit modal, soft-delete confirmation, and tap-to-filter navigation to `/(tabs)/transactions?accountId=<id>`.
+- Built `CategoryFormModal.tsx` and `mobile/src/app/categories/index.tsx` (linked from `(tabs)/settings.tsx`) with `EXPENSE`/`INCOME` segment switch, parent + nested subcategories tree (`tree=true`), custom category/subcategory CRUD, and `Default` badge protection on system categories (`isDefault === true`).
+- Added 11 new unit tests (`accountsApi.test.ts`, `accountSchema.test.ts`, `categoriesApi.test.ts`, `categorySchema.test.ts`; 89/89 total passing) and verified `typecheck`, `lint`, and `test` all pass with 0 errors and 0 warnings.
 
 **Files:**
 - Create: `mobile/src/features/accounts/api/accountsApi.ts`
