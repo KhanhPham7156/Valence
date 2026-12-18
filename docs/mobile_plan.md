@@ -397,7 +397,15 @@ npm --prefix mobile run lint
 
 ### Task 10: Settings, Profile, Security & Active Sessions
 
-- [ ] **Task 10 Complete**
+- [x] **Task 10 Complete**
+
+**Delivered:**
+- Created `mobile/src/features/settings/api/settingsApiCore.ts` and `settingsApi.ts` (`updateProfile` via `PATCH /users/me`, `changePassword` via `PATCH /users/me/change-password`, `listSessions` via `GET /auth/sessions`, `revokeSession` via `DELETE /auth/sessions/{id}`) through `apiClient`.
+- Created `mobile/src/features/settings/schemas/settingsSchemas.ts` (Zod schemas for `profileSchema` and `changePasswordSchema`, curated `CURRENCY_OPTIONS`/`LANGUAGE_OPTIONS`/`TIMEZONE_OPTIONS`, `parseUserAgentSummary`, `isSessionExpiringSoon`, `findCurrentSessionId`, and DTO mappers).
+- Created `mobile/src/features/settings/hooks/useSettings.ts` (`useUpdateProfileMutation` syncing `useAuthStore.setUser` and invalidating financial queries, `useChangePasswordMutation`, `useSessionsQuery`, `useRevokeSessionMutation`).
+- Built `mobile/src/app/(tabs)/settings.tsx` hub (profile summary header, navigation rows to Profile, Change Password, Active Sessions, Categories, and Recurring Transactions, `System`/`Light`/`Dark` theme selector, and Sign Out confirmation) plus `profile.tsx`, `change-password.tsx` (mapping HTTP `401` to incorrect current password error), and `sessions.tsx` (current device badge & one-tap revocation).
+- Registered `/settings/profile`, `/settings/change-password`, and `/settings/sessions` in `mobile/src/app/_layout.tsx`.
+- Added 16 new unit tests (`settingsApi.test.ts`, `settingsSchemas.test.ts`; 125/125 total passing across 37 suites) and verified `typecheck`, `lint`, and `test` pass.
 
 **Files:**
 - Create: `mobile/src/features/settings/api/settingsApi.ts`

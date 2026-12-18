@@ -92,6 +92,9 @@ export default function RootLayout() {
               <Stack.Screen name="transactions/[id]" />
               <Stack.Screen name="categories/index" />
               <Stack.Screen name="recurring/index" />
+              <Stack.Screen name="settings/profile" />
+              <Stack.Screen name="settings/change-password" />
+              <Stack.Screen name="settings/sessions" />
             </Stack>
             <ToastViewport />
             <StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />
