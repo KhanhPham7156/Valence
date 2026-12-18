@@ -45,6 +45,37 @@ export default function SettingsScreen() {
             color={theme.mutedForeground}
           />
         </Pressable>
+
+        <View style={[styles.divider, { backgroundColor: theme.border }]} />
+
+        <Pressable
+          onPress={() => router.push('/recurring')}
+          accessibilityRole="button"
+          accessibilityLabel="Recurring Transactions"
+          style={({ pressed }) => [
+            styles.navRow,
+            pressed && { backgroundColor: theme.backgroundElement },
+          ]}
+        >
+          <View
+            style={[styles.iconBox, { backgroundColor: theme.transferSubtle }]}
+          >
+            <Ionicons name="repeat-outline" size={20} color={theme.accent} />
+          </View>
+          <View style={styles.rowCopy}>
+            <Text style={[styles.rowTitle, { color: theme.text }]}>
+              Recurring Transactions
+            </Text>
+            <Text style={[styles.rowSub, { color: theme.textSecondary }]}>
+              Manage weekly & monthly scheduled transactions
+            </Text>
+          </View>
+          <Ionicons
+            name="chevron-forward"
+            size={18}
+            color={theme.mutedForeground}
+          />
+        </Pressable>
       </Card>
 
       <Card style={styles.placeholderCard}>
@@ -79,6 +110,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm + 4,
     gap: Spacing.sm + 4,
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: Spacing.md + 38 + Spacing.sm + 4,
   },
   iconBox: {
     width: 38,

@@ -365,7 +365,14 @@ npm --prefix mobile run lint
 
 ### Task 9: Recurring Transactions
 
-- [ ] **Task 9 Complete**
+- [x] **Task 9 Complete**
+
+**Delivered:**
+- Created `mobile/src/features/recurring/api/recurringApiCore.ts` and `recurringApi.ts` (`list` with optional `isActive`, `create`, `update` via `PUT`, `remove`, plus `getAccounts` and `getCategories`) through `apiClient`.
+- Created `mobile/src/features/recurring/schemas/recurringSchema.ts` (Zod + `decimal.js` `amount >= 0.01` & 16-integer/2-fraction validation, calendar & cross-date checks, `endDate: null` clearing on edit, full `UpdateRecurringTransactionRequest` builder for `toToggleRecurringActiveRequest`, and DTO mappers).
+- Created `mobile/src/features/recurring/hooks/useRecurringTransactions.ts`, `RecurringFormModal.tsx`, and `mobile/src/app/recurring/index.tsx` with `All` / `Active` / `Paused` filters, schedule cards, quick Pause/Resume toggle, Edit modal, and Delete confirmation.
+- Linked `/recurring` from the Transactions header (`mobile/src/app/(tabs)/_layout.tsx`), `mobile/src/app/(tabs)/settings.tsx`, and registered `recurring/index` in `mobile/src/app/_layout.tsx`.
+- Added 11 new unit tests (`recurringApi.test.ts`, `recurringSchema.test.ts`; 109/109 baseline + Tasks 8–9 tests passing) and verified `typecheck`, `lint`, and `test` pass.
 
 **Files:**
 - Create: `mobile/src/features/recurring/api/recurringApi.ts`

@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useRouter } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
-import type { ColorValue } from 'react-native';
+import { Pressable, type ColorValue } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 
@@ -31,6 +32,7 @@ const settingsTabIcon = createTabBarIcon('settings', 'settings-outline');
 
 export default function TabsLayout() {
   const theme = useTheme();
+  const router = useRouter();
 
   return (
     <Tabs
@@ -59,6 +61,22 @@ export default function TabsLayout() {
         options={{
           title: 'Transactions',
           tabBarIcon: transactionsTabIcon,
+          headerRight: () => (
+            <Pressable
+              onPress={() => router.push('/recurring')}
+              accessibilityRole="button"
+              accessibilityLabel="Recurring Transactions"
+              style={({ pressed }) => ({
+                minWidth: 44,
+                minHeight: 44,
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginRight: 8,
+                opacity: pressed ? 0.7 : 1,
+              })}>
+              <Ionicons name="repeat-outline" size={22} color={theme.text} />
+            </Pressable>
+          ),
         }}
       />
       <Tabs.Screen
