@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Trash2 } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/Button';
@@ -8,6 +8,12 @@ import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
+import { bankMappingsApi } from '@/features/bank-sync/api';
+import {
+  InlineSepayLinkFields,
+  type InlineSepayValues,
+} from '@/features/bank-sync/components/InlineSepayLinkFields';
+import type { BankAccountMapping } from '@/features/bank-sync/types';
 import { useAuthStore } from '@/stores/authStore';
 import { useToastStore } from '@/stores/toastStore';
 import type { Account, AccountType } from '@/types/domain';
@@ -58,6 +64,15 @@ interface CreateAccountFormProps {
   onSuccess: (account: Account) => void;
 }
 
+const DEFAULT_SEPAY_VALUES: InlineSepayValues = {
+  enabled: false,
+  gateway: '',
+  accountNumber: '',
+  subAccount: '',
+  autoSyncEnabled: true,
+  sepayBankAccountId: '',
+};
+
 function CreateAccountForm({
   formId,
   defaultCurrency,
@@ -66,6 +81,9 @@ function CreateAccountForm({
   onError,
   onSuccess,
 }: CreateAccountFormProps) {
+  const showToast = useToastStore((state) => state.showToast);
+  const queryClient = useQueryClient();
+
   const initialValues = useMemo<AccountCreateFormValues>(
     () => ({
       name: '',
@@ -91,22 +109,61 @@ function CreateAccountForm({
     defaultValues: initialValues,
   });
 
-  useEffect(() => {
-    onDirtyChange(isDirty);
-  }, [isDirty, onDirtyChange]);
+  const [sepayValues, setSepayValues] = useState<InlineSepayValues>(
+    DEFAULT_SEPAY_VALUES,
+  );
+  const [sepayError, setSepayError] = useState<string | null>(null);
 
+  const watchedType = useWatch({ control, name: 'type' });
   const watchedColor = useWatch({ control, name: 'color' }) ?? '';
+  const isBankType = watchedType === 'BANK';
+  const sepayDirty =
+    sepayValues.enabled ||
+    sepayValues.accountNumber.trim().length > 0 ||
+    sepayValues.gateway.trim().length > 0 ||
+    sepayValues.subAccount.trim().length > 0;
+
+  useEffect(() => {
+    onDirtyChange(isDirty || (isBankType && sepayDirty));
+  }, [isDirty, isBankType, sepayDirty, onDirtyChange]);
 
   const mutation = useMutation({
-    mutationFn: (values: AccountCreateFormValues) =>
-      accountsApi.createAccount({
+    mutationFn: async (values: AccountCreateFormValues) => {
+      const created = await accountsApi.createAccount({
         name: values.name,
         type: values.type as AccountType,
         currencyCode: values.currencyCode || defaultCurrency,
         initialBalance: values.initialBalance,
         icon: values.icon || undefined,
         color: values.color || undefined,
-      }),
+      });
+
+      if (values.type === 'BANK' && sepayValues.enabled) {
+        try {
+          await bankMappingsApi.createMapping({
+            accountId: created.id,
+            provider: 'SEPAY',
+            gateway: sepayValues.gateway.trim() || undefined,
+            accountNumber: sepayValues.accountNumber.trim(),
+            subAccount: sepayValues.subAccount.trim() || undefined,
+            autoSyncEnabled: sepayValues.autoSyncEnabled,
+            sepayBankAccountId:
+              sepayValues.sepayBankAccountId.trim() || undefined,
+          });
+          await queryClient.invalidateQueries({ queryKey: ['bank-mappings'] });
+        } catch (linkError) {
+          showToast({
+            message: extractApiErrorMessage(
+              linkError,
+              `Account "${created.name}" created, but SePay link failed. Open Edit Account to retry.`,
+            ),
+            variant: 'warning',
+          });
+        }
+      }
+
+      return created;
+    },
     onSuccess: (created) => {
       onSuccess(created);
     },
@@ -130,6 +187,15 @@ function CreateAccountForm({
       noValidate
       onSubmit={handleSubmit((values) => {
         onError(null);
+        if (
+          values.type === 'BANK' &&
+          sepayValues.enabled &&
+          !sepayValues.accountNumber.trim()
+        ) {
+          setSepayError('Bank account number is required when linking SePay.');
+          return;
+        }
+        setSepayError(null);
         mutation.mutate(values);
       })}
       className="space-y-4"
@@ -206,6 +272,20 @@ function CreateAccountForm({
           ))}
         </div>
       </div>
+
+      {isBankType && (
+        <InlineSepayLinkFields
+          value={sepayValues}
+          onChange={(next) => {
+            setSepayValues(next);
+            if (sepayError && next.accountNumber.trim()) {
+              setSepayError(null);
+            }
+          }}
+          accountNumberError={sepayError}
+          disabled={mutation.isPending}
+        />
+      )}
     </form>
   );
 }
@@ -213,6 +293,7 @@ function CreateAccountForm({
 interface EditAccountFormProps {
   formId: string;
   account: Account;
+  existingMapping: BankAccountMapping | null;
   defaultCurrency: string;
   onDirtyChange: (dirty: boolean) => void;
   onPendingChange: (pending: boolean) => void;
@@ -223,12 +304,16 @@ interface EditAccountFormProps {
 function EditAccountForm({
   formId,
   account,
+  existingMapping,
   defaultCurrency,
   onDirtyChange,
   onPendingChange,
   onError,
   onSuccess,
 }: EditAccountFormProps) {
+  const showToast = useToastStore((state) => state.showToast);
+  const queryClient = useQueryClient();
+
   const initialValues = useMemo<AccountUpdateFormValues>(
     () => ({
       name: account.name,
@@ -240,6 +325,30 @@ function EditAccountForm({
     }),
     [account, defaultCurrency],
   );
+
+  const initialSepay = useMemo<InlineSepayValues>(
+    () =>
+      existingMapping
+        ? {
+            enabled: true,
+            gateway: existingMapping.gateway ?? '',
+            accountNumber: existingMapping.accountNumber,
+            subAccount: existingMapping.subAccount ?? '',
+            autoSyncEnabled: existingMapping.autoSyncEnabled,
+            sepayBankAccountId: existingMapping.sepayBankAccountId ?? '',
+          }
+        : DEFAULT_SEPAY_VALUES,
+    [existingMapping],
+  );
+
+  const [sepayValues, setSepayValues] = useState<InlineSepayValues>(
+    initialSepay,
+  );
+  const [sepayError, setSepayError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSepayValues(initialSepay);
+  }, [initialSepay]);
 
   const {
     register,
@@ -254,22 +363,70 @@ function EditAccountForm({
     defaultValues: initialValues,
   });
 
-  useEffect(() => {
-    onDirtyChange(isDirty);
-  }, [isDirty, onDirtyChange]);
-
+  const watchedType = useWatch({ control, name: 'type' });
   const watchedColor = useWatch({ control, name: 'color' }) ?? '';
+  const isBankType = watchedType === 'BANK';
+  const sepayDirty =
+    sepayValues.enabled !== initialSepay.enabled ||
+    sepayValues.gateway !== initialSepay.gateway ||
+    sepayValues.accountNumber !== initialSepay.accountNumber ||
+    sepayValues.subAccount !== initialSepay.subAccount ||
+    sepayValues.autoSyncEnabled !== initialSepay.autoSyncEnabled ||
+    sepayValues.sepayBankAccountId !== initialSepay.sepayBankAccountId;
+
+  useEffect(() => {
+    onDirtyChange(isDirty || (isBankType && sepayDirty));
+  }, [isDirty, isBankType, sepayDirty, onDirtyChange]);
 
   const mutation = useMutation({
-    mutationFn: (values: AccountUpdateFormValues) =>
-      accountsApi.updateAccount(account.id, {
+    mutationFn: async (values: AccountUpdateFormValues) => {
+      const updated = await accountsApi.updateAccount(account.id, {
         name: values.name,
         type: values.type as AccountType,
         currencyCode: values.currencyCode || defaultCurrency,
         icon: values.icon ?? '',
         color: values.color ?? '',
         isActive: values.isActive,
-      }),
+      });
+
+      if (values.type === 'BANK' && sepayDirty) {
+        try {
+          if (!existingMapping && sepayValues.enabled) {
+            await bankMappingsApi.createMapping({
+              accountId: updated.id,
+              provider: 'SEPAY',
+              gateway: sepayValues.gateway.trim() || undefined,
+              accountNumber: sepayValues.accountNumber.trim(),
+              subAccount: sepayValues.subAccount.trim() || undefined,
+              autoSyncEnabled: sepayValues.autoSyncEnabled,
+              sepayBankAccountId:
+                sepayValues.sepayBankAccountId.trim() || undefined,
+            });
+          } else if (existingMapping && sepayValues.enabled) {
+            await bankMappingsApi.updateMapping(existingMapping.id, {
+              gateway: sepayValues.gateway.trim(),
+              accountNumber: sepayValues.accountNumber.trim(),
+              subAccount: sepayValues.subAccount.trim(),
+              autoSyncEnabled: sepayValues.autoSyncEnabled,
+              sepayBankAccountId: sepayValues.sepayBankAccountId.trim(),
+            });
+          } else if (existingMapping && !sepayValues.enabled) {
+            await bankMappingsApi.deleteMapping(existingMapping.id);
+          }
+          await queryClient.invalidateQueries({ queryKey: ['bank-mappings'] });
+        } catch (linkError) {
+          showToast({
+            message: extractApiErrorMessage(
+              linkError,
+              `Account "${updated.name}" updated, but SePay link update failed.`,
+            ),
+            variant: 'warning',
+          });
+        }
+      }
+
+      return updated;
+    },
     onSuccess: (updated) => {
       onSuccess(updated);
     },
@@ -293,6 +450,15 @@ function EditAccountForm({
       noValidate
       onSubmit={handleSubmit((values) => {
         onError(null);
+        if (
+          values.type === 'BANK' &&
+          sepayValues.enabled &&
+          !sepayValues.accountNumber.trim()
+        ) {
+          setSepayError('Bank account number is required when linking SePay.');
+          return;
+        }
+        setSepayError(null);
         mutation.mutate(values);
       })}
       className="space-y-4"
@@ -365,6 +531,21 @@ function EditAccountForm({
         </div>
       </div>
 
+      {isBankType && (
+        <InlineSepayLinkFields
+          value={sepayValues}
+          onChange={(next) => {
+            setSepayValues(next);
+            if (sepayError && next.accountNumber.trim()) {
+              setSepayError(null);
+            }
+          }}
+          accountNumberError={sepayError}
+          disabled={mutation.isPending}
+          isAlreadyLinked={existingMapping !== null}
+        />
+      )}
+
       <label className="flex min-h-11 sm:min-h-9 cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-muted/30 px-3.5 py-2 text-sm text-foreground">
         <input
           type="checkbox"
@@ -406,9 +587,23 @@ export function AccountModal({
     }
   }, [open, account?.id]);
 
+  const mappingsQuery = useQuery({
+    queryKey: ['bank-mappings'],
+    queryFn: bankMappingsApi.getMappings,
+    enabled: open && isEditing && account?.type === 'BANK',
+  });
+
+  const existingMapping = useMemo<BankAccountMapping | null>(() => {
+    if (!account) return null;
+    return (
+      mappingsQuery.data?.find((item) => item.accountId === account.id) ?? null
+    );
+  }, [account, mappingsQuery.data]);
+
   const invalidateAccountQueries = async (accountId?: number) => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['accounts'] }),
+      queryClient.invalidateQueries({ queryKey: ['bank-mappings'] }),
       queryClient.invalidateQueries({ queryKey: ['analytics'] }),
       queryClient.invalidateQueries({ queryKey: ['transactions'] }),
       ...(accountId !== undefined
@@ -552,9 +747,10 @@ export function AccountModal({
         {open &&
           (account ? (
             <EditAccountForm
-              key={`edit-${account.id}`}
+              key={`edit-${account.id}-${existingMapping?.id ?? 'none'}`}
               formId={formId}
               account={account}
+              existingMapping={existingMapping}
               defaultCurrency={defaultCurrency}
               onDirtyChange={setIsDirty}
               onPendingChange={setIsSubmitting}

@@ -2,15 +2,11 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
-  Check,
   CheckCircle2,
-  Copy,
   Eye,
   EyeOff,
   Landmark,
-  Link2,
   Pencil,
-  Plus,
   RefreshCw,
   Scale,
   Trash2,
@@ -19,7 +15,6 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { SkeletonCard } from '@/components/ui/Skeleton';
 import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
 import { cn } from '@/lib/cn';
 import { formatMoney, formatSignedMoney } from '@/lib/money';
@@ -28,7 +23,6 @@ import type { Account } from '@/types/domain';
 import { bankMappingsApi } from '../api';
 import type { BankAccountMapping } from '../types';
 import {
-  buildWebhookUrl,
   computeBalanceDiscrepancy,
   formatSyncTimestamp,
   invalidateBankSyncQueries,
@@ -45,7 +39,6 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
   const queryClient = useQueryClient();
   const showToast = useToastStore((state) => state.showToast);
 
-  const [copiedWebhook, setCopiedWebhook] = useState(false);
   const [revealedIds, setRevealedIds] = useState<Record<number, boolean>>({});
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [syncingId, setSyncingId] = useState<number | null>(null);
@@ -69,33 +62,6 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
 
   const allowRemoteFetch =
     mappings.length === 0 || mappings.some((item) => item.apiSyncConfigured);
-
-  const webhookUrl = useMemo(() => {
-    const origin =
-      typeof window !== 'undefined' ? window.location.origin : '';
-    return buildWebhookUrl(import.meta.env.VITE_API_BASE_URL, origin);
-  }, []);
-
-  const handleCopyWebhookUrl = async () => {
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(webhookUrl);
-      } else {
-        throw new Error('Clipboard unavailable');
-      }
-      setCopiedWebhook(true);
-      showToast({
-        message: 'SePay webhook URL copied to clipboard',
-        variant: 'success',
-      });
-      setTimeout(() => setCopiedWebhook(false), 2000);
-    } catch {
-      showToast({
-        message: 'Could not copy automatically. Please select and copy the URL.',
-        variant: 'warning',
-      });
-    }
-  };
 
   const toggleMutation = useMutation({
     mutationFn: ({ id, enabled }: { id: number; enabled: boolean }) =>
@@ -177,91 +143,21 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
     setRevealedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  if (mappingsQuery.isLoading) {
+    return null;
+  }
+
+  if (!mappingsQuery.isError && mappings.length === 0) {
+    return null;
+  }
+
   return (
     <section
-      aria-labelledby="sepay-bank-sync-heading"
-      className="space-y-4 border-t border-border pt-6"
+      aria-label="Linked bank accounts"
+      className="space-y-4"
     >
-      {/* Section Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h2
-              id="sepay-bank-sync-heading"
-              className="text-lg font-semibold tracking-tight text-foreground"
-            >
-              Bank Sync (SePay)
-            </h2>
-            <Badge variant="transfer" icon={<Link2 />}>
-              Webhook &amp; API v2
-            </Badge>
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Automatically import real bank transfers from SePay webhooks into your Valence accounts and reconcile balances.
-          </p>
-        </div>
-
-        <Button
-          variant="secondary"
-          size="md"
-          leftIcon={<Plus className="size-4" />}
-          disabled={accounts.length === 0}
-          onClick={() => {
-            setEditingMapping(null);
-            setMappingModalOpen(true);
-          }}
-          className="self-start sm:self-auto"
-        >
-          Link Bank Account
-        </Button>
-      </div>
-
-      {/* Webhook URL Setup Card */}
-      <Card className="border-border bg-muted/20 p-4 space-y-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 space-y-1">
-            <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-              SePay Webhook Endpoint
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Add this URL in <span className="font-medium text-foreground">my.sepay.vn → Webhooks</span> with{' '}
-              <span className="font-medium text-foreground">HMAC-SHA256</span> (or API Key), events{' '}
-              <span className="font-medium text-foreground">All</span> (Money In &amp; Out), and keep{' '}
-              <span className="font-medium text-foreground">Use for payment verification</span> OFF.
-            </p>
-          </div>
-
-          <Button
-            variant="secondary"
-            size="sm"
-            leftIcon={
-              copiedWebhook ? (
-                <Check className="size-3.5 text-income" />
-              ) : (
-                <Copy className="size-3.5" />
-              )
-            }
-            onClick={handleCopyWebhookUrl}
-            className="shrink-0 self-start sm:self-center"
-          >
-            {copiedWebhook ? 'Copied' : 'Copy Webhook URL'}
-          </Button>
-        </div>
-
-        <div className="overflow-x-auto rounded-md border border-border bg-card px-3 py-2">
-          <code className="mono-num text-xs text-foreground select-all whitespace-nowrap">
-            {webhookUrl}
-          </code>
-        </div>
-      </Card>
-
       {/* Mapping List */}
-      {mappingsQuery.isLoading ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <SkeletonCard />
-          <SkeletonCard />
-        </div>
-      ) : mappingsQuery.isError ? (
+      {mappingsQuery.isError ? (
         <EmptyState
           variant="error"
           title="Could not load bank sync mappings"
@@ -273,26 +169,6 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
               onClick={() => mappingsQuery.refetch()}
             >
               Retry
-            </Button>
-          }
-        />
-      ) : mappings.length === 0 ? (
-        <EmptyState
-          icon={<Landmark className="size-6" />}
-          title="No bank accounts linked to SePay"
-          description="Link one of your Valence accounts to a bank account number to start receiving real-time SePay transfers."
-          action={
-            <Button
-              variant="primary"
-              size="md"
-              leftIcon={<Plus className="size-4" />}
-              disabled={accounts.length === 0}
-              onClick={() => {
-                setEditingMapping(null);
-                setMappingModalOpen(true);
-              }}
-            >
-              Link Bank Account
             </Button>
           }
         />
