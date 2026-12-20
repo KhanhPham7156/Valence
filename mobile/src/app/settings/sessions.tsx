@@ -24,6 +24,7 @@ import {
   useSessionsQuery,
 } from '@/features/settings';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { normalizeApiError } from '@/lib/api-client';
 import { toast } from '@/stores/toastStore';
 import type { Session } from '@/types/domain';
@@ -36,12 +37,12 @@ function getCurrentDeviceName(): string {
   return `Valence Mobile (${Platform.OS})`;
 }
 
-function formatSessionTimestamp(value: string): string {
+function formatSessionTimestamp(value: string, locale: string): string {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) {
     return value;
   }
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(parsed);
@@ -64,6 +65,7 @@ function getDeviceIconName(
 export default function ActiveSessionsScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t, locale } = useTranslation();
   const sessionsQuery = useSessionsQuery();
   const revokeMutation = useRevokeSessionMutation();
   const [revokingId, setRevokingId] = useState<number | null>(null);
@@ -82,12 +84,12 @@ export default function ActiveSessionsScreen() {
     setRevokingId(session.id);
     try {
       await revokeMutation.mutateAsync(session.id);
-      toast.success('Session revoked');
+      toast.success(t('settings.sessions.revokedToast'));
     } catch (error) {
       const normalized = normalizeApiError(error);
       toast.error(
-        'Revoke failed',
-        normalized.message || 'Could not revoke session.',
+        t('settings.sessions.revokeFailed'),
+        normalized.message || t('settings.sessions.revokeError'),
       );
     } finally {
       setRevokingId(null);
@@ -98,7 +100,10 @@ export default function ActiveSessionsScreen() {
     const label =
       session.deviceName?.trim() ||
       parseUserAgentSummary(session.userAgent, session.deviceName);
-    const message = `Revoke active session for ${label} (${session.ipAddress || 'Unknown IP'})? That device will need to sign in again.`;
+    const message = t('settings.sessions.revokeConfirmMessage', {
+      label,
+      ip: session.ipAddress || t('settings.sessions.unknownIp'),
+    });
 
     if (Platform.OS === 'web') {
       const confirmFn = (
@@ -110,10 +115,10 @@ export default function ActiveSessionsScreen() {
       return;
     }
 
-    Alert.alert('Revoke Session', message, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('settings.sessions.revokeConfirmTitle'), message, [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Revoke',
+        text: t('settings.sessions.revoke'),
         style: 'destructive',
         onPress: () => {
           void performRevoke(session);
@@ -131,7 +136,7 @@ export default function ActiveSessionsScreen() {
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t('common.back')}
           style={({ pressed }) => [
             styles.iconButton,
             pressed && { backgroundColor: theme.backgroundElement },
@@ -141,7 +146,7 @@ export default function ActiveSessionsScreen() {
         </Pressable>
 
         <Text style={[styles.title, { color: theme.text }]}>
-          Active Sessions
+          {t('settings.sessions.title')}
         </Text>
 
         <View style={styles.headerRight}>
@@ -166,7 +171,7 @@ export default function ActiveSessionsScreen() {
         }
       >
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-          Devices currently signed in with an active refresh session.
+          {t('settings.sessions.subtitle')}
         </Text>
 
         {sessionsQuery.isLoading ? (
@@ -179,14 +184,14 @@ export default function ActiveSessionsScreen() {
           <View style={styles.errorState}>
             <EmptyState
               icon="cloud-offline-outline"
-              title="Could not load active sessions"
+              title={t('settings.sessions.loadError')}
               description={
                 normalizeApiError(sessionsQuery.error).message ||
-                'Check your connection and try again.'
+                t('common.connectionError')
               }
             />
             <Button
-              title="Retry"
+              title={t('common.retry')}
               variant="secondary"
               onPress={() => {
                 void sessionsQuery.refetch();
@@ -196,8 +201,8 @@ export default function ActiveSessionsScreen() {
         ) : sessions.length === 0 ? (
           <EmptyState
             icon="phone-portrait-outline"
-            title="No active sessions"
-            description="There are no active refresh token sessions associated with your account."
+            title={t('settings.sessions.emptyTitle')}
+            description={t('settings.sessions.emptyDesc')}
           />
         ) : (
           sessions.map((session) => {
@@ -249,11 +254,15 @@ export default function ActiveSessionsScreen() {
                         {deviceLabel}
                       </Text>
                       {isCurrent ? (
-                        <Badge label="Current" variant="transfer" size="sm" />
+                        <Badge
+                          label={t('settings.sessions.currentBadge')}
+                          variant="transfer"
+                          size="sm"
+                        />
                       ) : null}
                       {expiringSoon ? (
                         <Badge
-                          label="Expiring soon"
+                          label={t('settings.sessions.expiringSoonBadge')}
                           variant="warning"
                           size="sm"
                         />
@@ -293,7 +302,7 @@ export default function ActiveSessionsScreen() {
                         { color: theme.textSecondary },
                       ]}
                     >
-                      {session.ipAddress || 'Unknown IP'}
+                      {session.ipAddress || t('settings.sessions.unknownIp')}
                     </Text>
                   </View>
 
@@ -306,9 +315,9 @@ export default function ActiveSessionsScreen() {
                     <Text
                       style={[styles.metaText, { color: theme.textSecondary }]}
                     >
-                      Signed in:{' '}
+                      {t('settings.sessions.signedIn')}{' '}
                       <Text style={Typography.tabularNums}>
-                        {formatSessionTimestamp(session.createdAt)}
+                        {formatSessionTimestamp(session.createdAt, locale)}
                       </Text>
                     </Text>
                   </View>
@@ -322,9 +331,9 @@ export default function ActiveSessionsScreen() {
                     <Text
                       style={[styles.metaText, { color: theme.textSecondary }]}
                     >
-                      Expires:{' '}
+                      {t('settings.sessions.expires')}{' '}
                       <Text style={Typography.tabularNums}>
-                        {formatSessionTimestamp(session.expiresAt)}
+                        {formatSessionTimestamp(session.expiresAt, locale)}
                       </Text>
                     </Text>
                   </View>
@@ -334,13 +343,13 @@ export default function ActiveSessionsScreen() {
                   <Text
                     style={[styles.currentNote, { color: theme.textSecondary }]}
                   >
-                    This device. Use Sign Out in Settings to end this session.
+                    {t('settings.sessions.currentNote')}
                   </Text>
                 ) : (
                   <View style={styles.cardActions}>
                     <Button
-                      title="Revoke"
-                      loadingTitle="Revoking..."
+                      title={t('settings.sessions.revoke')}
+                      loadingTitle={t('settings.sessions.revoking')}
                       variant="secondary"
                       size="sm"
                       loading={isRevoking}

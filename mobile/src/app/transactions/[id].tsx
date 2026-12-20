@@ -34,12 +34,14 @@ import {
   type TransactionFormValues,
 } from '@/features/transactions';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { normalizeApiError } from '@/lib/api-client';
 import { toast } from '@/stores/toastStore';
 
 export default function TransactionDetailScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation();
   const { id: rawId } = useLocalSearchParams<{ id?: string }>();
 
   const transactionId = useMemo(() => {
@@ -72,11 +74,11 @@ export default function TransactionDetailScreen() {
     try {
       const payload = toUpdateTransactionRequest(values, currencyCode);
       await updateMutation.mutateAsync(payload);
-      toast.success('Transaction updated');
+      toast.success(t('transactions.updatedToast'));
       setIsEditing(false);
     } catch (error) {
       const normalized = normalizeApiError(error);
-      setApiError(normalized.message || 'Could not update transaction.');
+      setApiError(normalized.message || t('transactions.updateError'));
     }
   };
 
@@ -84,13 +86,13 @@ export default function TransactionDetailScreen() {
     if (!transactionId) return;
     try {
       await deleteMutation.mutateAsync(transactionId);
-      toast.success('Transaction deleted');
+      toast.success(t('transactions.deletedToast'));
       router.back();
     } catch (error) {
       const normalized = normalizeApiError(error);
       toast.error(
-        'Delete failed',
-        normalized.message || 'Could not delete transaction.',
+        t('common.deleteFailed'),
+        normalized.message || t('transactions.deleteError'),
       );
     }
   };
@@ -100,19 +102,19 @@ export default function TransactionDetailScreen() {
       const confirmFn = (
         globalThis as { confirm?: (message: string) => boolean }
       ).confirm;
-      if (!confirmFn || confirmFn('Delete this transaction permanently?')) {
+      if (!confirmFn || confirmFn(t('transactions.deleteConfirmWeb'))) {
         void performDelete();
       }
       return;
     }
 
     Alert.alert(
-      'Delete Transaction',
-      'Are you sure you want to delete this transaction? Your account balance will be updated automatically.',
+      t('transactions.deleteConfirmTitle'),
+      t('transactions.deleteConfirmMessage'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('common.delete'),
           style: 'destructive',
           onPress: () => {
             void performDelete();
@@ -139,7 +141,7 @@ export default function TransactionDetailScreen() {
             }
           }}
           accessibilityRole="button"
-          accessibilityLabel={isEditing ? 'Cancel editing' : 'Go back'}
+          accessibilityLabel={isEditing ? t('common.cancel') : t('common.back')}
           style={({ pressed }) => [
             styles.iconButton,
             pressed && { backgroundColor: theme.backgroundElement },
@@ -153,7 +155,9 @@ export default function TransactionDetailScreen() {
         </Pressable>
 
         <Text style={[styles.title, { color: theme.text }]}>
-          {isEditing ? 'Edit Transaction' : 'Transaction Details'}
+          {isEditing
+            ? t('transactions.editTitle')
+            : t('transactions.detailTitle')}
         </Text>
 
         {transaction && !isEditing ? (
@@ -163,7 +167,7 @@ export default function TransactionDetailScreen() {
               setIsEditing(true);
             }}
             accessibilityRole="button"
-            accessibilityLabel="Edit transaction"
+            accessibilityLabel={t('transactions.editTitle')}
             style={({ pressed }) => [
               styles.iconButton,
               pressed && { backgroundColor: theme.backgroundElement },
@@ -181,9 +185,9 @@ export default function TransactionDetailScreen() {
         <View style={styles.centered}>
           <EmptyState
             icon="alert-circle-outline"
-            title="Invalid transaction"
-            description="The requested transaction ID is not valid."
-            actionLabel="Go Back"
+            title={t('transactions.invalidTitle')}
+            description={t('transactions.invalidDesc')}
+            actionLabel={t('common.back')}
             onAction={() => router.back()}
           />
         </View>
@@ -196,11 +200,11 @@ export default function TransactionDetailScreen() {
         <View style={styles.centered}>
           <EmptyState
             icon="cloud-offline-outline"
-            title="Could not load transaction"
-            description="This transaction may have been deleted or could not be reached."
+            title={t('transactions.detailLoadErrorTitle')}
+            description={t('transactions.detailLoadErrorDesc')}
           />
           <Button
-            title="Retry"
+            title={t('common.retry')}
             variant="secondary"
             onPress={() => {
               void detailQuery.refetch();
@@ -217,7 +221,7 @@ export default function TransactionDetailScreen() {
             accountsQuery.isLoading || categoriesQuery.isLoading
           }
           isSubmitting={updateMutation.isPending}
-          submitLabel="Save Changes"
+          submitLabel={t('common.saveChanges')}
           apiError={apiError}
           onSubmit={(values, currencyCode) => {
             void handleUpdate(values, currencyCode);
@@ -235,7 +239,11 @@ export default function TransactionDetailScreen() {
           {/* Amount Summary Card */}
           <Card style={styles.heroCard}>
             <Badge
-              label={transaction.categoryType === 'INCOME' ? 'Income' : 'Expense'}
+              label={
+                transaction.categoryType === 'INCOME'
+                  ? t('common.income')
+                  : t('common.expense')
+              }
               variant={transaction.categoryType === 'INCOME' ? 'income' : 'expense'}
             />
             <AmountText
@@ -257,37 +265,37 @@ export default function TransactionDetailScreen() {
           {/* Metadata Card */}
           <Card style={styles.metaCard}>
             <DetailRow
-              label="Category"
+              label={t('transactions.field.category')}
               value={transaction.categoryName}
               icon="pricetag-outline"
             />
             <DetailRow
-              label="Account"
+              label={t('transactions.field.account')}
               value={transaction.accountName}
               icon="wallet-outline"
             />
             <DetailRow
-              label="Currency"
+              label={t('transactions.field.currency')}
               value={transaction.currencyCode}
               icon="cash-outline"
             />
             {transaction.merchant?.trim() ? (
               <DetailRow
-                label="Merchant"
+                label={t('transactions.field.merchant')}
                 value={transaction.merchant.trim()}
                 icon="storefront-outline"
               />
             ) : null}
             {transaction.location?.trim() ? (
               <DetailRow
-                label="Location"
+                label={t('transactions.field.location')}
                 value={transaction.location.trim()}
                 icon="location-outline"
               />
             ) : null}
             {transaction.description?.trim() ? (
               <DetailRow
-                label="Note"
+                label={t('transactions.field.note')}
                 value={transaction.description.trim()}
                 icon="document-text-outline"
                 multiline
@@ -298,7 +306,7 @@ export default function TransactionDetailScreen() {
           {/* Actions */}
           <View style={styles.detailActions}>
             <Button
-              title="Edit Transaction"
+              title={t('transactions.editButton')}
               variant="primary"
               onPress={() => {
                 setApiError(null);
@@ -313,7 +321,7 @@ export default function TransactionDetailScreen() {
               }
             />
             <Button
-              title="Delete Transaction"
+              title={t('transactions.deleteButton')}
               variant="destructive"
               loading={deleteMutation.isPending}
               onPress={handleConfirmDelete}

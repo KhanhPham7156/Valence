@@ -5,6 +5,7 @@ import type { ComponentProps } from 'react';
 import { Pressable, type ColorValue } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -33,6 +34,7 @@ const settingsTabIcon = createTabBarIcon('settings', 'settings-outline');
 export default function TabsLayout() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation();
 
   return (
     <Tabs
@@ -52,20 +54,20 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Overview',
+          title: t('tabs.overview'),
           tabBarIcon: overviewTabIcon,
         }}
       />
       <Tabs.Screen
         name="transactions"
         options={{
-          title: 'Transactions',
+          title: t('tabs.transactions'),
           tabBarIcon: transactionsTabIcon,
           headerRight: () => (
             <Pressable
               onPress={() => router.push('/recurring')}
               accessibilityRole="button"
-              accessibilityLabel="Recurring Transactions"
+              accessibilityLabel={t('tabs.recurringA11y')}
               style={({ pressed }) => ({
                 minWidth: 44,
                 minHeight: 44,
@@ -82,21 +84,21 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="accounts"
         options={{
-          title: 'Accounts',
+          title: t('tabs.accounts'),
           tabBarIcon: accountsTabIcon,
         }}
       />
       <Tabs.Screen
         name="budgets"
         options={{
-          title: 'Budgets',
+          title: t('tabs.budgets'),
           tabBarIcon: budgetsTabIcon,
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
-          title: 'Settings',
+          title: t('tabs.settings'),
           tabBarIcon: settingsTabIcon,
         }}
       />

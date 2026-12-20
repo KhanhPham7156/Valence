@@ -23,6 +23,7 @@ import {
   type RegisterFormValues,
 } from '@/features/auth/schemas/authSchemas';
 import { useResolvedTheme, useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { isApiError, normalizeApiError } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/authStore';
 import { useThemeStore } from '@/stores/themeStore';
@@ -30,6 +31,7 @@ import { useThemeStore } from '@/stores/themeStore';
 export default function RegisterScreen() {
   const theme = useTheme();
   const resolvedTheme = useResolvedTheme();
+  const { t } = useTranslation();
   const setThemePreference = useThemeStore((state) => state.setPreference);
   const register = useAuthStore((state) => state.register);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -82,7 +84,9 @@ export default function RegisterScreen() {
           onPress={toggleTheme}
           accessibilityRole="button"
           accessibilityLabel={
-            resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+            resolvedTheme === 'dark'
+              ? t('auth.switchToLight')
+              : t('auth.switchToDark')
           }
           style={({ pressed }) => [
             styles.themeToggle,
@@ -111,11 +115,11 @@ export default function RegisterScreen() {
               <View style={styles.brandRow}>
                 <ValenceLogo size={36} />
                 <Text style={[styles.brandTitle, { color: theme.text }]}>
-                  Create your account
+                  {t('auth.register.title')}
                 </Text>
               </View>
               <Text style={[styles.brandSubtitle, { color: theme.mutedForeground }]}>
-                Start tracking accounts, budgets, and cashflow in one place.
+                {t('auth.register.subtitle')}
               </Text>
             </View>
 
@@ -148,8 +152,8 @@ export default function RegisterScreen() {
                   name="fullName"
                   render={({ field: { onChange, onBlur, value } }) => (
                     <Input
-                      label="Full name"
-                      placeholder="Alex Morgan"
+                      label={t('auth.register.fullNameLabel')}
+                      placeholder={t('auth.register.fullNamePlaceholder')}
                       autoCapitalize="words"
                       autoComplete="name"
                       textContentType="name"
@@ -179,10 +183,10 @@ export default function RegisterScreen() {
                   render={({ field: { onChange, onBlur, value } }) => (
                     <Input
                       ref={usernameRef}
-                      label="Username"
+                      label={t('auth.register.usernameLabel')}
                       required
-                      placeholder="alex_morgan"
-                      helperText="3 to 100 characters"
+                      placeholder={t('auth.register.usernamePlaceholder')}
+                      helperText={t('auth.register.usernameHelper')}
                       autoCapitalize="none"
                       autoCorrect={false}
                       autoComplete="username"
@@ -213,9 +217,9 @@ export default function RegisterScreen() {
                   render={({ field: { onChange, onBlur, value } }) => (
                     <Input
                       ref={emailRef}
-                      label="Email address"
+                      label={t('auth.register.emailLabel')}
                       required
-                      placeholder="alex@example.com"
+                      placeholder={t('auth.register.emailPlaceholder')}
                       keyboardType="email-address"
                       inputMode="email"
                       autoCapitalize="none"
@@ -248,9 +252,9 @@ export default function RegisterScreen() {
                   render={({ field: { onChange, onBlur, value } }) => (
                     <Input
                       ref={passwordRef}
-                      label="Password"
+                      label={t('auth.register.passwordLabel')}
                       required
-                      placeholder="At least 6 characters"
+                      placeholder={t('auth.register.passwordPlaceholder')}
                       secureToggle
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -282,9 +286,9 @@ export default function RegisterScreen() {
                   render={({ field: { onChange, onBlur, value } }) => (
                     <Input
                       ref={confirmPasswordRef}
-                      label="Confirm password"
+                      label={t('auth.register.confirmPasswordLabel')}
                       required
-                      placeholder="Re-enter your password"
+                      placeholder={t('auth.register.confirmPasswordPlaceholder')}
                       secureToggle
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -314,8 +318,8 @@ export default function RegisterScreen() {
               </View>
 
               <Button
-                title="Create account"
-                loadingTitle="Creating account..."
+                title={t('auth.register.submit')}
+                loadingTitle={t('auth.register.submitting')}
                 variant="primary"
                 fullWidth
                 loading={isSubmitting}
@@ -327,17 +331,17 @@ export default function RegisterScreen() {
 
               <View style={styles.footer}>
                 <Text style={[styles.footerText, { color: theme.mutedForeground }]}>
-                  Already have an account?
+                  {t('auth.register.hasAccount')}
                 </Text>
                 <Link href="/(auth)/login" asChild>
                   <Pressable
                     accessibilityRole="link"
-                    accessibilityLabel="Sign in"
+                    accessibilityLabel={t('auth.register.signInLink')}
                     hitSlop={8}
                     style={styles.footerLinkButton}
                   >
                     <Text style={[styles.footerLink, { color: theme.transfer }]}>
-                      Sign in
+                      {t('auth.register.signInLink')}
                     </Text>
                   </Pressable>
                 </Link>

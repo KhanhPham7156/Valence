@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { AmountText, Button, Card, EmptyState, Skeleton } from '@/components/ui';
 import { Radii, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import type { CategoryAnalytics, TopCategories } from '@/types/domain';
 
 import { buildSpendingMixSegments } from '../utils/dashboardFormatters';
@@ -25,6 +26,7 @@ export function CategoryBreakdownCard({
   onRetry,
 }: CategoryBreakdownCardProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
 
   if (isLoading) {
     return (
@@ -43,12 +45,14 @@ export function CategoryBreakdownCard({
   if (isError) {
     return (
       <Card style={styles.card}>
-        <Text style={[styles.title, { color: theme.text }]}>Spending Breakdown</Text>
+        <Text style={[styles.title, { color: theme.text }]}>
+          {t('dashboard.categoryBreakdown')}
+        </Text>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-          Could not load category spending analytics.
+          {t('dashboard.categoryBreakdownError')}
         </Text>
         <Button
-          title="Retry"
+          title={t('common.retry')}
           variant="secondary"
           size="sm"
           onPress={onRetry}
@@ -79,10 +83,10 @@ export function CategoryBreakdownCard({
       <View style={styles.header}>
         <View style={styles.headerCopy}>
           <Text style={[styles.title, { color: theme.text }]}>
-            Spending Breakdown
+            {t('dashboard.categoryBreakdown')}
           </Text>
           <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-            Top expense categories this period
+            {t('dashboard.topExpenseCategories')}
           </Text>
         </View>
         {segments.length > 0 ? (
@@ -100,8 +104,8 @@ export function CategoryBreakdownCard({
       {segments.length === 0 ? (
         <EmptyState
           icon="pie-chart-outline"
-          title="No expenses yet"
-          description="Expenses recorded during this period will appear here by category."
+          title={t('common.noData')}
+          description={t('dashboard.categoryBreakdownEmpty')}
           style={styles.emptyState}
         />
       ) : (

@@ -1,15 +1,18 @@
 export {
   createSettingsApi,
   settingsApi,
+  type AvatarUploadPayload,
   type SettingsApi,
   type SettingsHttpClient,
 } from './api/settingsApi';
 export {
   settingsKeys,
   useChangePasswordMutation,
+  useDeleteAvatarMutation,
   useRevokeSessionMutation,
   useSessionsQuery,
   useUpdateProfileMutation,
+  useUploadAvatarMutation,
 } from './hooks/useSettings';
 export {
   changePasswordSchema,

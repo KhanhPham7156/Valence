@@ -22,7 +22,6 @@ import {
 } from '@/components/ui';
 import { Radii, Spacing, Typography } from '@/constants/theme';
 import {
-  BUDGET_PERIOD_LABELS,
   BUDGET_PERIOD_ORDER,
   BudgetCard,
   BudgetFormModal,
@@ -40,28 +39,29 @@ import {
   type BudgetPeriodFilter,
 } from '@/features/budgets';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import { normalizeApiError } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/authStore';
 import { toast } from '@/stores/toastStore';
 import type { Budget } from '@/types/domain';
 
-const PERIOD_FILTER_OPTIONS: readonly {
-  value: BudgetPeriodFilter;
-  label: string;
-}[] = [
-  { value: 'ALL', label: 'All' },
-  ...BUDGET_PERIOD_ORDER.map((period) => ({
-    value: period,
-    label: BUDGET_PERIOD_LABELS[period],
-  })),
-];
+const PERIOD_LABEL_KEYS: Record<BudgetPeriodFilter, TranslationKey> = {
+  ALL: 'common.all',
+  DAILY: 'budgets.period.DAILY',
+  WEEKLY: 'budgets.period.WEEKLY',
+  MONTHLY: 'budgets.period.MONTHLY',
+  YEARLY: 'budgets.period.YEARLY',
+};
 
-const DUPLICATE_BUDGET_MESSAGE =
-  'An active budget already exists for this category, period, and date range.';
+const PERIOD_FILTER_OPTIONS: readonly BudgetPeriodFilter[] = [
+  'ALL',
+  ...BUDGET_PERIOD_ORDER,
+];
 
 export default function BudgetsScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
 
   const budgetsQuery = useBudgetsQuery();
@@ -138,32 +138,35 @@ export default function BudgetsScreen() {
           id: editingBudget.id,
           payload: toUpdateBudgetRequest(values),
         });
-        toast.success('Budget updated');
+        toast.success(t('budgets.updatedToast'));
       } else {
         await createMutation.mutateAsync(toCreateBudgetRequest(values));
-        toast.success('Budget created');
+        toast.success(t('budgets.createdToast'));
       }
       setModalOpen(false);
       setEditingBudget(null);
     } catch (error) {
       const normalized = normalizeApiError(error);
       if (normalized.status === 409) {
-        setApiError(DUPLICATE_BUDGET_MESSAGE);
+        setApiError(t('budgets.duplicateError'));
         return;
       }
-      setApiError(normalized.message || 'Could not save budget.');
+      setApiError(normalized.message || t('budgets.saveError'));
     }
   };
 
   const performDelete = async (budget: Budget) => {
     try {
       await deleteMutation.mutateAsync(budget.id);
-      toast.success('Budget deleted', `${budget.name} has been removed.`);
+      toast.success(
+        t('budgets.deletedToast'),
+        t('budgets.deletedToastDesc', { name: budget.name }),
+      );
     } catch (error) {
       const normalized = normalizeApiError(error);
       toast.error(
-        'Delete failed',
-        normalized.message || 'Could not delete budget.',
+        t('common.deleteFailed'),
+        normalized.message || t('budgets.deleteError'),
       );
     }
   };
@@ -173,19 +176,22 @@ export default function BudgetsScreen() {
       const confirmFn = (
         globalThis as { confirm?: (message: string) => boolean }
       ).confirm;
-      if (!confirmFn || confirmFn(`Delete budget "${budget.name}"?`)) {
+      if (
+        !confirmFn ||
+        confirmFn(t('budgets.deleteConfirmWeb', { name: budget.name }))
+      ) {
         void performDelete(budget);
       }
       return;
     }
 
     Alert.alert(
-      'Delete Budget',
-      `Are you sure you want to delete "${budget.name}"? Existing transactions will not be affected.`,
+      t('budgets.deleteConfirmTitle'),
+      t('budgets.deleteConfirmMessage', { name: budget.name }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('common.delete'),
           style: 'destructive',
           onPress: () => {
             void performDelete(budget);
@@ -238,8 +244,13 @@ export default function BudgetsScreen() {
                     { color: hasExceededAlert ? theme.expense : theme.warning },
                   ]}
                 >
-                  {alerts.length}{' '}
-                  {alerts.length === 1 ? 'Budget Alert' : 'Budget Alerts'}
+                  {alerts.length === 1
+                    ? t('dashboard.budgetAlertsSingular', {
+                        count: alerts.length,
+                      })
+                    : t('dashboard.budgetAlertsPlural', {
+                        count: alerts.length,
+                      })}
                 </Text>
                 <Text
                   style={[
@@ -247,7 +258,10 @@ export default function BudgetsScreen() {
                     { color: theme.textSecondary },
                   ]}
                 >
-                  {exceededAlerts.length} exceeded · {warningAlertCount} warning
+                  {t('budgets.alertSummary', {
+                    exceeded: exceededAlerts.length,
+                    warning: warningAlertCount,
+                  })}
                 </Text>
               </View>
               {primaryAlert ? (
@@ -256,7 +270,10 @@ export default function BudgetsScreen() {
                   numberOfLines={2}
                 >
                   {primaryAlert.message ||
-                    `${primaryAlert.name} is at ${primaryAlert.spentPercentage}% of limit`}
+                    t('dashboard.budgetAlertFallback', {
+                      name: primaryAlert.name,
+                      percent: primaryAlert.spentPercentage,
+                    })}
                 </Text>
               ) : null}
             </View>
@@ -268,7 +285,7 @@ export default function BudgetsScreen() {
           <View style={styles.heroHeader}>
             <View style={styles.heroCopy}>
               <Text style={[styles.heroLabel, { color: theme.textSecondary }]}>
-                Active Budgets
+                {t('budgets.activeBudgets')}
               </Text>
               {budgetsQuery.isLoading ? (
                 <Skeleton width={160} height={28} />
@@ -279,14 +296,18 @@ export default function BudgetsScreen() {
                   </Text>
                   {summary.exceededCount > 0 ? (
                     <Badge
-                      label={`${summary.exceededCount} exceeded`}
+                      label={t('budgets.exceededCount', {
+                        count: summary.exceededCount,
+                      })}
                       variant="expense"
                       size="sm"
                     />
                   ) : null}
                   {summary.warningCount > 0 ? (
                     <Badge
-                      label={`${summary.warningCount} near limit`}
+                      label={t('budgets.nearLimitCount', {
+                        count: summary.warningCount,
+                      })}
                       variant="warning"
                       size="sm"
                     />
@@ -294,21 +315,25 @@ export default function BudgetsScreen() {
                   {summary.budgetCount > 0 &&
                   summary.exceededCount === 0 &&
                   summary.warningCount === 0 ? (
-                    <Badge label="All on track" variant="income" size="sm" />
+                    <Badge
+                      label={t('budgets.allOnTrack')}
+                      variant="income"
+                      size="sm"
+                    />
                   ) : null}
                 </View>
               )}
             </View>
 
             <Button
-              title="Add"
+              title={t('common.add')}
               size="sm"
               variant="primary"
               onPress={handleOpenCreate}
               leftIcon={
                 <Ionicons name="add" size={18} color={theme.onAccent} />
               }
-              accessibilityLabel="Create Budget"
+              accessibilityLabel={t('budgets.createA11y')}
             />
           </View>
 
@@ -379,7 +404,7 @@ export default function BudgetsScreen() {
                           { color: isOver ? theme.expense : theme.income },
                         ]}
                       >
-                        {isOver ? 'over' : 'left'}
+                        {isOver ? t('budgets.over') : t('budgets.left')}
                       </Text>
                     </View>
                   </View>
@@ -395,12 +420,12 @@ export default function BudgetsScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterRow}
         >
-          {PERIOD_FILTER_OPTIONS.map((option) => {
-            const isSelected = periodFilter === option.value;
+          {PERIOD_FILTER_OPTIONS.map((periodValue) => {
+            const isSelected = periodFilter === periodValue;
             return (
               <Pressable
-                key={option.value}
-                onPress={() => setPeriodFilter(option.value)}
+                key={periodValue}
+                onPress={() => setPeriodFilter(periodValue)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
                 style={[
@@ -419,7 +444,7 @@ export default function BudgetsScreen() {
                     },
                   ]}
                 >
-                  {option.label}
+                  {t(PERIOD_LABEL_KEYS[periodValue])}
                 </Text>
               </Pressable>
             );
@@ -437,11 +462,11 @@ export default function BudgetsScreen() {
           <View style={styles.errorState}>
             <EmptyState
               icon="cloud-offline-outline"
-              title="Could not load budgets"
-              description="Check your connection and try again."
+              title={t('budgets.loadError')}
+              description={t('common.connectionError')}
             />
             <Button
-              title="Retry"
+              title={t('common.retry')}
               variant="secondary"
               onPress={handleRefresh}
             />
@@ -449,17 +474,19 @@ export default function BudgetsScreen() {
         ) : budgets.length === 0 ? (
           <EmptyState
             icon="pie-chart-outline"
-            title="No budgets yet"
-            description="Set daily, weekly, monthly, or yearly spending limits to track categories and get threshold alerts."
-            actionLabel="Create First Budget"
+            title={t('budgets.emptyTitle')}
+            description={t('budgets.emptyDesc')}
+            actionLabel={t('budgets.emptyAction')}
             onAction={handleOpenCreate}
           />
         ) : filteredBudgets.length === 0 && periodFilter !== 'ALL' ? (
           <EmptyState
             icon="filter-outline"
-            title={`No ${BUDGET_PERIOD_LABELS[periodFilter].toLowerCase()} budgets`}
-            description="Switch to All periods or create a budget for this timeframe."
-            actionLabel="Show All Periods"
+            title={t('budgets.emptyPeriodTitle', {
+              period: t(PERIOD_LABEL_KEYS[periodFilter]).toLowerCase(),
+            })}
+            description={t('budgets.emptyPeriodDesc')}
+            actionLabel={t('budgets.showAllPeriods')}
             onAction={() => setPeriodFilter('ALL')}
           />
         ) : (

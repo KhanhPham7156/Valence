@@ -11,11 +11,11 @@ import {
 import { AmountText, Badge, Card } from '@/components/ui';
 import { Radii, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import type { Budget } from '@/types/domain';
 
 import { useBudgetProgressQuery } from '../hooks/useBudgets';
 import {
-  BUDGET_PERIOD_LABELS,
   formatDaysRemaining,
   getBudgetThresholdState,
 } from '../schemas/budgetSchema';
@@ -34,6 +34,7 @@ export function BudgetCard({
   onPressTransactions,
 }: BudgetCardProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
 
   const progressQuery = useBudgetProgressQuery(budget.id, expanded);
@@ -53,19 +54,19 @@ export function BudgetCard({
     switch (threshold.status) {
       case 'EXCEEDED':
         return {
-          label: 'Exceeded',
+          label: t('budgets.card.exceeded'),
           variant: 'expense' as const,
           barColor: theme.expense,
         };
       case 'WARNING':
         return {
-          label: 'Warning',
+          label: t('budgets.card.nearLimit'),
           variant: 'warning' as const,
           barColor: theme.warning,
         };
       case 'SAFE':
         return {
-          label: 'On Track',
+          label: t('budgets.card.onTrack'),
           variant: 'income' as const,
           barColor: theme.income,
         };
@@ -110,7 +111,7 @@ export function BudgetCard({
 
           <View style={styles.badgeGroup}>
             <Badge
-              label={BUDGET_PERIOD_LABELS[budget.period]}
+              label={t(`budgets.period.${budget.period}`)}
               variant="transfer"
               size="sm"
             />
@@ -201,7 +202,7 @@ export function BudgetCard({
                 <Text
                   style={[styles.remainingSuffix, { color: theme.expense }]}
                 >
-                  over
+                  {t('budgets.over')}
                 </Text>
               </>
             ) : (
@@ -225,7 +226,7 @@ export function BudgetCard({
                     },
                   ]}
                 >
-                  left
+                  {t('budgets.left')}
                 </Text>
               </>
             )}

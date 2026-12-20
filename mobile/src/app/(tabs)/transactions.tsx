@@ -29,6 +29,7 @@ import {
   type TransactionFilterState,
 } from '@/features/transactions';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { useAuthStore } from '@/stores/authStore';
 import type { Transaction } from '@/types/domain';
 
@@ -41,6 +42,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 export default function TransactionsScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const params = useLocalSearchParams<{
     accountId?: string;
@@ -191,9 +193,9 @@ export default function TransactionsScreen() {
           <TextInput
             value={searchInput}
             onChangeText={setSearchInput}
-            placeholder="Search merchant, note, category…"
+            placeholder={t('transactions.searchPlaceholder')}
             placeholderTextColor={theme.mutedForeground}
-            accessibilityLabel="Search transactions"
+            accessibilityLabel={t('transactions.searchA11y')}
             returnKeyType="search"
             autoCorrect={false}
             style={[styles.searchInput, { color: theme.text }]}
@@ -202,7 +204,7 @@ export default function TransactionsScreen() {
             <Pressable
               onPress={() => setSearchInput('')}
               accessibilityRole="button"
-              accessibilityLabel="Clear search"
+              accessibilityLabel={t('transactions.clearSearchA11y')}
               hitSlop={8}
               style={styles.clearSearchButton}
             >
@@ -220,8 +222,10 @@ export default function TransactionsScreen() {
           accessibilityRole="button"
           accessibilityLabel={
             activeFilterCount > 0
-              ? `Filters, ${activeFilterCount} active`
-              : 'Open filters'
+              ? t('transactions.filtersActiveA11y', {
+                  count: activeFilterCount,
+                })
+              : t('transactions.filtersOpenA11y')
           }
           style={({ pressed }) => [
             styles.filterButton,
@@ -258,7 +262,9 @@ export default function TransactionsScreen() {
       {!transactionsQuery.isLoading && !transactionsQuery.isError ? (
         <View style={styles.metaBar}>
           <Text style={[styles.countText, { color: theme.textSecondary }]}>
-            {totalElements} {totalElements === 1 ? 'transaction' : 'transactions'}
+            {totalElements === 1
+              ? t('transactions.countSingular', { count: totalElements })
+              : t('transactions.countPlural', { count: totalElements })}
           </Text>
           {hasSearchOrFilters ? (
             <Pressable
@@ -267,7 +273,7 @@ export default function TransactionsScreen() {
               hitSlop={8}
             >
               <Text style={[styles.clearAllText, { color: theme.accent }]}>
-                Clear all
+                {t('common.clearAll')}
               </Text>
             </Pressable>
           ) : null}
@@ -288,11 +294,11 @@ export default function TransactionsScreen() {
         <View style={styles.errorState}>
           <EmptyState
             icon="cloud-offline-outline"
-            title="Could not load transactions"
-            description="Check your connection and try again."
+            title={t('transactions.loadError')}
+            description={t('common.connectionError')}
           />
           <Button
-            title="Retry"
+            title={t('common.retry')}
             variant="secondary"
             onPress={handleRefresh}
             style={styles.retryButton}
@@ -358,15 +364,19 @@ export default function TransactionsScreen() {
               icon="receipt-outline"
               title={
                 hasSearchOrFilters
-                  ? 'No matching transactions'
-                  : 'No transactions yet'
+                  ? t('transactions.emptyFilteredTitle')
+                  : t('transactions.emptyTitle')
               }
               description={
                 hasSearchOrFilters
-                  ? 'Try adjusting your search or filter criteria.'
-                  : 'Tap the + Add button below to record your first income or expense.'
+                  ? t('transactions.emptyFilteredDesc')
+                  : t('transactions.emptyDesc')
               }
-              actionLabel={hasSearchOrFilters ? 'Clear Filters' : 'Add Transaction'}
+              actionLabel={
+                hasSearchOrFilters
+                  ? t('transactions.emptyFilteredAction')
+                  : t('transactions.emptyAction')
+              }
               onAction={hasSearchOrFilters ? handleClearAll : handleOpenNew}
             />
           }
@@ -384,7 +394,7 @@ export default function TransactionsScreen() {
       <Pressable
         onPress={handleOpenNew}
         accessibilityRole="button"
-        accessibilityLabel="Add Transaction"
+        accessibilityLabel={t('dashboard.addTransactionA11y')}
         style={({ pressed }) => [
           styles.fab,
           {
@@ -394,7 +404,9 @@ export default function TransactionsScreen() {
         ]}
       >
         <Ionicons name="add" size={22} color={theme.onAccent} />
-        <Text style={[styles.fabLabel, { color: theme.onAccent }]}>Add</Text>
+        <Text style={[styles.fabLabel, { color: theme.onAccent }]}>
+          {t('common.add')}
+        </Text>
       </Pressable>
 
       <TransactionFiltersSheet

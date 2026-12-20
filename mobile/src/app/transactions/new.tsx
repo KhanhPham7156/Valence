@@ -14,12 +14,14 @@ import {
   type TransactionFormValues,
 } from '@/features/transactions';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { normalizeApiError } from '@/lib/api-client';
 import { toast } from '@/stores/toastStore';
 
 export default function NewTransactionModal() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation();
   const [apiError, setApiError] = useState<string | null>(null);
 
   const accountsQuery = useTransactionAccounts();
@@ -34,11 +36,11 @@ export default function NewTransactionModal() {
     try {
       const payload = toCreateTransactionRequest(values, currencyCode);
       await createMutation.mutateAsync(payload);
-      toast.success('Transaction added');
+      toast.success(t('transactions.addedToast'));
       router.back();
     } catch (error) {
       const normalized = normalizeApiError(error);
-      setApiError(normalized.message || 'Could not create transaction.');
+      setApiError(normalized.message || t('transactions.createError'));
     }
   };
 
@@ -51,7 +53,7 @@ export default function NewTransactionModal() {
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Close"
+          accessibilityLabel={t('common.close')}
           style={({ pressed }) => [
             styles.iconButton,
             pressed && { backgroundColor: theme.backgroundElement },
@@ -61,7 +63,7 @@ export default function NewTransactionModal() {
         </Pressable>
 
         <Text style={[styles.title, { color: theme.text }]}>
-          New Transaction
+          {t('transactions.newTitle')}
         </Text>
 
         <View style={styles.headerSpacer} />
@@ -72,7 +74,7 @@ export default function NewTransactionModal() {
         categories={categoriesQuery.data ?? []}
         isLoadingOptions={accountsQuery.isLoading || categoriesQuery.isLoading}
         isSubmitting={createMutation.isPending}
-        submitLabel="Save Transaction"
+        submitLabel={t('transactions.saveButton')}
         apiError={apiError}
         onSubmit={(values, currencyCode) => {
           void handleSubmit(values, currencyCode);

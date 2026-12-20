@@ -20,6 +20,7 @@ import { useResolvedTheme } from '@/hooks/use-theme';
 import { useAppUpdate } from '@/hooks/useAppUpdate';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/authStore';
+import { useLanguageStore } from '@/stores/languageStore';
 import { useThemeStore } from '@/stores/themeStore';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {
@@ -37,8 +38,12 @@ export default function RootLayout() {
 
   const hydrateTheme = useThemeStore((state) => state.hydrate);
   const themeHydrated = useThemeStore((state) => state.hydrated);
+  const hydrateLanguage = useLanguageStore((state) => state.hydrate);
+  const languageHydrated = useLanguageStore((state) => state.hydrated);
+  const syncLanguageFromUser = useLanguageStore((state) => state.syncFromUser);
   const hydrateAuth = useAuthStore((state) => state.hydrate);
   const authStatus = useAuthStore((state) => state.status);
+  const userLanguage = useAuthStore((state) => state.user?.language);
   const resolvedTheme = useResolvedTheme();
 
   const segments = useSegments();
@@ -47,8 +52,15 @@ export default function RootLayout() {
 
   useEffect(() => {
     void hydrateTheme();
+    void hydrateLanguage();
     void hydrateAuth();
-  }, [hydrateTheme, hydrateAuth]);
+  }, [hydrateTheme, hydrateLanguage, hydrateAuth]);
+
+  useEffect(() => {
+    if (userLanguage) {
+      void syncLanguageFromUser(userLanguage);
+    }
+  }, [userLanguage, syncLanguageFromUser]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', onAppStateChange);
@@ -57,7 +69,8 @@ export default function RootLayout() {
     };
   }, []);
 
-  const isReady = themeHydrated && authStatus !== 'hydrating';
+  const isReady =
+    themeHydrated && languageHydrated && authStatus !== 'hydrating';
 
   useEffect(() => {
     if (isReady) {

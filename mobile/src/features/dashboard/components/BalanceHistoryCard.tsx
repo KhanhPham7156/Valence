@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AmountText, Badge, Button, Card, EmptyState, Skeleton } from '@/components/ui';
 import { Radii, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { toDecimal } from '@/lib/money';
 import type { BalanceHistory } from '@/types/domain';
 
@@ -27,6 +28,7 @@ export function BalanceHistoryCard({
   onRetry,
 }: BalanceHistoryCardProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
   if (isLoading) {
@@ -42,12 +44,14 @@ export function BalanceHistoryCard({
   if (isError) {
     return (
       <Card style={styles.card}>
-        <Text style={[styles.title, { color: theme.text }]}>Balance History</Text>
+        <Text style={[styles.title, { color: theme.text }]}>
+          {t('dashboard.balanceHistory')}
+        </Text>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-          Could not load balance trend for this period.
+          {t('dashboard.balanceHistoryError')}
         </Text>
         <Button
-          title="Retry"
+          title={t('common.retry')}
           variant="secondary"
           size="sm"
           onPress={onRetry}
@@ -86,16 +90,22 @@ export function BalanceHistoryCard({
       <View style={styles.header}>
         <View style={styles.headerCopy}>
           <Text style={[styles.title, { color: theme.text }]}>
-            Balance History
+            {t('dashboard.balanceHistory')}
           </Text>
           <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-            {history?.accountName ?? 'All active accounts'}
+            {history?.accountName ?? t('dashboard.allActiveAccounts')}
           </Text>
         </View>
 
         {history ? (
           <Badge
-            label={netChangeDecimal.isZero() ? 'Flat' : netChangeDecimal.gt(0) ? 'Up' : 'Down'}
+            label={
+              netChangeDecimal.isZero()
+                ? t('dashboard.trendFlat')
+                : netChangeDecimal.gt(0)
+                  ? t('dashboard.trendUp')
+                  : t('dashboard.trendDown')
+            }
             variant={netChangeVariant}
             size="sm"
           />
@@ -105,8 +115,8 @@ export function BalanceHistoryCard({
       {series.bars.length === 0 ? (
         <EmptyState
           icon="analytics-outline"
-          title="No balance history yet"
-          description="Balance trend points will populate once transactions are recorded."
+          title={t('common.noData')}
+          description={t('dashboard.balanceHistoryEmpty')}
           style={styles.emptyState}
         />
       ) : (
@@ -121,7 +131,7 @@ export function BalanceHistoryCard({
             >
               <View style={styles.summaryCol}>
                 <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>
-                  Opening
+                  {t('dashboard.opening')}
                 </Text>
                 <AmountText
                   amount={history.openingBalance}
@@ -136,7 +146,7 @@ export function BalanceHistoryCard({
               </View>
               <View style={styles.summaryCol}>
                 <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>
-                  Closing
+                  {t('dashboard.closing')}
                 </Text>
                 <AmountText
                   amount={history.closingBalance}
@@ -151,7 +161,7 @@ export function BalanceHistoryCard({
               </View>
               <View style={styles.summaryCol}>
                 <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>
-                  Net Change
+                  {t('dashboard.netChange')}
                 </Text>
                 <AmountText
                   amount={history.netChange}

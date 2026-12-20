@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Badge, Button, Card, Skeleton, type BadgeVariant } from '@/components/ui';
 import { Radii, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { toDecimal } from '@/lib/money';
 import type { ComparisonMetricDelta, PeriodComparison } from '@/types/domain';
 
@@ -46,6 +47,7 @@ export function PeriodComparisonCard({
   onRetry,
 }: PeriodComparisonCardProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
 
   if (isLoading) {
     return (
@@ -65,12 +67,14 @@ export function PeriodComparisonCard({
   if (isError) {
     return (
       <Card style={styles.card}>
-        <Text style={[styles.title, { color: theme.text }]}>Period Comparison</Text>
+        <Text style={[styles.title, { color: theme.text }]}>
+          {t('dashboard.periodComparison')}
+        </Text>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-          Could not compare against the previous period.
+          {t('dashboard.periodComparisonError')}
         </Text>
         <Button
-          title="Retry"
+          title={t('common.retry')}
           variant="secondary"
           size="sm"
           onPress={onRetry}
@@ -85,15 +89,23 @@ export function PeriodComparisonCard({
   }
 
   const metrics: MetricRowConfig[] = [
-    { key: 'income', label: 'Income', delta: comparison.income },
+    { key: 'income', label: t('common.income'), delta: comparison.income },
     {
       key: 'expense',
-      label: 'Expenses',
+      label: t('dashboard.expenses'),
       delta: comparison.expense,
       invertSemantics: true,
     },
-    { key: 'netCashFlow', label: 'Net Cash Flow', delta: comparison.netCashFlow },
-    { key: 'savingsRate', label: 'Savings Rate', delta: comparison.savingsRate },
+    {
+      key: 'netCashFlow',
+      label: t('dashboard.netCashFlow'),
+      delta: comparison.netCashFlow,
+    },
+    {
+      key: 'savingsRate',
+      label: t('dashboard.savingsRate'),
+      delta: comparison.savingsRate,
+    },
   ];
 
   const prevRange = formatPeriodRangeLabel(
@@ -103,18 +115,20 @@ export function PeriodComparisonCard({
   const txChange = comparison.transactionCountChange;
   const txChangeLabel =
     txChange === 0
-      ? 'Same tx volume'
-      : `${txChange > 0 ? '+' : ''}${txChange} tx vs prev`;
+      ? t('dashboard.sameTxVolume')
+      : t('dashboard.txDelta', {
+          delta: `${txChange > 0 ? '+' : ''}${txChange}`,
+        });
 
   return (
     <Card style={styles.card}>
       <View style={styles.header}>
         <View style={styles.headerCopy}>
           <Text style={[styles.title, { color: theme.text }]}>
-            vs. Previous Period
+            {t('dashboard.periodComparison')}
           </Text>
           <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-            Compared to {prevRange}
+            {t('dashboard.comparedTo', { range: prevRange })}
           </Text>
         </View>
         <Badge label={txChangeLabel} variant="muted" size="sm" />

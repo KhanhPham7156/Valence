@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { zodResolver } from '@hookform/resolvers/zod';
+import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -24,6 +25,7 @@ import {
   PickerSheet,
   type PickerOption,
 } from '@/components/ui';
+import { ENV } from '@/constants/env';
 import { Radii, Spacing, Typography } from '@/constants/theme';
 import {
   CURRENCY_OPTIONS,
@@ -32,13 +34,22 @@ import {
   profileSchema,
   TIMEZONE_OPTIONS,
   toUpdateProfileRequest,
+  useDeleteAvatarMutation,
   userToProfileFormValues,
   useUpdateProfileMutation,
+  useUploadAvatarMutation,
   type ProfileFormValues,
 } from '@/features/settings';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { normalizeApiError } from '@/lib/api-client';
+import {
+  inferMimeTypeFromUri,
+  resolveAvatarUrl,
+  validateAvatarAsset,
+} from '@/lib/avatar';
 import { useAuthStore } from '@/stores/authStore';
+import { normalizeLanguage, useLanguageStore } from '@/stores/languageStore';
 import { toast } from '@/stores/toastStore';
 
 type ActivePicker = 'currency' | 'language' | 'timezone' | null;
@@ -53,13 +64,32 @@ function getInitials(fullName: string | null, username: string): string {
   return source.slice(0, 2).toUpperCase();
 }
 
+function deriveFileName(uri: string, mimeType: string): string {
+  const withoutQuery = uri.split(/[?#]/, 1)[0] ?? '';
+  const segment = withoutQuery.split('/').pop()?.trim();
+  if (segment && segment.includes('.')) {
+    return segment;
+  }
+  const ext =
+    mimeType === 'image/png'
+      ? 'png'
+      : mimeType === 'image/webp'
+        ? 'webp'
+        : 'jpg';
+  return `avatar.${ext}`;
+}
+
 export default function EditProfileScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const updateProfileMutation = useUpdateProfileMutation();
+  const uploadAvatarMutation = useUploadAvatarMutation();
+  const deleteAvatarMutation = useDeleteAvatarMutation();
 
   const [apiError, setApiError] = useState<string | null>(null);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
   const [activePicker, setActivePicker] = useState<ActivePicker>(null);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
 
@@ -91,7 +121,6 @@ export default function EditProfileScreen() {
     values: formValues,
   });
 
-  const avatarUrlValue = useWatch({ control, name: 'avatarUrl' });
   const selectedCurrency = useWatch({ control, name: 'defaultCurrency' });
   const selectedLanguage = useWatch({ control, name: 'language' });
   const selectedTimezone = useWatch({ control, name: 'timezone' });
@@ -123,23 +152,105 @@ export default function EditProfileScreen() {
     [selectedTimezone, user?.timezone],
   );
 
+  const handlePickAvatar = async () => {
+    setAvatarError(null);
+
+    if (Platform.OS !== 'web') {
+      const permission =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        setAvatarError(t('settings.profile.avatarPermissionDenied'));
+        return;
+      }
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.85,
+    });
+
+    if (result.canceled || !result.assets?.length) {
+      return;
+    }
+
+    const asset = result.assets[0];
+    const validationError = validateAvatarAsset({
+      mimeType: asset.mimeType,
+      fileSize: asset.fileSize,
+      uri: asset.uri,
+    });
+
+    if (validationError === 'invalidType') {
+      setAvatarError(t('settings.profile.avatarInvalidType'));
+      return;
+    }
+    if (validationError === 'tooLarge') {
+      setAvatarError(t('settings.profile.avatarTooLarge'));
+      return;
+    }
+
+    const mimeType =
+      asset.mimeType?.trim().toLowerCase() ||
+      inferMimeTypeFromUri(asset.uri) ||
+      'image/jpeg';
+    const fileName =
+      asset.fileName?.trim() || deriveFileName(asset.uri, mimeType);
+
+    try {
+      setFailedAvatarUrl(null);
+      await uploadAvatarMutation.mutateAsync({
+        uri: asset.uri,
+        name: fileName,
+        type: mimeType,
+      });
+      toast.success(t('settings.profile.avatarUploadedToast'));
+    } catch (error) {
+      const normalized = normalizeApiError(error);
+      setAvatarError(
+        normalized.message || t('settings.profile.avatarUploadError'),
+      );
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    setAvatarError(null);
+    try {
+      await deleteAvatarMutation.mutateAsync();
+      setFailedAvatarUrl(null);
+      toast.success(t('settings.profile.avatarRemovedToast'));
+    } catch (error) {
+      const normalized = normalizeApiError(error);
+      setAvatarError(
+        normalized.message || t('settings.profile.avatarRemoveError'),
+      );
+    }
+  };
+
   const onSubmit = handleSubmit(async (values) => {
     setApiError(null);
     try {
-      await updateProfileMutation.mutateAsync(toUpdateProfileRequest(values));
-      toast.success('Profile updated');
+      const updated = await updateProfileMutation.mutateAsync(
+        toUpdateProfileRequest(values),
+      );
+      await useLanguageStore
+        .getState()
+        .setLanguage(normalizeLanguage(updated.language));
+      toast.success(t('settings.profile.updatedToast'));
       router.back();
     } catch (error) {
       const normalized = normalizeApiError(error);
-      setApiError(normalized.message || 'Could not update profile.');
+      setApiError(normalized.message || t('settings.profile.updateError'));
     }
   });
 
-  const trimmedAvatar = avatarUrlValue?.trim() || '';
+  const resolvedAvatar = resolveAvatarUrl(user?.avatarUrl, ENV.apiBaseUrl);
   const canRenderAvatar =
-    failedAvatarUrl !== trimmedAvatar &&
-    (trimmedAvatar.startsWith('https://') ||
-      trimmedAvatar.startsWith('http://'));
+    Boolean(resolvedAvatar) && failedAvatarUrl !== resolvedAvatar;
+  const hasAvatar = Boolean(user?.avatarUrl?.trim());
+  const isAvatarBusy =
+    uploadAvatarMutation.isPending || deleteAvatarMutation.isPending;
 
   const findLabel = (
     options: readonly PickerOption<string>[],
@@ -159,7 +270,7 @@ export default function EditProfileScreen() {
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t('common.back')}
           style={({ pressed }) => [
             styles.iconButton,
             pressed && { backgroundColor: theme.backgroundElement },
@@ -168,7 +279,9 @@ export default function EditProfileScreen() {
           <Ionicons name="arrow-back" size={22} color={theme.text} />
         </Pressable>
 
-        <Text style={[styles.title, { color: theme.text }]}>Edit Profile</Text>
+        <Text style={[styles.title, { color: theme.text }]}>
+          {t('settings.profile.title')}
+        </Text>
 
         <View style={styles.headerSpacer} />
       </View>
@@ -177,8 +290,8 @@ export default function EditProfileScreen() {
         <View style={styles.emptyContainer}>
           <EmptyState
             icon="person-circle-outline"
-            title="Profile unavailable"
-            description="Sign in again to view and update your profile."
+            title={t('settings.profile.unavailableTitle')}
+            description={t('settings.profile.unavailableDesc')}
           />
         </View>
       ) : (
@@ -191,7 +304,7 @@ export default function EditProfileScreen() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            {/* Account Summary */}
+            {/* Account Summary & Avatar Upload */}
             <Card style={styles.summaryCard}>
               <View style={styles.summaryRow}>
                 <View
@@ -203,12 +316,12 @@ export default function EditProfileScreen() {
                     },
                   ]}
                 >
-                  {canRenderAvatar ? (
+                  {canRenderAvatar && resolvedAvatar ? (
                     <Image
-                      source={{ uri: trimmedAvatar }}
+                      source={{ uri: resolvedAvatar }}
                       style={styles.avatarImage}
-                      onError={() => setFailedAvatarUrl(trimmedAvatar)}
-                      accessibilityLabel="Profile avatar"
+                      onError={() => setFailedAvatarUrl(resolvedAvatar)}
+                      accessibilityLabel={t('settings.profile.avatarSection')}
                     />
                   ) : (
                     <Text
@@ -238,7 +351,9 @@ export default function EditProfileScreen() {
                   <View style={styles.badgeRow}>
                     <Badge
                       label={
-                        user.emailVerified ? 'Verified' : 'Email unverified'
+                        user.emailVerified
+                          ? t('settings.profile.verified')
+                          : t('settings.profile.unverified')
                       }
                       variant={user.emailVerified ? 'income' : 'warning'}
                       size="sm"
@@ -250,6 +365,72 @@ export default function EditProfileScreen() {
                     />
                   </View>
                 </View>
+              </View>
+
+              <View
+                style={[styles.avatarActionsWrap, { borderTopColor: theme.border }]}
+              >
+                <View style={styles.avatarButtonsRow}>
+                  <Button
+                    title={
+                      hasAvatar
+                        ? t('settings.profile.changePhoto')
+                        : t('settings.profile.uploadPhoto')
+                    }
+                    loadingTitle={t('settings.profile.uploadingPhoto')}
+                    variant="secondary"
+                    size="sm"
+                    loading={uploadAvatarMutation.isPending}
+                    disabled={isAvatarBusy}
+                    leftIcon={
+                      <Ionicons
+                        name="camera-outline"
+                        size={16}
+                        color={theme.text}
+                      />
+                    }
+                    onPress={() => {
+                      void handlePickAvatar();
+                    }}
+                  />
+
+                  {hasAvatar ? (
+                    <Button
+                      title={t('settings.profile.removePhoto')}
+                      loadingTitle={t('settings.profile.removingPhoto')}
+                      variant="ghost"
+                      size="sm"
+                      loading={deleteAvatarMutation.isPending}
+                      disabled={isAvatarBusy}
+                      textStyle={{ color: theme.danger }}
+                      leftIcon={
+                        <Ionicons
+                          name="trash-outline"
+                          size={16}
+                          color={theme.danger}
+                        />
+                      }
+                      onPress={() => {
+                        void handleRemoveAvatar();
+                      }}
+                    />
+                  ) : null}
+                </View>
+
+                <Text
+                  style={[styles.avatarHint, { color: theme.textSecondary }]}
+                >
+                  {t('settings.profile.avatarUploadHint', { maxMb: 2 })}
+                </Text>
+
+                {avatarError ? (
+                  <Text
+                    accessibilityRole="alert"
+                    style={[styles.fieldError, { color: theme.danger }]}
+                  >
+                    {avatarError}
+                  </Text>
+                ) : null}
               </View>
             </Card>
 
@@ -274,7 +455,7 @@ export default function EditProfileScreen() {
             {/* Personal Details */}
             <Card style={styles.formCard}>
               <Text style={[styles.sectionTitle, { color: theme.text }]}>
-                Personal Details
+                {t('settings.profile.personalDetails')}
               </Text>
 
               <Controller
@@ -282,8 +463,8 @@ export default function EditProfileScreen() {
                 name="fullName"
                 render={({ field: { value, onChange, onBlur } }) => (
                   <Input
-                    label="Full Name"
-                    placeholder="Your full name"
+                    label={t('settings.profile.fullNameLabel')}
+                    placeholder={t('settings.profile.fullNamePlaceholder')}
                     autoCapitalize="words"
                     autoComplete="name"
                     value={value ?? ''}
@@ -302,8 +483,8 @@ export default function EditProfileScreen() {
                 name="phoneNumber"
                 render={({ field: { value, onChange, onBlur } }) => (
                   <Input
-                    label="Phone Number"
-                    placeholder="+84 901 234 567"
+                    label={t('settings.profile.phoneLabel')}
+                    placeholder={t('settings.profile.phonePlaceholder')}
                     keyboardType="phone-pad"
                     autoComplete="tel"
                     value={value ?? ''}
@@ -316,44 +497,22 @@ export default function EditProfileScreen() {
                   />
                 )}
               />
-
-              <Controller
-                control={control}
-                name="avatarUrl"
-                render={({ field: { value, onChange, onBlur } }) => (
-                  <Input
-                    label="Avatar URL"
-                    placeholder="https://example.com/avatar.png"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    keyboardType="url"
-                    helperText="Optional image URL starting with http:// or https://."
-                    value={value ?? ''}
-                    onChangeText={(text) => {
-                      if (apiError) setApiError(null);
-                      onChange(text);
-                    }}
-                    onBlur={onBlur}
-                    error={errors.avatarUrl?.message}
-                  />
-                )}
-              />
             </Card>
 
             {/* Preferences */}
             <Card style={styles.formCard}>
               <Text style={[styles.sectionTitle, { color: theme.text }]}>
-                Regional Preferences
+                {t('settings.profile.regionalPreferences')}
               </Text>
 
               <View style={styles.pickerField}>
                 <Text style={[styles.fieldLabel, { color: theme.text }]}>
-                  Default Currency
+                  {t('settings.profile.defaultCurrency')}
                 </Text>
                 <Pressable
                   onPress={() => setActivePicker('currency')}
                   accessibilityRole="button"
-                  accessibilityLabel="Select default currency"
+                  accessibilityLabel={t('settings.profile.selectCurrency')}
                   style={({ pressed }) => [
                     styles.selectorButton,
                     {
@@ -367,7 +526,11 @@ export default function EditProfileScreen() {
                   ]}
                 >
                   <Text style={[styles.selectorText, { color: theme.text }]}>
-                    {findLabel(currencyOptions, selectedCurrency, 'Select currency')}
+                    {findLabel(
+                      currencyOptions,
+                      selectedCurrency,
+                      t('settings.profile.selectCurrency'),
+                    )}
                   </Text>
                   <Ionicons
                     name="chevron-down"
@@ -384,12 +547,12 @@ export default function EditProfileScreen() {
 
               <View style={styles.pickerField}>
                 <Text style={[styles.fieldLabel, { color: theme.text }]}>
-                  Language
+                  {t('settings.profile.language')}
                 </Text>
                 <Pressable
                   onPress={() => setActivePicker('language')}
                   accessibilityRole="button"
-                  accessibilityLabel="Select language"
+                  accessibilityLabel={t('settings.profile.selectLanguage')}
                   style={({ pressed }) => [
                     styles.selectorButton,
                     {
@@ -403,7 +566,11 @@ export default function EditProfileScreen() {
                   ]}
                 >
                   <Text style={[styles.selectorText, { color: theme.text }]}>
-                    {findLabel(languageOptions, selectedLanguage, 'Select language')}
+                    {findLabel(
+                      languageOptions,
+                      selectedLanguage,
+                      t('settings.profile.selectLanguage'),
+                    )}
                   </Text>
                   <Ionicons
                     name="chevron-down"
@@ -420,12 +587,12 @@ export default function EditProfileScreen() {
 
               <View style={styles.pickerField}>
                 <Text style={[styles.fieldLabel, { color: theme.text }]}>
-                  Timezone
+                  {t('settings.profile.timezone')}
                 </Text>
                 <Pressable
                   onPress={() => setActivePicker('timezone')}
                   accessibilityRole="button"
-                  accessibilityLabel="Select timezone"
+                  accessibilityLabel={t('settings.profile.selectTimezone')}
                   style={({ pressed }) => [
                     styles.selectorButton,
                     {
@@ -442,7 +609,11 @@ export default function EditProfileScreen() {
                     style={[styles.selectorText, { color: theme.text }]}
                     numberOfLines={1}
                   >
-                    {findLabel(timezoneOptions, selectedTimezone, 'Select timezone')}
+                    {findLabel(
+                      timezoneOptions,
+                      selectedTimezone,
+                      t('settings.profile.selectTimezone'),
+                    )}
                   </Text>
                   <Ionicons
                     name="chevron-down"
@@ -460,8 +631,8 @@ export default function EditProfileScreen() {
 
             <View style={styles.actions}>
               <Button
-                title="Save Changes"
-                loadingTitle="Saving..."
+                title={t('common.saveChanges')}
+                loadingTitle={t('common.saving')}
                 variant="primary"
                 fullWidth
                 loading={isSubmitting || updateProfileMutation.isPending}
@@ -480,12 +651,12 @@ export default function EditProfileScreen() {
       <PickerSheet
         visible={activePicker === 'currency'}
         onClose={() => setActivePicker(null)}
-        title="Default Currency"
-        subtitle="Used for new accounts and analytics display"
+        title={t('settings.profile.defaultCurrency')}
+        subtitle={t('settings.profile.defaultCurrencySub')}
         options={currencyOptions}
         selectedValue={selectedCurrency}
         searchable
-        searchPlaceholder="Search currencies..."
+        searchPlaceholder={t('settings.profile.searchCurrencies')}
         onSelect={(val) => {
           setValue('defaultCurrency', val, {
             shouldDirty: true,
@@ -497,7 +668,7 @@ export default function EditProfileScreen() {
       <PickerSheet
         visible={activePicker === 'language'}
         onClose={() => setActivePicker(null)}
-        title="Language"
+        title={t('settings.profile.language')}
         options={languageOptions}
         selectedValue={selectedLanguage}
         onSelect={(val) => {
@@ -511,11 +682,11 @@ export default function EditProfileScreen() {
       <PickerSheet
         visible={activePicker === 'timezone'}
         onClose={() => setActivePicker(null)}
-        title="Timezone"
+        title={t('settings.profile.timezone')}
         options={timezoneOptions}
         selectedValue={selectedTimezone}
         searchable
-        searchPlaceholder="Search timezones..."
+        searchPlaceholder={t('settings.profile.searchTimezones')}
         onSelect={(val) => {
           setValue('timezone', val, {
             shouldDirty: true,
@@ -569,6 +740,7 @@ const styles = StyleSheet.create({
   },
   summaryCard: {
     padding: Spacing.md,
+    gap: Spacing.md,
   },
   summaryRow: {
     flexDirection: 'row',
@@ -576,8 +748,8 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   avatarCircle: {
-    width: 56,
-    height: 56,
+    width: 60,
+    height: 60,
     borderRadius: Radii.full,
     borderWidth: 1,
     alignItems: 'center',
@@ -585,8 +757,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   avatarImage: {
-    width: 56,
-    height: 56,
+    width: 60,
+    height: 60,
   },
   avatarInitials: {
     fontSize: Typography.scale.lg.fontSize,
@@ -608,6 +780,20 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: Spacing.xs,
     marginTop: 2,
+  },
+  avatarActionsWrap: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: Spacing.sm + 2,
+    gap: Spacing.xs + 2,
+  },
+  avatarButtonsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  avatarHint: {
+    fontSize: Typography.scale.xs.fontSize,
   },
   errorBanner: {
     flexDirection: 'row',

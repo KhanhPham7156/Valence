@@ -27,13 +27,14 @@ import {
   type CategoryFormValues,
 } from '@/features/categories';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import { normalizeApiError } from '@/lib/api-client';
 import { toast } from '@/stores/toastStore';
 import type { Category, CategoryType } from '@/types/domain';
 
-const SEGMENTS: readonly { value: CategoryType; label: string }[] = [
-  { value: 'EXPENSE', label: 'Expense' },
-  { value: 'INCOME', label: 'Income' },
+const SEGMENTS: readonly { value: CategoryType; labelKey: TranslationKey }[] = [
+  { value: 'EXPENSE', labelKey: 'common.expense' },
+  { value: 'INCOME', labelKey: 'common.income' },
 ];
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
@@ -41,6 +42,7 @@ const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 export default function CategoriesScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation();
   const [selectedType, setSelectedType] = useState<CategoryType>('EXPENSE');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
@@ -79,29 +81,32 @@ export default function CategoriesScreen() {
           id: editingCategory.id,
           payload: toUpdateCategoryRequest(values),
         });
-        toast.success('Category updated');
+        toast.success(t('categories.updatedToast'));
       } else {
         await createMutation.mutateAsync(toCreateCategoryRequest(values));
-        toast.success('Category created');
+        toast.success(t('categories.createdToast'));
       }
       setModalOpen(false);
       setEditingCategory(null);
       setDefaultParentId(null);
     } catch (error) {
       const normalized = normalizeApiError(error);
-      setApiError(normalized.message || 'Could not save category.');
+      setApiError(normalized.message || t('categories.saveError'));
     }
   };
 
   const performDelete = async (category: Category) => {
     try {
       await deleteMutation.mutateAsync(category.id);
-      toast.success('Category deleted', `${category.name} has been removed.`);
+      toast.success(
+        t('categories.deletedToast'),
+        t('categories.deletedToastDesc', { name: category.name }),
+      );
     } catch (error) {
       const normalized = normalizeApiError(error);
       toast.error(
-        'Delete failed',
-        normalized.message || 'Could not delete category.',
+        t('common.deleteFailed'),
+        normalized.message || t('categories.deleteError'),
       );
     }
   };
@@ -114,19 +119,22 @@ export default function CategoriesScreen() {
       const confirmFn = (
         globalThis as { confirm?: (message: string) => boolean }
       ).confirm;
-      if (!confirmFn || confirmFn(`Delete category "${category.name}"?`)) {
+      if (
+        !confirmFn ||
+        confirmFn(t('categories.deleteConfirmWeb', { name: category.name }))
+      ) {
         void performDelete(category);
       }
       return;
     }
 
     Alert.alert(
-      'Delete Category',
-      `Are you sure you want to delete "${category.name}"?`,
+      t('categories.deleteConfirmTitle'),
+      t('categories.deleteConfirmMessage', { name: category.name }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('common.delete'),
           style: 'destructive',
           onPress: () => {
             void performDelete(category);
@@ -146,7 +154,7 @@ export default function CategoriesScreen() {
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t('common.back')}
           style={({ pressed }) => [
             styles.iconButton,
             pressed && { backgroundColor: theme.backgroundElement },
@@ -155,12 +163,14 @@ export default function CategoriesScreen() {
           <Ionicons name="arrow-back" size={22} color={theme.text} />
         </Pressable>
 
-        <Text style={[styles.title, { color: theme.text }]}>Categories</Text>
+        <Text style={[styles.title, { color: theme.text }]}>
+          {t('categories.title')}
+        </Text>
 
         <Pressable
           onPress={() => handleOpenCreate(null)}
           accessibilityRole="button"
-          accessibilityLabel="Add Category"
+          accessibilityLabel={t('categories.addA11y')}
           style={({ pressed }) => [
             styles.iconButton,
             pressed && { backgroundColor: theme.backgroundElement },
@@ -174,7 +184,7 @@ export default function CategoriesScreen() {
       <View style={styles.segmentWrapper}>
         <View
           accessibilityRole="tablist"
-          accessibilityLabel="Category type"
+          accessibilityLabel={t('categories.typeA11y')}
           style={[
             styles.segmentBar,
             { backgroundColor: theme.card, borderColor: theme.border },
@@ -205,7 +215,7 @@ export default function CategoriesScreen() {
                     },
                   ]}
                 >
-                  {seg.label}
+                  {t(seg.labelKey)}
                 </Text>
               </Pressable>
             );
@@ -238,11 +248,11 @@ export default function CategoriesScreen() {
           <View style={styles.errorState}>
             <EmptyState
               icon="cloud-offline-outline"
-              title="Could not load categories"
-              description="Check your connection and try again."
+              title={t('categories.loadError')}
+              description={t('common.connectionError')}
             />
             <Button
-              title="Retry"
+              title={t('common.retry')}
               variant="secondary"
               onPress={() => {
                 void treeQuery.refetch();
@@ -252,9 +262,13 @@ export default function CategoriesScreen() {
         ) : categories.length === 0 ? (
           <EmptyState
             icon="pricetags-outline"
-            title={`No ${selectedType.toLowerCase()} categories`}
-            description="Create custom categories to organize your transactions and budgets."
-            actionLabel="Create Category"
+            title={t('categories.emptyTitle', {
+              type: t(
+                selectedType === 'INCOME' ? 'common.income' : 'common.expense',
+              ).toLowerCase(),
+            })}
+            description={t('categories.emptyDesc')}
+            actionLabel={t('categories.emptyAction')}
             onAction={() => handleOpenCreate(null)}
           />
         ) : (
@@ -292,17 +306,24 @@ export default function CategoriesScreen() {
                         {parent.name}
                       </Text>
                       {parent.isDefault ? (
-                        <Badge label="Default" variant="muted" size="sm" />
+                        <Badge
+                          label={t('common.default')}
+                          variant="muted"
+                          size="sm"
+                        />
                       ) : null}
                     </View>
                     {subcategories.length > 0 ? (
                       <Text
                         style={[styles.subCount, { color: theme.textSecondary }]}
                       >
-                        {subcategories.length}{' '}
                         {subcategories.length === 1
-                          ? 'subcategory'
-                          : 'subcategories'}
+                          ? t('categories.subcategorySingular', {
+                              count: subcategories.length,
+                            })
+                          : t('categories.subcategoryPlural', {
+                              count: subcategories.length,
+                            })}
                       </Text>
                     ) : null}
                   </View>
@@ -389,7 +410,11 @@ export default function CategoriesScreen() {
                             {sub.name}
                           </Text>
                           {sub.isDefault ? (
-                            <Badge label="Default" variant="muted" size="sm" />
+                            <Badge
+                              label={t('common.default')}
+                              variant="muted"
+                              size="sm"
+                            />
                           ) : null}
 
                           {subEditable ? (

@@ -23,16 +23,21 @@ import {
   type DashboardPeriod,
 } from '@/features/dashboard';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation, type TranslationKey } from '@/i18n';
 
-const PERIOD_OPTIONS: readonly { value: DashboardPeriod; label: string }[] = [
-  { value: 'WEEKLY', label: 'Weekly' },
-  { value: 'MONTHLY', label: 'Monthly' },
-  { value: 'YEARLY', label: 'Yearly' },
+const PERIOD_OPTIONS: readonly {
+  value: DashboardPeriod;
+  labelKey: TranslationKey;
+}[] = [
+  { value: 'WEEKLY', labelKey: 'dashboard.period.weekly' },
+  { value: 'MONTHLY', labelKey: 'dashboard.period.monthly' },
+  { value: 'YEARLY', labelKey: 'dashboard.period.yearly' },
 ];
 
 export default function OverviewScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation();
   const [period, setPeriod] = useState<DashboardPeriod>('MONTHLY');
 
   const {
@@ -53,7 +58,8 @@ export default function OverviewScreen() {
     refresh,
   } = useDashboardData(period);
 
-  const greetingName = user?.fullName?.trim() || user?.username || 'there';
+  const greetingName =
+    user?.fullName?.trim() || user?.username || t('dashboard.defaultName');
   const alerts = budgetAlertsQuery.data ?? [];
   const recentTransactions = recentTransactionsQuery.data?.content ?? [];
 
@@ -99,7 +105,7 @@ export default function OverviewScreen() {
             style={[styles.greeting, { color: theme.text }]}
             numberOfLines={1}
           >
-            Hello, {greetingName}
+            {t('dashboard.hello', { name: greetingName })}
           </Text>
           <Text style={[styles.rangeLabel, { color: theme.textSecondary }]}>
             {rangeLabel}
@@ -107,19 +113,19 @@ export default function OverviewScreen() {
         </View>
 
         <Button
-          title="Add"
+          title={t('common.add')}
           size="sm"
           variant="primary"
           leftIcon={<Ionicons name="add" size={18} color={theme.onPrimary} />}
           onPress={handleOpenNewTransaction}
-          accessibilityLabel="Add Transaction"
+          accessibilityLabel={t('dashboard.addTransactionA11y')}
         />
       </View>
 
       {/* Segmented Period Selector */}
       <View
         accessibilityRole="tablist"
-        accessibilityLabel="Dashboard analytics period"
+        accessibilityLabel={t('dashboard.periodA11y')}
         style={[
           styles.periodBar,
           { backgroundColor: theme.card, borderColor: theme.border },
@@ -146,7 +152,7 @@ export default function OverviewScreen() {
                   },
                 ]}
               >
-                {option.label}
+                {t(option.labelKey)}
               </Text>
             </Pressable>
           );
