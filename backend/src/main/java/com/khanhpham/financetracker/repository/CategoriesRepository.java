@@ -36,10 +36,10 @@ public interface CategoriesRepository extends JpaRepository<Categories, Long>, J
 
     boolean existsByParentCategoryIdAndDeletedAtIsNull(Long parentCategoryId);
 
-    @Query("SELECT c FROM Categories c WHERE (c.user.id = :userId OR c.isDefault = true) AND c.deletedAt IS NULL ORDER BY c.name ASC")
+    @Query("SELECT c FROM Categories c WHERE (c.user.id = :userId OR c.isDefault = true) AND c.deletedAt IS NULL AND NOT EXISTS (SELECT 1 FROM UserHiddenCategories h WHERE h.user.id = :userId AND h.category.id = c.id) ORDER BY c.name ASC")
     List<Categories> findAllAccessibleCategories(@Param("userId") Long userId);
 
-    @Query("SELECT c FROM Categories c WHERE (c.user.id = :userId OR c.isDefault = true) AND c.type = :type AND c.deletedAt IS NULL ORDER BY c.name ASC")
+    @Query("SELECT c FROM Categories c WHERE (c.user.id = :userId OR c.isDefault = true) AND c.type = :type AND c.deletedAt IS NULL AND NOT EXISTS (SELECT 1 FROM UserHiddenCategories h WHERE h.user.id = :userId AND h.category.id = c.id) ORDER BY c.name ASC")
     List<Categories> findAllAccessibleCategoriesWithType(@Param("userId") Long userId, @Param("type") CategoryType type);
 
     // Default categories management (Admin)

@@ -167,14 +167,9 @@ function CategoryRow({
         <Button
           variant="ghost"
           size="icon"
-          disabled={isDefault}
-          title={
-            isDefault
-              ? t('categories.defaultCannotDelete')
-              : `${t('common.delete')} ${category.name}`
-          }
+          title={`${t('common.delete')} ${category.name}`}
           aria-label={`${t('common.delete')} ${category.name}`}
-          className={!isDefault ? 'hover:text-expense' : undefined}
+          className="hover:text-expense"
           onClick={() => onDelete(category)}
         >
           <Trash2 className="size-4" />

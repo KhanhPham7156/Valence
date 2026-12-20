@@ -112,9 +112,6 @@ export default function CategoriesScreen() {
   };
 
   const handleConfirmDelete = (category: Category) => {
-    if (!canModifyCategory(category)) {
-      return;
-    }
     if (Platform.OS === 'web') {
       const confirmFn = (
         globalThis as { confirm?: (message: string) => boolean }
@@ -346,43 +343,42 @@ export default function CategoriesScreen() {
                     </Pressable>
 
                     {editable ? (
-                      <>
-                        <Pressable
-                          onPress={() => handleOpenEdit(parent)}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Edit ${parent.name}`}
-                          style={({ pressed }) => [
-                            styles.actionBtn,
-                            pressed && {
-                              backgroundColor: theme.backgroundElement,
-                            },
-                          ]}
-                        >
-                          <Ionicons
-                            name="create-outline"
-                            size={19}
-                            color={theme.textSecondary}
-                          />
-                        </Pressable>
-                        <Pressable
-                          onPress={() => handleConfirmDelete(parent)}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Delete ${parent.name}`}
-                          style={({ pressed }) => [
-                            styles.actionBtn,
-                            pressed && {
-                              backgroundColor: theme.expenseSubtle,
-                            },
-                          ]}
-                        >
-                          <Ionicons
-                            name="trash-outline"
-                            size={19}
-                            color={theme.danger}
-                          />
-                        </Pressable>
-                      </>
+                      <Pressable
+                        onPress={() => handleOpenEdit(parent)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Edit ${parent.name}`}
+                        style={({ pressed }) => [
+                          styles.actionBtn,
+                          pressed && {
+                            backgroundColor: theme.backgroundElement,
+                          },
+                        ]}
+                      >
+                        <Ionicons
+                          name="create-outline"
+                          size={19}
+                          color={theme.textSecondary}
+                        />
+                      </Pressable>
                     ) : null}
+
+                    <Pressable
+                      onPress={() => handleConfirmDelete(parent)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Delete ${parent.name}`}
+                      style={({ pressed }) => [
+                        styles.actionBtn,
+                        pressed && {
+                          backgroundColor: theme.expenseSubtle,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name="trash-outline"
+                        size={19}
+                        color={theme.danger}
+                      />
+                    </Pressable>
                   </View>
                 </View>
 
@@ -417,8 +413,8 @@ export default function CategoriesScreen() {
                             />
                           ) : null}
 
-                          {subEditable ? (
-                            <View style={styles.rowActions}>
+                          <View style={styles.rowActions}>
+                            {subEditable ? (
                               <Pressable
                                 onPress={() => handleOpenEdit(sub)}
                                 accessibilityRole="button"
@@ -436,25 +432,25 @@ export default function CategoriesScreen() {
                                   color={theme.textSecondary}
                                 />
                               </Pressable>
-                              <Pressable
-                                onPress={() => handleConfirmDelete(sub)}
-                                accessibilityRole="button"
-                                accessibilityLabel={`Delete ${sub.name}`}
-                                style={({ pressed }) => [
-                                  styles.actionBtn,
-                                  pressed && {
-                                    backgroundColor: theme.expenseSubtle,
-                                  },
-                                ]}
-                              >
-                                <Ionicons
-                                  name="trash-outline"
-                                  size={18}
-                                  color={theme.danger}
-                                />
-                              </Pressable>
-                            </View>
-                          ) : null}
+                            ) : null}
+                            <Pressable
+                              onPress={() => handleConfirmDelete(sub)}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Delete ${sub.name}`}
+                              style={({ pressed }) => [
+                                styles.actionBtn,
+                                pressed && {
+                                  backgroundColor: theme.expenseSubtle,
+                                },
+                              ]}
+                            >
+                              <Ionicons
+                                name="trash-outline"
+                                size={18}
+                                color={theme.danger}
+                              />
+                            </Pressable>
+                          </View>
                         </View>
                       );
                     })}

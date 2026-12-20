@@ -241,7 +241,7 @@ export function CategoryModal({
       footer={
         <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            {isEditing && !category.isDefault && !confirmingDelete && (
+            {isEditing && !confirmingDelete && (
               <Button
                 variant="destructive"
                 size="sm"
@@ -262,16 +262,18 @@ export function CategoryModal({
             >
               {t('common.cancel')}
             </Button>
-            <Button
-              type="submit"
-              form={formId}
-              variant="primary"
-              size="md"
-              loading={saveMutation.isPending}
-              disabled={deleteMutation.isPending}
-            >
-              {isEditing ? t('common.saveChanges') : t('categories.createCategory')}
-            </Button>
+            {(!isEditing || !category.isDefault) && (
+              <Button
+                type="submit"
+                form={formId}
+                variant="primary"
+                size="md"
+                loading={saveMutation.isPending}
+                disabled={deleteMutation.isPending}
+              >
+                {isEditing ? t('common.saveChanges') : t('categories.createCategory')}
+              </Button>
+            )}
           </div>
         </div>
       }
