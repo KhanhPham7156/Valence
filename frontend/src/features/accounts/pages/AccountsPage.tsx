@@ -1,12 +1,18 @@
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  AlertTriangle,
   Banknote,
+  CheckCircle2,
   ChevronRight,
   CreditCard,
+  Eye,
+  EyeOff,
   Landmark,
   Pencil,
   Plus,
+  RefreshCw,
+  Scale,
   Smartphone,
   Wallet,
 } from 'lucide-react';
@@ -15,14 +21,24 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SkeletonCard } from '@/components/ui/Skeleton';
+import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
+import { bankMappingsApi } from '@/features/bank-sync/api';
+import { ReconcileBalanceModal } from '@/features/bank-sync/components/ReconcileBalanceModal';
+import type { BankAccountMapping } from '@/features/bank-sync/types';
+import {
+  computeBalanceDiscrepancy,
+  formatSyncTimestamp,
+  invalidateBankSyncQueries,
+  maskAccountNumber,
+} from '@/features/bank-sync/utils';
 import { cn } from '@/lib/cn';
-import { formatMoney, toDecimal } from '@/lib/money';
+import { formatMoney, formatSignedMoney, toDecimal } from '@/lib/money';
 import { useAuthStore } from '@/stores/authStore';
+import { useToastStore } from '@/stores/toastStore';
 import type { Account, AccountType } from '@/types/domain';
 import { accountsApi } from '../api/accountsApi';
 import { AccountDetailDrawer } from '../components/AccountDetailDrawer';
 import { AccountModal } from '../components/AccountModal';
-import { SepayMappingsSection } from '@/features/bank-sync/components/SepayMappingsSection';
 import {
   ACCOUNT_TYPES,
   ACCOUNT_TYPE_LABELS,
@@ -53,19 +69,41 @@ function AccountTypeIcon({
 
 interface AccountCardItemProps {
   account: Account;
+  mapping: BankAccountMapping | null;
   defaultCurrency: string;
+  isRevealed: boolean;
+  isSyncing: boolean;
+  isToggling: boolean;
   onSelect: (account: Account) => void;
   onEdit: (account: Account) => void;
+  onToggleReveal: (mappingId: number) => void;
+  onToggleAutoSync: (mapping: BankAccountMapping) => void;
+  onSync: (mapping: BankAccountMapping) => void;
+  onReconcile: (mapping: BankAccountMapping) => void;
 }
 
 function AccountCardItem({
   account,
+  mapping,
   defaultCurrency,
+  isRevealed,
+  isSyncing,
+  isToggling,
   onSelect,
   onEdit,
+  onToggleReveal,
+  onToggleAutoSync,
+  onSync,
+  onReconcile,
 }: AccountCardItemProps) {
   const balance = toDecimal(account.currentBalance);
   const currency = account.currencyCode || defaultCurrency;
+  const discrepancyInfo = mapping
+    ? computeBalanceDiscrepancy(
+        mapping.lastReportedBalance,
+        account.currentBalance,
+      )
+    : null;
 
   return (
     <Card
@@ -86,6 +124,26 @@ function AccountCardItem({
           <Badge variant="muted" icon={<AccountTypeIcon type={account.type} />}>
             {ACCOUNT_TYPE_LABELS[account.type]}
           </Badge>
+          {mapping?.gateway && (
+            <Badge variant="muted" icon={<Landmark />}>
+              {mapping.gateway}
+            </Badge>
+          )}
+          {mapping &&
+            (discrepancyInfo ? (
+              discrepancyInfo.hasDiscrepancy ? (
+                <Badge variant="warning" icon={<AlertTriangle />}>
+                  Delta:{' '}
+                  {formatSignedMoney(discrepancyInfo.discrepancy, currency)}
+                </Badge>
+              ) : (
+                <Badge variant="income" icon={<CheckCircle2 />}>
+                  In Sync
+                </Badge>
+              )
+            ) : (
+              <Badge variant="muted">No SePay balance</Badge>
+            ))}
           {!account.isActive && <Badge variant="warning">Inactive</Badge>}
         </div>
 
@@ -127,11 +185,116 @@ function AccountCardItem({
           aria-hidden="true"
         />
       </button>
+
+      {mapping && (
+        <div className="space-y-3 border-t border-border pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
+              <span className="mono-num font-medium text-foreground">
+                {isRevealed
+                  ? mapping.accountNumber
+                  : maskAccountNumber(mapping.accountNumber)}
+              </span>
+              <button
+                type="button"
+                onClick={() => onToggleReveal(mapping.id)}
+                aria-label={
+                  isRevealed
+                    ? 'Hide full account number'
+                    : 'Show full account number'
+                }
+                className="inline-flex items-center gap-1 rounded-sm text-xs text-muted-foreground hover:text-foreground cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                {isRevealed ? (
+                  <EyeOff className="size-3.5" />
+                ) : (
+                  <Eye className="size-3.5" />
+                )}
+                <span>{isRevealed ? 'Hide' : 'Show'}</span>
+              </button>
+              {mapping.subAccount && (
+                <span className="mono-num text-muted-foreground">
+                  VA: {mapping.subAccount}
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={mapping.autoSyncEnabled}
+              aria-label={`Toggle auto-sync for ${account.name}`}
+              disabled={isToggling}
+              onClick={() => onToggleAutoSync(mapping)}
+              className="inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <span>Auto-sync</span>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors',
+                  mapping.autoSyncEnabled
+                    ? 'border-accent bg-accent'
+                    : 'border-border bg-muted',
+                )}
+              >
+                <span
+                  className={cn(
+                    'inline-block size-3.5 rounded-full bg-white transition-transform',
+                    mapping.autoSyncEnabled
+                      ? 'translate-x-4'
+                      : 'translate-x-0.5',
+                  )}
+                />
+              </span>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+            <span>
+              SePay:{' '}
+              <span className="mono-num font-medium text-foreground">
+                {mapping.lastReportedBalance !== null &&
+                mapping.lastReportedBalance !== undefined
+                  ? formatMoney(mapping.lastReportedBalance, currency)
+                  : 'Not reported'}
+              </span>
+            </span>
+            <span>Synced: {formatSyncTimestamp(mapping.lastSyncedAt)}</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {mapping.apiSyncConfigured ? (
+              <Button
+                variant="primary"
+                size="sm"
+                leftIcon={<RefreshCw className="size-3.5" />}
+                loading={isSyncing}
+                onClick={() => onSync(mapping)}
+              >
+                Sync Now
+              </Button>
+            ) : (
+              <Badge variant="muted">Webhook mode</Badge>
+            )}
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<Scale className="size-3.5" />}
+              onClick={() => onReconcile(mapping)}
+            >
+              Reconcile
+            </Button>
+          </div>
+        </div>
+      )}
     </Card>
   );
 }
 
 export function AccountsPage() {
+  const queryClient = useQueryClient();
+  const showToast = useToastStore((state) => state.showToast);
   const user = useAuthStore((state) => state.user);
   const defaultCurrency = user?.defaultCurrency ?? user?.currency ?? 'VND';
 
@@ -139,16 +302,93 @@ export function AccountsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
   const [drawerAccount, setDrawerAccount] = useState<Account | null>(null);
+  const [revealedIds, setRevealedIds] = useState<Record<number, boolean>>({});
+  const [syncingId, setSyncingId] = useState<number | null>(null);
+  const [togglingId, setTogglingId] = useState<number | null>(null);
+  const [reconcileMapping, setReconcileMapping] =
+    useState<BankAccountMapping | null>(null);
 
   const accountsQuery = useQuery({
     queryKey: ['accounts'],
     queryFn: accountsApi.getAccounts,
   });
 
+  const mappingsQuery = useQuery({
+    queryKey: ['bank-mappings'],
+    queryFn: bankMappingsApi.getMappings,
+  });
+
   const accounts = useMemo(
     () => accountsQuery.data ?? [],
     [accountsQuery.data],
   );
+
+  const mappingsByAccountId = useMemo(() => {
+    const map = new Map<number, BankAccountMapping>();
+    for (const item of mappingsQuery.data ?? []) {
+      map.set(item.accountId, item);
+    }
+    return map;
+  }, [mappingsQuery.data]);
+
+  const toggleAutoSyncMutation = useMutation({
+    mutationFn: ({ id, enabled }: { id: number; enabled: boolean }) =>
+      bankMappingsApi.updateMapping(id, { autoSyncEnabled: enabled }),
+    onMutate: ({ id }) => {
+      setTogglingId(id);
+    },
+    onSuccess: async (updated) => {
+      await invalidateBankSyncQueries(queryClient);
+      showToast({
+        message: updated.autoSyncEnabled
+          ? `Auto-sync enabled for ${updated.accountName}`
+          : `Auto-sync paused for ${updated.accountName}`,
+        variant: 'info',
+      });
+    },
+    onError: (error) => {
+      showToast({
+        message: extractApiErrorMessage(
+          error,
+          'Could not update auto-sync setting.',
+        ),
+        variant: 'error',
+      });
+    },
+    onSettled: () => {
+      setTogglingId(null);
+    },
+  });
+
+  const syncMutation = useMutation({
+    mutationFn: (id: number) => bankMappingsApi.syncMapping(id),
+    onMutate: (id) => {
+      setSyncingId(id);
+    },
+    onSuccess: async (result) => {
+      await invalidateBankSyncQueries(queryClient);
+      showToast({
+        message: `Synced: ${result.importedCount} imported, ${result.matchedExistingCount} matched, ${result.skippedCount} skipped.`,
+        variant: 'success',
+      });
+    },
+    onError: (error) => {
+      showToast({
+        message: extractApiErrorMessage(
+          error,
+          'Manual SePay sync failed. Check your SEPAY_API_TOKEN or try again.',
+        ),
+        variant: 'error',
+      });
+    },
+    onSettled: () => {
+      setSyncingId(null);
+    },
+  });
+
+  const handleToggleReveal = (mappingId: number) => {
+    setRevealedIds((prev) => ({ ...prev, [mappingId]: !prev[mappingId] }));
+  };
 
   const currencySummaries = useMemo(
     () => computeBalancesByCurrency(accounts, defaultCurrency),
@@ -370,15 +610,37 @@ export function AccountsPage() {
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {group.map((account) => (
-                    <AccountCardItem
-                      key={account.id}
-                      account={account}
-                      defaultCurrency={defaultCurrency}
-                      onSelect={(acc) => setDrawerAccount(acc)}
-                      onEdit={handleOpenEdit}
-                    />
-                  ))}
+                  {group.map((account) => {
+                    const mapping = mappingsByAccountId.get(account.id) ?? null;
+                    return (
+                      <AccountCardItem
+                        key={account.id}
+                        account={account}
+                        mapping={mapping}
+                        defaultCurrency={defaultCurrency}
+                        isRevealed={
+                          mapping ? Boolean(revealedIds[mapping.id]) : false
+                        }
+                        isSyncing={
+                          mapping ? syncingId === mapping.id : false
+                        }
+                        isToggling={
+                          mapping ? togglingId === mapping.id : false
+                        }
+                        onSelect={(acc) => setDrawerAccount(acc)}
+                        onEdit={handleOpenEdit}
+                        onToggleReveal={handleToggleReveal}
+                        onToggleAutoSync={(item) =>
+                          toggleAutoSyncMutation.mutate({
+                            id: item.id,
+                            enabled: !item.autoSyncEnabled,
+                          })
+                        }
+                        onSync={(item) => syncMutation.mutate(item.id)}
+                        onReconcile={(item) => setReconcileMapping(item)}
+                      />
+                    );
+                  })}
                 </div>
               </section>
             );
@@ -386,8 +648,12 @@ export function AccountsPage() {
         </div>
       )}
 
-      {/* SePay Bank Sync Mappings */}
-      <SepayMappingsSection accounts={accounts} />
+      {/* Reconcile Balance Modal */}
+      <ReconcileBalanceModal
+        open={reconcileMapping !== null}
+        mapping={reconcileMapping}
+        onClose={() => setReconcileMapping(null)}
+      />
 
       {/* Detail Drawer */}
       <AccountDetailDrawer

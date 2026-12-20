@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
   KeyboardAvoidingView,
@@ -15,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Input } from '@/components/ui';
 import { Radii, Spacing, Typography } from '@/constants/theme';
+import type { BankAccountMappingResponse } from '@/features/bank-sync';
 import { useTheme } from '@/hooks/use-theme';
 import type { Account, AccountType } from '@/types/domain';
 
@@ -25,15 +27,21 @@ import {
   accountToFormValues,
   type AccountFormValues,
 } from '../schemas/accountSchema';
+import {
+  DEFAULT_INLINE_SEPAY_VALUES,
+  InlineSepayLinkFields,
+  type InlineSepayValues,
+} from './InlineSepayLinkFields';
 
 export interface AccountFormModalProps {
   visible: boolean;
   account?: Account | null;
+  existingMapping?: BankAccountMappingResponse | null;
   defaultCurrency?: string;
   isSubmitting?: boolean;
   apiError?: string | null;
   onClose: () => void;
-  onSubmit: (values: AccountFormValues) => void;
+  onSubmit: (values: AccountFormValues, sepay: InlineSepayValues) => void;
 }
 
 const COLOR_SWATCHES = [
@@ -52,6 +60,7 @@ const CURRENCY_PRESETS = ['VND', 'USD', 'EUR', 'GBP', 'JPY'] as const;
 export function AccountFormModal({
   visible,
   account,
+  existingMapping,
   defaultCurrency = 'VND',
   isSubmitting = false,
   apiError,
@@ -64,8 +73,13 @@ export function AccountFormModal({
 
   return (
     <AccountFormModalContent
-      key={account ? `edit-${account.id}` : 'create-account'}
+      key={
+        account
+          ? `edit-${account.id}-${existingMapping?.id ?? 'none'}`
+          : 'create-account'
+      }
       account={account}
+      existingMapping={existingMapping}
       defaultCurrency={defaultCurrency}
       isSubmitting={isSubmitting}
       apiError={apiError}
@@ -77,15 +91,17 @@ export function AccountFormModal({
 
 interface AccountFormModalContentProps {
   account?: Account | null;
+  existingMapping?: BankAccountMappingResponse | null;
   defaultCurrency: string;
   isSubmitting: boolean;
   apiError?: string | null;
   onClose: () => void;
-  onSubmit: (values: AccountFormValues) => void;
+  onSubmit: (values: AccountFormValues, sepay: InlineSepayValues) => void;
 }
 
 function AccountFormModalContent({
   account,
+  existingMapping,
   defaultCurrency,
   isSubmitting,
   apiError,
@@ -95,6 +111,24 @@ function AccountFormModalContent({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const isEditing = Boolean(account);
+
+  const initialSepay = useMemo<InlineSepayValues>(
+    () =>
+      existingMapping
+        ? {
+            enabled: true,
+            gateway: existingMapping.gateway ?? '',
+            accountNumber: existingMapping.accountNumber,
+            subAccount: existingMapping.subAccount ?? '',
+            autoSyncEnabled: existingMapping.autoSyncEnabled,
+            sepayBankAccountId: existingMapping.sepayBankAccountId ?? '',
+          }
+        : DEFAULT_INLINE_SEPAY_VALUES,
+    [existingMapping],
+  );
+
+  const [sepayValues, setSepayValues] = useState<InlineSepayValues>(initialSepay);
+  const [sepayError, setSepayError] = useState<string | null>(null);
 
   const {
     control,
@@ -114,11 +148,22 @@ function AccountFormModalContent({
         },
   });
 
+  const selectedType = useWatch({ control, name: 'type' });
   const selectedColor = useWatch({ control, name: 'color' });
   const selectedCurrency = useWatch({ control, name: 'currencyCode' });
+  const isBankType = selectedType === 'BANK';
 
   const submit = handleSubmit((values) => {
-    onSubmit(values);
+    if (
+      values.type === 'BANK' &&
+      sepayValues.enabled &&
+      !sepayValues.accountNumber.trim()
+    ) {
+      setSepayError('Bank account number is required when linking SePay.');
+      return;
+    }
+    setSepayError(null);
+    onSubmit(values, sepayValues);
   });
 
   return (
@@ -370,6 +415,21 @@ function AccountFormModalContent({
                 })}
               </View>
             </View>
+
+            {isBankType ? (
+              <InlineSepayLinkFields
+                value={sepayValues}
+                onChange={(next) => {
+                  setSepayValues(next);
+                  if (sepayError && next.accountNumber.trim()) {
+                    setSepayError(null);
+                  }
+                }}
+                accountNumberError={sepayError}
+                disabled={isSubmitting}
+                isAlreadyLinked={Boolean(existingMapping)}
+              />
+            ) : null}
           </ScrollView>
 
           <View style={[styles.footer, { borderTopColor: theme.border }]}>

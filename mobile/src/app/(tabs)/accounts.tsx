@@ -34,9 +34,18 @@ import {
   type AccountFormValues,
 } from '@/features/accounts';
 import {
-  SepayMappingsSection,
+  ReconcileBalanceModal,
   bankMappingKeys,
+  useBankMappingsQuery,
+  useCreateBankMappingMutation,
+  useDeleteBankMappingMutation,
+  useReconcileBalanceMutation,
+  useSyncBankMappingMutation,
+  useUpdateBankMappingMutation,
+  type BankAccountMappingResponse,
+  type ReconcileBalanceRequest,
 } from '@/features/bank-sync';
+import type { InlineSepayValues } from '@/features/accounts/components/InlineSepayLinkFields';
 import { useTheme } from '@/hooks/use-theme';
 import { normalizeApiError } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/authStore';
@@ -50,18 +59,40 @@ export default function AccountsScreen() {
   const user = useAuthStore((state) => state.user);
 
   const accountsQuery = useAccountsQuery();
+  const mappingsQuery = useBankMappingsQuery();
   const createMutation = useCreateAccountMutation();
   const updateMutation = useUpdateAccountMutation();
   const deleteMutation = useDeleteAccountMutation();
+  const createMappingMutation = useCreateBankMappingMutation();
+  const updateMappingMutation = useUpdateBankMappingMutation();
+  const deleteMappingMutation = useDeleteBankMappingMutation();
+  const reconcileMutation = useReconcileBalanceMutation();
+  const syncMappingMutation = useSyncBankMappingMutation();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
+  const [revealedIds, setRevealedIds] = useState<Record<number, boolean>>({});
+  const [syncingId, setSyncingId] = useState<number | null>(null);
+  const [togglingId, setTogglingId] = useState<number | null>(null);
+  const [reconcileMapping, setReconcileMapping] =
+    useState<BankAccountMappingResponse | null>(null);
+  const [reconcileError, setReconcileError] = useState<string | null>(null);
 
   const accounts = useMemo(
     () => accountsQuery.data ?? [],
     [accountsQuery.data],
   );
+  const mappingsByAccountId = useMemo(() => {
+    const map = new Map<number, BankAccountMappingResponse>();
+    for (const item of mappingsQuery.data ?? []) {
+      map.set(item.accountId, item);
+    }
+    return map;
+  }, [mappingsQuery.data]);
+  const editingMapping = editingAccount
+    ? (mappingsByAccountId.get(editingAccount.id) ?? null)
+    : null;
   const activeCount = useMemo(
     () => accounts.filter((acc) => acc.isActive).length,
     [accounts],
@@ -94,17 +125,82 @@ export default function AccountsScreen() {
     });
   };
 
-  const handleSubmitForm = async (values: AccountFormValues) => {
+  const handleSubmitForm = async (
+    values: AccountFormValues,
+    sepay: InlineSepayValues,
+  ) => {
     setApiError(null);
     try {
       if (editingAccount) {
-        await updateMutation.mutateAsync({
+        const updated = await updateMutation.mutateAsync({
           id: editingAccount.id,
           payload: toUpdateAccountRequest(values),
         });
+
+        if (values.type === 'BANK') {
+          const prev = mappingsByAccountId.get(editingAccount.id) ?? null;
+          try {
+            if (!prev && sepay.enabled) {
+              await createMappingMutation.mutateAsync({
+                accountId: updated.id,
+                provider: 'SEPAY',
+                gateway: sepay.gateway.trim() || undefined,
+                accountNumber: sepay.accountNumber.trim(),
+                subAccount: sepay.subAccount.trim() || undefined,
+                autoSyncEnabled: sepay.autoSyncEnabled,
+                sepayBankAccountId: sepay.sepayBankAccountId.trim() || undefined,
+              });
+            } else if (prev && sepay.enabled) {
+              await updateMappingMutation.mutateAsync({
+                id: prev.id,
+                payload: {
+                  gateway: sepay.gateway.trim(),
+                  accountNumber: sepay.accountNumber.trim(),
+                  subAccount: sepay.subAccount.trim(),
+                  autoSyncEnabled: sepay.autoSyncEnabled,
+                  sepayBankAccountId: sepay.sepayBankAccountId.trim(),
+                },
+              });
+            } else if (prev && !sepay.enabled) {
+              await deleteMappingMutation.mutateAsync(prev.id);
+            }
+          } catch (linkError) {
+            const normalizedLink = normalizeApiError(linkError);
+            toast.error(
+              'SePay link update failed',
+              normalizedLink.message ||
+                'Account was updated, but SePay link could not be saved.',
+            );
+          }
+        }
+
         toast.success('Account updated');
       } else {
-        await createMutation.mutateAsync(toCreateAccountRequest(values));
+        const created = await createMutation.mutateAsync(
+          toCreateAccountRequest(values),
+        );
+
+        if (values.type === 'BANK' && sepay.enabled) {
+          try {
+            await createMappingMutation.mutateAsync({
+              accountId: created.id,
+              provider: 'SEPAY',
+              gateway: sepay.gateway.trim() || undefined,
+              accountNumber: sepay.accountNumber.trim(),
+              subAccount: sepay.subAccount.trim() || undefined,
+              autoSyncEnabled: sepay.autoSyncEnabled,
+              sepayBankAccountId: sepay.sepayBankAccountId.trim() || undefined,
+            });
+          } catch (linkError) {
+            const normalizedLink = normalizeApiError(linkError);
+            toast.error(
+              'SePay link failed',
+              normalizedLink.message ||
+                'Account was created. Open Edit Account to retry linking SePay.',
+            );
+          }
+        }
+
         toast.success('Account created');
       }
       setModalOpen(false);
@@ -112,6 +208,67 @@ export default function AccountsScreen() {
     } catch (error) {
       const normalized = normalizeApiError(error);
       setApiError(normalized.message || 'Could not save account.');
+    }
+  };
+
+  const handleToggleReveal = (mappingId: number) => {
+    setRevealedIds((prev) => ({ ...prev, [mappingId]: !prev[mappingId] }));
+  };
+
+  const handleToggleAutoSync = async (mapping: BankAccountMappingResponse) => {
+    setTogglingId(mapping.id);
+    try {
+      const updated = await updateMappingMutation.mutateAsync({
+        id: mapping.id,
+        payload: { autoSyncEnabled: !mapping.autoSyncEnabled },
+      });
+      toast.info(
+        updated.autoSyncEnabled ? 'Auto-sync enabled' : 'Auto-sync paused',
+      );
+    } catch (error) {
+      const normalized = normalizeApiError(error);
+      toast.error(
+        'Update failed',
+        normalized.message || 'Could not update auto-sync setting.',
+      );
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
+  const handleSyncMapping = async (mapping: BankAccountMappingResponse) => {
+    setSyncingId(mapping.id);
+    try {
+      const result = await syncMappingMutation.mutateAsync(mapping.id);
+      toast.success(
+        'Synced',
+        `${result.importedCount} imported, ${result.matchedExistingCount} matched, ${result.skippedCount} skipped.`,
+      );
+    } catch (error) {
+      const normalized = normalizeApiError(error);
+      toast.error(
+        'Sync failed',
+        normalized.message || 'Manual SePay sync failed.',
+      );
+    } finally {
+      setSyncingId(null);
+    }
+  };
+
+  const handleReconcile = async (
+    mapping: BankAccountMappingResponse,
+    payload: ReconcileBalanceRequest,
+  ) => {
+    setReconcileError(null);
+    try {
+      await reconcileMutation.mutateAsync({ id: mapping.id, payload });
+      toast.success('Balance reconciled');
+      setReconcileMapping(null);
+    } catch (error) {
+      const normalized = normalizeApiError(error);
+      setReconcileError(
+        normalized.message || 'Could not reconcile balance.',
+      );
     }
   };
 
@@ -263,36 +420,78 @@ export default function AccountsScreen() {
               </View>
 
               <View style={styles.groupList}>
-                {group.accounts.map((account) => (
-                  <AccountCard
-                    key={account.id}
-                    account={account}
-                    onPress={handleOpenTransactions}
-                    onEdit={handleOpenEdit}
-                    onDelete={handleConfirmDelete}
-                  />
-                ))}
+                {group.accounts.map((account) => {
+                  const mapping = mappingsByAccountId.get(account.id) ?? null;
+                  return (
+                    <AccountCard
+                      key={account.id}
+                      account={account}
+                      mapping={mapping}
+                      isRevealed={
+                        mapping ? Boolean(revealedIds[mapping.id]) : false
+                      }
+                      isSyncing={mapping ? syncingId === mapping.id : false}
+                      isToggling={mapping ? togglingId === mapping.id : false}
+                      onPress={handleOpenTransactions}
+                      onEdit={handleOpenEdit}
+                      onDelete={handleConfirmDelete}
+                      onToggleReveal={handleToggleReveal}
+                      onToggleAutoSync={(item) => {
+                        void handleToggleAutoSync(item);
+                      }}
+                      onSync={(item) => {
+                        void handleSyncMapping(item);
+                      }}
+                      onReconcile={(item) => {
+                        setReconcileError(null);
+                        setReconcileMapping(item);
+                      }}
+                    />
+                  );
+                })}
               </View>
             </View>
           ))
         )}
-
-        <SepayMappingsSection accounts={accounts} />
       </ScrollView>
 
       <AccountFormModal
         visible={modalOpen}
         account={editingAccount}
+        existingMapping={editingMapping}
         defaultCurrency={defaultCurrency}
-        isSubmitting={createMutation.isPending || updateMutation.isPending}
+        isSubmitting={
+          createMutation.isPending ||
+          updateMutation.isPending ||
+          createMappingMutation.isPending ||
+          updateMappingMutation.isPending ||
+          deleteMappingMutation.isPending
+        }
         apiError={apiError}
         onClose={() => {
           setModalOpen(false);
           setEditingAccount(null);
           setApiError(null);
         }}
-        onSubmit={(values) => {
-          void handleSubmitForm(values);
+        onSubmit={(values, sepay) => {
+          void handleSubmitForm(values, sepay);
+        }}
+      />
+
+      <ReconcileBalanceModal
+        visible={reconcileMapping !== null}
+        mapping={reconcileMapping}
+        isSubmitting={reconcileMutation.isPending}
+        apiError={reconcileError}
+        onClose={() => {
+          setReconcileMapping(null);
+          setReconcileError(null);
+        }}
+        onMatchReported={(mapping) => {
+          void handleReconcile(mapping, {});
+        }}
+        onApplyActual={(mapping, payload) => {
+          void handleReconcile(mapping, payload);
         }}
       />
     </View>
