@@ -13,6 +13,7 @@ import { AppState, Platform, StyleSheet, type AppStateStatus } from 'react-nativ
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AnimatedLaunchSplash } from '@/components/AnimatedLaunchSplash';
 import { ToastViewport } from '@/components/ui/Toast';
 import { getNavigationTheme } from '@/constants/theme';
 import { useResolvedTheme } from '@/hooks/use-theme';
@@ -100,6 +101,7 @@ export default function RootLayout() {
               <Stack.Screen name="settings/sessions" />
             </Stack>
             <ToastViewport />
+            <AnimatedLaunchSplash isReady={isReady} />
             <StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />
           </ThemeProvider>
         </SafeAreaProvider>
