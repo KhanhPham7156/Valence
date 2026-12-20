@@ -54,6 +54,9 @@
       "policy": "appVersion"
     },
     "updates": {
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0,
       "url": "https://u.expo.dev/e52c1a0b-c1ef-498a-84b1-aa3042ad2877"
     }
   }
