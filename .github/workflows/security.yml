@@ -31,15 +31,20 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "pull_request" ]; then
             git fetch origin "$BASE_REF" --depth=1 || true
             docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks:latest \
-              git --no-banner --redact --log-opts="origin/${BASE_REF}..HEAD" .
+              git --no-banner --redact --verbose --log-opts="origin/${BASE_REF}..HEAD" .
+          elif [ "$EVENT_NAME" = "push" ] && [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks:latest \
+              git --no-banner --redact --verbose --log-opts="${BEFORE_SHA}..${AFTER_SHA}" .
           else
             docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks:latest \
-              detect --source=/repo --no-banner --redact
+              dir --no-banner --redact --verbose /repo
           fi
 
   trivy-fs:
