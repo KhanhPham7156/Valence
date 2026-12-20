@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "valence-frontend",
+  "name": "valence",
   "compatibility_date": "2026-12-11",
   "workers_dev": false,
   "preview_urls": false,
