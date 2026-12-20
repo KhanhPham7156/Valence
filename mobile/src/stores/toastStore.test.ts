@@ -8,7 +8,7 @@ import {
 } from './toastStore.ts';
 
 describe('toastStore', () => {
-  it('adds a toast with defaults and returns its id', () => {
+  it('adds a toast with defaults and omits action when not provided', () => {
     const store = createToastStore();
 
     const id = store.getState().show({ title: 'Saved', durationMs: 0 });
@@ -16,6 +16,7 @@ describe('toastStore', () => {
     assert.ok(id.startsWith('toast-'));
     const toasts = store.getState().toasts;
     assert.equal(toasts.length, 1);
+    assert.equal(Object.hasOwn(toasts[0], 'action'), false);
     assert.deepEqual(toasts[0], {
       id,
       title: 'Saved',
@@ -23,6 +24,33 @@ describe('toastStore', () => {
       variant: 'info',
       durationMs: 0,
     });
+  });
+
+  it('preserves action on ToastItem when provided', () => {
+    const store = createToastStore();
+    const onPress = () => {};
+    const action = { label: 'Restart now', onPress };
+
+    const id = store.getState().show({
+      title: 'Update ready',
+      message: 'Restart now to apply the latest version.',
+      durationMs: 0,
+      action,
+    });
+
+    const toasts = store.getState().toasts;
+    assert.equal(toasts.length, 1);
+    assert.equal(Object.hasOwn(toasts[0], 'action'), true);
+    assert.deepEqual(toasts[0], {
+      id,
+      title: 'Update ready',
+      message: 'Restart now to apply the latest version.',
+      variant: 'info',
+      durationMs: 0,
+      action,
+    });
+    assert.equal(toasts[0].action?.label, 'Restart now');
+    assert.equal(toasts[0].action?.onPress, onPress);
   });
 
   it('uses DEFAULT_TOAST_DURATION_MS when durationMs is omitted', () => {

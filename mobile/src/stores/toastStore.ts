@@ -2,12 +2,18 @@ import { create, type StoreApi, type UseBoundStore } from 'zustand';
 
 export type ToastVariant = 'success' | 'error' | 'warning' | 'info';
 
+export interface ToastAction {
+  label: string;
+  onPress: () => void | Promise<void>;
+}
+
 export interface ToastItem {
   id: string;
   title: string;
   message?: string;
   variant: ToastVariant;
   durationMs: number;
+  action?: ToastAction;
 }
 
 export interface ShowToastInput {
@@ -15,6 +21,7 @@ export interface ShowToastInput {
   message?: string;
   variant?: ToastVariant;
   durationMs?: number;
+  action?: ToastAction;
 }
 
 export interface ToastState {
@@ -51,6 +58,7 @@ export function createToastStore(): UseBoundStore<StoreApi<ToastState>> {
         message: input.message,
         variant: input.variant ?? 'info',
         durationMs,
+        ...(input.action !== undefined ? { action: input.action } : {}),
       };
 
       set((state) => {
