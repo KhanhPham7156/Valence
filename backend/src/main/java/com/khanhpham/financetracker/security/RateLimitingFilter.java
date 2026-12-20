@@ -66,6 +66,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             type = RateLimitType.AUTH;
         } else if (path.startsWith("/api/v1/admin")) {
             type = RateLimitType.ADMIN;
+        } else if (path.startsWith("/api/v1/webhooks/")) {
+            type = RateLimitType.WEBHOOK;
         } else if (path.startsWith("/api/")) {
             type = RateLimitType.API;
         } else {
