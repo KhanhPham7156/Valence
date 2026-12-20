@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { SkeletonTableRows } from '@/components/ui/Skeleton';
+import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 import type { Category, CategoryType } from '@/types/domain';
 import { categoriesApi } from '../api/categoriesApi';
@@ -24,6 +25,7 @@ import { filterCategoryTree } from '../utils/categoryUtils';
 type ViewMode = 'tree' | 'flat';
 
 export function CategoriesPage() {
+  const { t } = useTranslation();
   const [activeType, setActiveType] = useState<CategoryType>('EXPENSE');
   const [viewMode, setViewMode] = useState<ViewMode>('tree');
   const [searchQuery, setSearchQuery] = useState('');
@@ -99,10 +101,10 @@ export function CategoriesPage() {
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-3 sm:items-center">
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Categories
+            {t('categories.title')}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Manage system defaults and custom 2-level income and expense categories.
+            {t('categories.subtitle')}
           </p>
         </div>
 
@@ -113,7 +115,7 @@ export function CategoriesPage() {
           onClick={handleOpenCreateRoot}
           className="shrink-0 self-start sm:self-auto"
         >
-          Add Category
+          {t('categories.addCategory')}
         </Button>
       </div>
 
@@ -123,19 +125,19 @@ export function CategoriesPage() {
           {/* Expense / Income Tabs */}
           <div
             role="tablist"
-            aria-label="Category type"
+            aria-label={t('categories.typeAria')}
             className="inline-flex rounded-lg border border-border bg-muted/40 p-1"
           >
             {(
               [
                 {
                   type: 'EXPENSE',
-                  label: 'Expense',
+                  label: t('common.expense'),
                   icon: ArrowDownRight,
                 },
                 {
                   type: 'INCOME',
-                  label: 'Income',
+                  label: t('common.income'),
                   icon: ArrowUpRight,
                 },
               ] as const
@@ -169,7 +171,7 @@ export function CategoriesPage() {
           {/* Tree / Flat Toggle */}
           <div
             role="group"
-            aria-label="Category view mode"
+            aria-label={t('categories.viewModeAria')}
             className="inline-flex rounded-lg border border-border bg-muted/40 p-1"
           >
             <button
@@ -184,7 +186,7 @@ export function CategoriesPage() {
               )}
             >
               <FolderTree className="size-3.5" aria-hidden="true" />
-              Tree
+              {t('categories.tree')}
             </button>
             <button
               type="button"
@@ -198,7 +200,7 @@ export function CategoriesPage() {
               )}
             >
               <List className="size-3.5" aria-hidden="true" />
-              Flat
+              {t('categories.flat')}
             </button>
           </div>
         </div>
@@ -206,8 +208,8 @@ export function CategoriesPage() {
         {/* Search Input */}
         <div className="w-full min-w-0 lg:w-72 lg:max-w-xs">
           <Input
-            aria-label="Search categories"
-            placeholder="Search categories..."
+            aria-label={t('categories.searchAria')}
+            placeholder={t('categories.searchPlaceholder')}
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             leftSlot={<Search className="size-4" />}
@@ -215,7 +217,7 @@ export function CategoriesPage() {
               searchQuery ? (
                 <button
                   type="button"
-                  aria-label="Clear category search"
+                  aria-label={t('categories.clearSearchAria')}
                   onClick={() => setSearchQuery('')}
                   className="inline-flex min-h-11 min-w-11 -mr-2 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer focus-visible:outline-2 focus-visible:outline-ring sm:mr-0 sm:size-7 sm:min-h-7 sm:min-w-7"
                 >
@@ -238,23 +240,27 @@ export function CategoriesPage() {
         ) : categoriesQuery.isError ? (
           <EmptyState
             variant="error"
-            title="Could not load categories"
-            description="Category data is temporarily unavailable. Please try again."
+            title={t('categories.errorTitle')}
+            description={t('categories.errorDesc')}
             action={
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={() => categoriesQuery.refetch()}
               >
-                Retry
+                {t('common.retry')}
               </Button>
             }
           />
         ) : categories.length === 0 ? (
           <EmptyState
             icon={<Tag className="size-6" />}
-            title={`No ${activeType.toLowerCase()} categories yet`}
-            description="Create a custom category to start organizing your transactions."
+            title={t('categories.emptyTitle', {
+              type: (
+                activeType === 'INCOME' ? t('common.income') : t('common.expense')
+              ).toLowerCase(),
+            })}
+            description={t('categories.emptyDesc')}
             action={
               <Button
                 variant="primary"
@@ -262,22 +268,27 @@ export function CategoriesPage() {
                 leftIcon={<Plus className="size-4" />}
                 onClick={handleOpenCreateRoot}
               >
-                Add Category
+                {t('categories.addCategory')}
               </Button>
             }
           />
         ) : filteredCategories.length === 0 ? (
           <EmptyState
             icon={<Search className="size-6" />}
-            title="No matching categories"
-            description={`No ${activeType.toLowerCase()} categories match "${searchQuery.trim()}".`}
+            title={t('categories.emptySearchTitle')}
+            description={t('categories.emptySearchDesc', {
+              type: (
+                activeType === 'INCOME' ? t('common.income') : t('common.expense')
+              ).toLowerCase(),
+              query: searchQuery.trim(),
+            })}
             action={
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={() => setSearchQuery('')}
               >
-                Clear Search
+                {t('categories.clearSearch')}
               </Button>
             }
           />

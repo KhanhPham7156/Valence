@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
+import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatMoney, formatSignedMoney } from '@/lib/money';
 import { useToastStore } from '@/stores/toastStore';
@@ -36,6 +37,7 @@ export interface SepayMappingsSectionProps {
 }
 
 export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const showToast = useToastStore((state) => state.showToast);
 
@@ -73,17 +75,14 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
       await invalidateBankSyncQueries(queryClient);
       showToast({
         message: updated.autoSyncEnabled
-          ? `Auto-sync enabled for ${updated.accountName}`
-          : `Auto-sync paused for ${updated.accountName}`,
+          ? t('accounts.autoSyncEnabled', { name: updated.accountName })
+          : t('accounts.autoSyncPaused', { name: updated.accountName }),
         variant: 'info',
       });
     },
     onError: (error) => {
       showToast({
-        message: extractApiErrorMessage(
-          error,
-          'Could not update auto-sync setting.',
-        ),
+        message: extractApiErrorMessage(error, t('accounts.autoSyncError')),
         variant: 'error',
       });
     },
@@ -100,16 +99,17 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
     onSuccess: async (res) => {
       await invalidateBankSyncQueries(queryClient);
       showToast({
-        message: `Sync complete: ${res.importedCount} imported, ${res.matchedExistingCount} matched, ${res.skippedCount} skipped.`,
+        message: t('accounts.syncSuccess', {
+          imported: res.importedCount,
+          matched: res.matchedExistingCount,
+          skipped: res.skippedCount,
+        }),
         variant: 'success',
       });
     },
     onError: (error) => {
       showToast({
-        message: extractApiErrorMessage(
-          error,
-          'Manual SePay sync failed. Check your SEPAY_API_TOKEN or try again.',
-        ),
+        message: extractApiErrorMessage(error, t('accounts.syncError')),
         variant: 'error',
       });
     },
@@ -124,16 +124,13 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
       await invalidateBankSyncQueries(queryClient);
       setConfirmDeleteId(null);
       showToast({
-        message: 'Bank mapping removed. Existing transactions remain preserved.',
+        message: t('bankSync.mappingRemoved'),
         variant: 'info',
       });
     },
     onError: (error) => {
       showToast({
-        message: extractApiErrorMessage(
-          error,
-          'Could not delete bank mapping.',
-        ),
+        message: extractApiErrorMessage(error, t('bankSync.deleteMappingError')),
         variant: 'error',
       });
     },
@@ -153,22 +150,22 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
 
   return (
     <section
-      aria-label="Linked bank accounts"
+      aria-label={t('bankSync.linkedAccountsAria')}
       className="space-y-4"
     >
       {/* Mapping List */}
       {mappingsQuery.isError ? (
         <EmptyState
           variant="error"
-          title="Could not load bank sync mappings"
-          description="We couldn't retrieve your SePay bank mappings right now."
+          title={t('bankSync.errorTitle')}
+          description={t('bankSync.errorDesc')}
           action={
             <Button
               variant="secondary"
               size="sm"
               onClick={() => mappingsQuery.refetch()}
             >
-              Retry
+              {t('common.retry')}
             </Button>
           }
         />
@@ -205,19 +202,20 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
                       {discrepancyInfo ? (
                         discrepancyInfo.hasDiscrepancy ? (
                           <Badge variant="warning" icon={<AlertTriangle />}>
-                            Delta:{' '}
-                            {formatSignedMoney(
-                              discrepancyInfo.discrepancy,
-                              currency,
-                            )}
+                            {t('accounts.deltaBadge', {
+                              amount: formatSignedMoney(
+                                discrepancyInfo.discrepancy,
+                                currency,
+                              ),
+                            })}
                           </Badge>
                         ) : (
                           <Badge variant="income" icon={<CheckCircle2 />}>
-                            In Sync
+                            {t('accounts.inSync')}
                           </Badge>
                         )
                       ) : (
-                        <Badge variant="muted">No SePay balance</Badge>
+                        <Badge variant="muted">{t('accounts.noSepayBalance')}</Badge>
                       )}
                     </div>
 
@@ -230,8 +228,8 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
                         onClick={() => toggleReveal(mapping.id)}
                         aria-label={
                           isRevealed
-                            ? 'Hide full account number'
-                            : 'Show full account number'
+                            ? t('accounts.hideAccountNumber')
+                            : t('accounts.showAccountNumber')
                         }
                         className="inline-flex items-center gap-1 rounded-sm text-xs text-muted-foreground hover:text-foreground cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       >
@@ -240,7 +238,7 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
                         ) : (
                           <Eye className="size-3.5" aria-hidden="true" />
                         )}
-                        <span>{isRevealed ? 'Hide' : 'Show'}</span>
+                        <span>{isRevealed ? t('common.hide') : t('common.show')}</span>
                       </button>
                       {mapping.subAccount && (
                         <span className="mono-num">
@@ -253,13 +251,13 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
                   {/* Auto-Sync Toggle */}
                   <div className="flex shrink-0 items-center gap-2">
                     <span className="text-xs font-medium text-muted-foreground">
-                      Auto-sync
+                      {t('accounts.autoSync')}
                     </span>
                     <button
                       type="button"
                       role="switch"
                       aria-checked={mapping.autoSyncEnabled}
-                      aria-label={`Toggle auto-sync for ${mapping.accountName}`}
+                      aria-label={t('accounts.toggleAutoSyncAria', { name: mapping.accountName })}
                       disabled={isTogglingThis}
                       onClick={() =>
                         toggleMutation.mutate({
@@ -291,7 +289,7 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
                 <div className="grid grid-cols-1 gap-3 rounded-md border border-border bg-muted/20 p-3 sm:grid-cols-2">
                   <div>
                     <p className="text-xs text-muted-foreground">
-                      Valence Balance
+                      {t('bankSync.valenceBalance')}
                     </p>
                     <p className="mono-num mt-0.5 text-sm font-semibold text-foreground">
                       {formatMoney(mapping.accountCurrentBalance, currency)}
@@ -299,20 +297,22 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">
-                      SePay Reported Balance
+                      {t('bankSync.sepayReportedBalance')}
                     </p>
                     <p className="mono-num mt-0.5 text-sm font-semibold text-foreground">
                       {mapping.lastReportedBalance !== null
                         ? formatMoney(mapping.lastReportedBalance, currency)
-                        : 'Not reported'}
+                        : t('accounts.notReported')}
                     </p>
                   </div>
                   <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 text-xs text-muted-foreground">
                     <span>
-                      Last synced: {formatSyncTimestamp(mapping.lastSyncedAt)}
+                      {t('bankSync.lastSynced', {
+                        time: formatSyncTimestamp(mapping.lastSyncedAt),
+                      })}
                     </span>
                     {!mapping.apiSyncConfigured && (
-                      <span>Webhook mode (API v2 token not set)</span>
+                      <span>{t('bankSync.webhookModeHint')}</span>
                     )}
                   </div>
                 </div>
@@ -321,7 +321,7 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
                 {isDeletingThis && (
                   <div
                     role="alertdialog"
-                    aria-label={`Confirm removal of mapping for ${mapping.accountName}`}
+                    aria-label={t('bankSync.removeMappingTitle')}
                     className="flex flex-col gap-3 rounded-md border border-destructive/40 bg-expense-subtle p-3 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="flex items-start gap-2 text-xs text-foreground">
@@ -331,10 +331,10 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
                       />
                       <div>
                         <p className="font-semibold">
-                          Remove this bank mapping?
+                          {t('bankSync.removeMappingTitle')}
                         </p>
                         <p className="text-muted-foreground">
-                          New SePay transfers will no longer sync here, but all existing imported transactions remain preserved.
+                          {t('bankSync.removeMappingDesc')}
                         </p>
                       </div>
                     </div>
@@ -345,7 +345,7 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
                         disabled={deleteMutation.isPending}
                         onClick={() => setConfirmDeleteId(null)}
                       >
-                        Cancel
+                        {t('common.cancel')}
                       </Button>
                       <Button
                         variant="destructive"
@@ -353,7 +353,7 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
                         loading={deleteMutation.isPending}
                         onClick={() => deleteMutation.mutate(mapping.id)}
                       >
-                        Confirm Remove
+                        {t('bankSync.confirmRemove')}
                       </Button>
                     </div>
                   </div>
@@ -370,17 +370,17 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
                         leftIcon={<RefreshCw className="size-3.5" />}
                         onClick={() => syncMutation.mutate(mapping.id)}
                       >
-                        Sync Now
+                        {t('accounts.syncNow')}
                       </Button>
                     ) : (
                       <Button
                         variant="secondary"
                         size="sm"
                         disabled
-                        title="Set SEPAY_API_TOKEN on the server to enable manual API v2 sync"
+                        title={t('bankSync.syncDisabledTitle')}
                         leftIcon={<RefreshCw className="size-3.5" />}
                       >
-                        Sync Now
+                        {t('accounts.syncNow')}
                       </Button>
                     )}
 
@@ -390,7 +390,7 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
                       leftIcon={<Scale className="size-3.5" />}
                       onClick={() => setReconcileMapping(mapping)}
                     >
-                      Reconcile Balance
+                      {t('bankSync.reconcileBalance')}
                     </Button>
                   </div>
 
@@ -399,22 +399,22 @@ export function SepayMappingsSection({ accounts }: SepayMappingsSectionProps) {
                       variant="ghost"
                       size="sm"
                       leftIcon={<Pencil className="size-3.5" />}
-                      aria-label={`Edit mapping for ${mapping.accountName}`}
+                      aria-label={t('accounts.editAria', { name: mapping.accountName })}
                       onClick={() => {
                         setEditingMapping(mapping);
                         setMappingModalOpen(true);
                       }}
                     >
-                      Edit
+                      {t('common.edit')}
                     </Button>
                     <Button
                       variant="ghost"
                       size="sm"
                       leftIcon={<Trash2 className="size-3.5 text-expense" />}
-                      aria-label={`Delete mapping for ${mapping.accountName}`}
+                      aria-label={t('common.delete')}
                       onClick={() => setConfirmDeleteId(mapping.id)}
                     >
-                      Delete
+                      {t('common.delete')}
                     </Button>
                   </div>
                 </div>

@@ -15,6 +15,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { SkeletonCard } from '@/components/ui/Skeleton';
 import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
 import { categoriesApi } from '@/features/categories/api/categoriesApi';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/money';
 import { useAuthStore } from '@/stores/authStore';
@@ -29,15 +30,16 @@ import {
   type BudgetPeriodFilter,
 } from '../utils/budgetUtils';
 
-const PERIOD_FILTER_OPTIONS: { value: BudgetPeriodFilter; label: string }[] = [
-  { value: 'ALL', label: 'All' },
-  { value: 'DAILY', label: 'Daily' },
-  { value: 'WEEKLY', label: 'Weekly' },
-  { value: 'MONTHLY', label: 'Monthly' },
-  { value: 'YEARLY', label: 'Yearly' },
+const PERIOD_FILTER_OPTIONS: { value: BudgetPeriodFilter; labelKey: TranslationKey }[] = [
+  { value: 'ALL', labelKey: 'common.all' },
+  { value: 'DAILY', labelKey: 'common.daily' },
+  { value: 'WEEKLY', labelKey: 'common.weekly' },
+  { value: 'MONTHLY', labelKey: 'common.monthly' },
+  { value: 'YEARLY', labelKey: 'common.yearly' },
 ];
 
 export function BudgetsPage() {
+  const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const defaultCurrency = user?.defaultCurrency ?? user?.currency ?? 'VND';
 
@@ -94,10 +96,10 @@ export function BudgetsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Budgets
+            {t('budgets.title')}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Track spending limits and threshold alerts across categories.
+            {t('budgets.subtitle')}
           </p>
         </div>
 
@@ -108,14 +110,14 @@ export function BudgetsPage() {
           onClick={openCreateModal}
           className="w-full sm:w-auto"
         >
-          Create Budget
+          {t('budgets.createBudget')}
         </Button>
       </div>
 
       {/* Period Filter */}
       <div
         role="group"
-        aria-label="Filter budgets by period"
+        aria-label={t('budgets.filterPeriodAria')}
         className="inline-flex w-fit flex-wrap items-center gap-1 rounded-md border border-border bg-card p-1"
       >
         {PERIOD_FILTER_OPTIONS.map((option) => {
@@ -133,7 +135,7 @@ export function BudgetsPage() {
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              {option.label}
+              {t(option.labelKey)}
             </button>
           );
         })}
@@ -155,16 +157,18 @@ export function BudgetsPage() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     <Wallet className="size-4" aria-hidden="true" />
-                    <span>{group.currencyCode} Budgets</span>
+                    <span>
+                      {t('budgets.currencyBudgets', { currency: group.currencyCode })}
+                    </span>
                   </div>
                   <Badge variant="muted">
-                    <span className="mono-num">{group.budgetCount}</span> active
+                    {t('accounts.activeCount', { count: group.budgetCount })}
                   </Badge>
                 </div>
 
                 <div>
                   <p className="text-xs text-muted-foreground">
-                    Spent / Total Limit
+                    {t('budgets.spentTotalLimit')}
                   </p>
                   <p className="mono-num mt-0.5 text-lg font-bold text-card-foreground">
                     {formatMoney(group.totalSpent, group.currencyCode)}{' '}
@@ -181,8 +185,12 @@ export function BudgetsPage() {
                   )}
                 >
                   {isOver
-                    ? `${formatMoney(group.totalRemaining.abs(), group.currencyCode)} over total limit`
-                    : `${formatMoney(group.totalRemaining, group.currencyCode)} left overall`}
+                    ? t('budgets.overTotalLimit', {
+                        amount: formatMoney(group.totalRemaining.abs(), group.currencyCode),
+                      })
+                    : t('budgets.leftOverall', {
+                        amount: formatMoney(group.totalRemaining, group.currencyCode),
+                      })}
                 </p>
               </Card>
             );
@@ -191,28 +199,28 @@ export function BudgetsPage() {
           <Card className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Active Alerts
+                {t('budgets.activeAlerts')}
               </span>
               {alerts.length === 0 ? (
                 <Badge
                   variant="income"
                   icon={<CheckCircle2 className="size-3.5" />}
                 >
-                  All on track
+                  {t('budgets.allOnTrack')}
                 </Badge>
               ) : exceededAlertCount > 0 ? (
                 <Badge
                   variant="expense"
                   icon={<AlertCircle className="size-3.5" />}
                 >
-                  Attention needed
+                  {t('budgets.attentionNeeded')}
                 </Badge>
               ) : (
                 <Badge
                   variant="warning"
                   icon={<AlertTriangle className="size-3.5" />}
                 >
-                  Near limit
+                  {t('budgets.nearLimit')}
                 </Badge>
               )}
             </div>
@@ -222,15 +230,12 @@ export function BudgetsPage() {
             </p>
 
             <p className="text-xs text-muted-foreground">
-              {alerts.length === 0 ? (
-                'No budgets at or above 80% threshold.'
-              ) : (
-                <>
-                  <span className="mono-num">{exceededAlertCount}</span>{' '}
-                  exceeded ·{' '}
-                  <span className="mono-num">{warningAlertCount}</span> warning
-                </>
-              )}
+              {alerts.length === 0
+                ? t('budgets.noThresholdAlerts')
+                : t('budgets.alertsBreakdown', {
+                    exceeded: exceededAlertCount,
+                    warning: warningAlertCount,
+                  })}
             </p>
           </Card>
         </div>
@@ -251,10 +256,10 @@ export function BudgetsPage() {
       ) : budgetsQuery.isError ? (
         <EmptyState
           variant="error"
-          title="Unable to load budgets"
+          title={t('budgets.errorTitle')}
           description={extractApiErrorMessage(
             budgetsQuery.error,
-            'Your budgets could not be fetched right now. Please try again.',
+            t('budgets.errorDesc'),
           )}
           action={
             <Button
@@ -265,15 +270,15 @@ export function BudgetsPage() {
                 void alertsQuery.refetch();
               }}
             >
-              Retry
+              {t('common.retry')}
             </Button>
           }
         />
       ) : budgets.length === 0 ? (
         <EmptyState
           icon={<PiggyBank className="size-6" />}
-          title="No active budgets yet"
-          description="Create a daily, weekly, monthly, or yearly spending limit to monitor categories and receive threshold alerts."
+          title={t('budgets.emptyTitle')}
+          description={t('budgets.emptyDesc')}
           action={
             <Button
               variant="primary"
@@ -281,22 +286,27 @@ export function BudgetsPage() {
               leftIcon={<Plus className="size-4" />}
               onClick={openCreateModal}
             >
-              Create Budget
+              {t('budgets.createBudget')}
             </Button>
           }
         />
       ) : filteredBudgets.length === 0 ? (
         <EmptyState
           icon={<PiggyBank className="size-6" />}
-          title={`No ${periodFilter.toLowerCase()} budgets`}
-          description="Try switching to another period filter or create a new budget for this period."
+          title={t('budgets.emptyPeriodTitle', {
+            period: t(
+              PERIOD_FILTER_OPTIONS.find((opt) => opt.value === periodFilter)
+                ?.labelKey ?? 'common.all',
+            ).toLowerCase(),
+          })}
+          description={t('budgets.emptyPeriodDesc')}
           action={
             <Button
               variant="secondary"
               size="sm"
               onClick={() => setPeriodFilter('ALL')}
             >
-              Show All Periods
+              {t('budgets.showAllPeriods')}
             </Button>
           }
           secondaryAction={
@@ -306,7 +316,7 @@ export function BudgetsPage() {
               leftIcon={<Plus className="size-4" />}
               onClick={openCreateModal}
             >
-              Create Budget
+              {t('budgets.createBudget')}
             </Button>
           }
         />

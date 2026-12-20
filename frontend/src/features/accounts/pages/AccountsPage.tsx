@@ -33,6 +33,7 @@ import {
 } from '@/features/bank-sync/utils';
 import { cn } from '@/lib/cn';
 import { formatMoney, formatSignedMoney, toDecimal } from '@/lib/money';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import { useAuthStore } from '@/stores/authStore';
 import { useToastStore } from '@/stores/toastStore';
 import type { Account, AccountType } from '@/types/domain';
@@ -41,10 +42,16 @@ import { AccountDetailDrawer } from '../components/AccountDetailDrawer';
 import { AccountModal } from '../components/AccountModal';
 import {
   ACCOUNT_TYPES,
-  ACCOUNT_TYPE_LABELS,
   computeBalancesByCurrency,
   groupAccountsByType,
 } from '../utils/accountUtils';
+
+const ACCOUNT_TYPE_LABEL_KEYS: Record<AccountType, TranslationKey> = {
+  CASH: 'accountType.CASH',
+  BANK: 'accountType.BANK',
+  E_WALLET: 'accountType.E_WALLET',
+  CREDIT_CARD: 'accountType.CREDIT_CARD',
+};
 
 type TypeFilter = 'ALL' | AccountType;
 
@@ -96,6 +103,7 @@ function AccountCardItem({
   onSync,
   onReconcile,
 }: AccountCardItemProps) {
+  const { t } = useTranslation();
   const balance = toDecimal(account.currentBalance);
   const currency = account.currencyCode || defaultCurrency;
   const discrepancyInfo = mapping
@@ -122,7 +130,7 @@ function AccountCardItem({
             />
           )}
           <Badge variant="muted" icon={<AccountTypeIcon type={account.type} />}>
-            {ACCOUNT_TYPE_LABELS[account.type]}
+            {t(ACCOUNT_TYPE_LABEL_KEYS[account.type])}
           </Badge>
           {mapping?.gateway && (
             <Badge variant="muted" icon={<Landmark />}>
@@ -133,24 +141,25 @@ function AccountCardItem({
             (discrepancyInfo ? (
               discrepancyInfo.hasDiscrepancy ? (
                 <Badge variant="warning" icon={<AlertTriangle />}>
-                  Delta:{' '}
-                  {formatSignedMoney(discrepancyInfo.discrepancy, currency)}
+                  {t('accounts.deltaBadge', {
+                    amount: formatSignedMoney(discrepancyInfo.discrepancy, currency),
+                  })}
                 </Badge>
               ) : (
                 <Badge variant="income" icon={<CheckCircle2 />}>
-                  In Sync
+                  {t('accounts.inSync')}
                 </Badge>
               )
             ) : (
-              <Badge variant="muted">No SePay balance</Badge>
+              <Badge variant="muted">{t('accounts.noSepayBalance')}</Badge>
             ))}
-          {!account.isActive && <Badge variant="warning">Inactive</Badge>}
+          {!account.isActive && <Badge variant="warning">{t('common.inactive')}</Badge>}
         </div>
 
         <Button
           variant="ghost"
           size="icon"
-          aria-label={`Edit ${account.name}`}
+          aria-label={t('accounts.editAria', { name: account.name })}
           onClick={() => onEdit(account)}
           className="-mr-1.5 -mt-1.5 shrink-0"
         >
@@ -176,7 +185,10 @@ function AccountCardItem({
             {formatMoney(balance, currency)}
           </p>
           <p className="mono-num text-xs text-muted-foreground">
-            Initial: {formatMoney(account.initialBalance, currency)} · {currency}
+            {t('accounts.initialBalanceShort', {
+              amount: formatMoney(account.initialBalance, currency),
+              currency,
+            })}
           </p>
         </div>
 
@@ -200,8 +212,8 @@ function AccountCardItem({
                 onClick={() => onToggleReveal(mapping.id)}
                 aria-label={
                   isRevealed
-                    ? 'Hide full account number'
-                    : 'Show full account number'
+                    ? t('accounts.hideAccountNumber')
+                    : t('accounts.showAccountNumber')
                 }
                 className="inline-flex items-center gap-1 rounded-sm text-xs text-muted-foreground hover:text-foreground cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
@@ -210,7 +222,7 @@ function AccountCardItem({
                 ) : (
                   <Eye className="size-3.5" />
                 )}
-                <span>{isRevealed ? 'Hide' : 'Show'}</span>
+                <span>{isRevealed ? t('common.hide') : t('common.show')}</span>
               </button>
               {mapping.subAccount && (
                 <span className="mono-num text-muted-foreground">
@@ -223,12 +235,12 @@ function AccountCardItem({
               type="button"
               role="switch"
               aria-checked={mapping.autoSyncEnabled}
-              aria-label={`Toggle auto-sync for ${account.name}`}
+              aria-label={t('accounts.toggleAutoSyncAria', { name: account.name })}
               disabled={isToggling}
               onClick={() => onToggleAutoSync(mapping)}
               className="inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              <span>Auto-sync</span>
+              <span>{t('accounts.autoSync')}</span>
               <span
                 aria-hidden="true"
                 className={cn(
@@ -252,15 +264,19 @@ function AccountCardItem({
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
             <span>
-              SePay:{' '}
+              {t('accounts.sepayLabel')}{' '}
               <span className="mono-num font-medium text-foreground">
                 {mapping.lastReportedBalance !== null &&
                 mapping.lastReportedBalance !== undefined
                   ? formatMoney(mapping.lastReportedBalance, currency)
-                  : 'Not reported'}
+                  : t('accounts.notReported')}
               </span>
             </span>
-            <span>Synced: {formatSyncTimestamp(mapping.lastSyncedAt)}</span>
+            <span>
+              {t('accounts.syncedLabel', {
+                time: formatSyncTimestamp(mapping.lastSyncedAt),
+              })}
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -272,10 +288,10 @@ function AccountCardItem({
                 loading={isSyncing}
                 onClick={() => onSync(mapping)}
               >
-                Sync Now
+                {t('accounts.syncNow')}
               </Button>
             ) : (
-              <Badge variant="muted">Webhook mode</Badge>
+              <Badge variant="muted">{t('accounts.webhookMode')}</Badge>
             )}
             <Button
               variant="secondary"
@@ -283,7 +299,7 @@ function AccountCardItem({
               leftIcon={<Scale className="size-3.5" />}
               onClick={() => onReconcile(mapping)}
             >
-              Reconcile
+              {t('accounts.reconcile')}
             </Button>
           </div>
         </div>
@@ -293,6 +309,7 @@ function AccountCardItem({
 }
 
 export function AccountsPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const showToast = useToastStore((state) => state.showToast);
   const user = useAuthStore((state) => state.user);
@@ -341,17 +358,14 @@ export function AccountsPage() {
       await invalidateBankSyncQueries(queryClient);
       showToast({
         message: updated.autoSyncEnabled
-          ? `Auto-sync enabled for ${updated.accountName}`
-          : `Auto-sync paused for ${updated.accountName}`,
+          ? t('accounts.autoSyncEnabled', { name: updated.accountName })
+          : t('accounts.autoSyncPaused', { name: updated.accountName }),
         variant: 'info',
       });
     },
     onError: (error) => {
       showToast({
-        message: extractApiErrorMessage(
-          error,
-          'Could not update auto-sync setting.',
-        ),
+        message: extractApiErrorMessage(error, t('accounts.autoSyncError')),
         variant: 'error',
       });
     },
@@ -368,16 +382,17 @@ export function AccountsPage() {
     onSuccess: async (result) => {
       await invalidateBankSyncQueries(queryClient);
       showToast({
-        message: `Synced: ${result.importedCount} imported, ${result.matchedExistingCount} matched, ${result.skippedCount} skipped.`,
+        message: t('accounts.syncSuccess', {
+          imported: result.importedCount,
+          matched: result.matchedExistingCount,
+          skipped: result.skippedCount,
+        }),
         variant: 'success',
       });
     },
     onError: (error) => {
       showToast({
-        message: extractApiErrorMessage(
-          error,
-          'Manual SePay sync failed. Check your SEPAY_API_TOKEN or try again.',
-        ),
+        message: extractApiErrorMessage(error, t('accounts.syncError')),
         variant: 'error',
       });
     },
@@ -425,10 +440,10 @@ export function AccountsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Accounts
+            {t('accounts.title')}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Track cash, bank accounts, e-wallets, and credit cards across your net worth.
+            {t('accounts.subtitle')}
           </p>
         </div>
 
@@ -439,7 +454,7 @@ export function AccountsPage() {
           onClick={handleOpenCreate}
           className="self-start sm:self-auto"
         >
-          Add Account
+          {t('accounts.addAccount')}
         </Button>
       </div>
 
@@ -456,7 +471,7 @@ export function AccountsPage() {
               </span>
               <div>
                 <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                  Total Net Worth (Active Accounts)
+                  {t('accounts.totalNetWorthActive')}
                 </p>
                 {currencySummaries.length === 0 ? (
                   <p className="mono-num mt-1 text-2xl font-bold text-foreground">
@@ -477,8 +492,12 @@ export function AccountsPage() {
                           {formatMoney(summary.totalBalance, summary.currencyCode)}
                         </span>
                         <span className="text-xs font-medium text-muted-foreground">
-                          ({summary.accountCount}{' '}
-                          {summary.accountCount === 1 ? 'account' : 'accounts'})
+                          {t(
+                            summary.accountCount === 1
+                              ? 'accounts.accountCountSingular'
+                              : 'accounts.accountCountPlural',
+                            { count: summary.accountCount },
+                          )}
                         </span>
                       </div>
                     ))}
@@ -488,10 +507,12 @@ export function AccountsPage() {
             </div>
 
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Badge variant="income">{activeCount} active</Badge>
+              <Badge variant="income">
+                {t('accounts.activeCount', { count: activeCount })}
+              </Badge>
               {accounts.length - activeCount > 0 && (
                 <Badge variant="warning">
-                  {accounts.length - activeCount} inactive
+                  {t('accounts.inactiveCount', { count: accounts.length - activeCount })}
                 </Badge>
               )}
             </div>
@@ -502,7 +523,7 @@ export function AccountsPage() {
       {/* Type Filter Bar */}
       <div
         role="group"
-        aria-label="Filter accounts by type"
+        aria-label={t('accounts.filterAria')}
         className="flex flex-wrap items-center gap-2"
       >
         <Button
@@ -511,7 +532,7 @@ export function AccountsPage() {
           aria-pressed={typeFilter === 'ALL'}
           onClick={() => setTypeFilter('ALL')}
         >
-          All ({accounts.length})
+          {t('common.all')} ({accounts.length})
         </Button>
 
         {ACCOUNT_TYPES.map((type) => {
@@ -526,7 +547,7 @@ export function AccountsPage() {
               leftIcon={<AccountTypeIcon type={type} className="size-3.5" />}
               onClick={() => setTypeFilter(type)}
             >
-              {ACCOUNT_TYPE_LABELS[type]} ({count})
+              {t(ACCOUNT_TYPE_LABEL_KEYS[type])} ({count})
             </Button>
           );
         })}
@@ -542,23 +563,23 @@ export function AccountsPage() {
       ) : accountsQuery.isError ? (
         <EmptyState
           variant="error"
-          title="Could not load accounts"
-          description="We couldn't retrieve your accounts right now. Please try again."
+          title={t('accounts.errorTitle')}
+          description={t('accounts.errorDesc')}
           action={
             <Button
               variant="secondary"
               size="sm"
               onClick={() => accountsQuery.refetch()}
             >
-              Retry
+              {t('common.retry')}
             </Button>
           }
         />
       ) : accounts.length === 0 ? (
         <EmptyState
           icon={<Wallet className="size-6" />}
-          title="No accounts yet"
-          description="Add your first cash wallet, bank account, e-wallet, or credit card to start tracking balances."
+          title={t('accounts.emptyTitle')}
+          description={t('accounts.emptyDesc')}
           action={
             <Button
               variant="primary"
@@ -566,21 +587,23 @@ export function AccountsPage() {
               leftIcon={<Plus className="size-4" />}
               onClick={handleOpenCreate}
             >
-              Add Account
+              {t('accounts.addAccount')}
             </Button>
           }
         />
       ) : visibleTypes.length === 0 ? (
         <EmptyState
-          title={`No ${ACCOUNT_TYPE_LABELS[typeFilter as AccountType]} accounts`}
-          description="Try switching to All accounts or create a new account of this type."
+          title={t('accounts.emptyTypeTitle', {
+            type: t(ACCOUNT_TYPE_LABEL_KEYS[typeFilter as AccountType]),
+          })}
+          description={t('accounts.emptyTypeDesc')}
           action={
             <Button
               variant="secondary"
               size="sm"
               onClick={() => setTypeFilter('ALL')}
             >
-              Show All Accounts
+              {t('accounts.showAllAccounts')}
             </Button>
           }
         />
@@ -602,7 +625,7 @@ export function AccountsPage() {
                     id={`account-group-${type}`}
                     className="text-sm font-semibold tracking-wide text-foreground uppercase"
                   >
-                    {ACCOUNT_TYPE_LABELS[type]}
+                    {t(ACCOUNT_TYPE_LABEL_KEYS[type])}
                   </h2>
                   <span className="mono-num text-xs text-muted-foreground">
                     ({group.length})

@@ -1,8 +1,25 @@
+import { useEffect } from 'react';
 import { RouterProvider } from 'react-router-dom';
 import { AppProviders } from '@/app/providers';
 import { router } from '@/app/router';
+import { useAuthStore } from '@/stores/authStore';
+import { useLanguageStore } from '@/stores/languageStore';
 
 export function App() {
+  const initLanguage = useLanguageStore((state) => state.initLanguage);
+  const syncFromUser = useLanguageStore((state) => state.syncFromUser);
+  const userLanguage = useAuthStore((state) => state.user?.language);
+
+  useEffect(() => {
+    initLanguage();
+  }, [initLanguage]);
+
+  useEffect(() => {
+    if (userLanguage) {
+      syncFromUser(userLanguage);
+    }
+  }, [userLanguage, syncFromUser]);
+
   return (
     <AppProviders>
       <RouterProvider router={router} />

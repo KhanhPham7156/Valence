@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SkeletonText } from '@/components/ui/Skeleton';
+import { useTranslation } from '@/i18n';
 import { formatMoney, toDecimal } from '@/lib/money';
 import type { TopCategories } from '@/types/domain';
 import { getChartColor } from '../utils/dashboardFormatters';
@@ -23,6 +24,7 @@ export function TopCategoriesCard({
   isError,
   onRetry,
 }: TopCategoriesCardProps) {
+  const { t } = useTranslation();
   const categories = topCategories?.categories ?? [];
 
   return (
@@ -30,18 +32,21 @@ export function TopCategoriesCard({
       <div>
         <CardHeader>
           <div>
-            <CardTitle>Top Spending Categories</CardTitle>
+            <CardTitle>{t('dashboard.topCategoriesTitle')}</CardTitle>
             <CardDescription>
               {topCategories
-                ? `Top ${categories.length} of ${topCategories.totalCategories} categories`
-                : 'Highest expense categories in this period'}
+                ? t('dashboard.topCategoriesDesc', {
+                    count: categories.length,
+                    total: topCategories.totalCategories,
+                  })
+                : t('dashboard.topCategoriesFallbackDesc')}
             </CardDescription>
           </div>
           <Link
             to="/categories"
             className="text-xs font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring rounded-sm"
           >
-            All categories
+            {t('dashboard.allCategories')}
           </Link>
         </CardHeader>
 
@@ -50,20 +55,20 @@ export function TopCategoriesCard({
         ) : isError ? (
           <EmptyState
             variant="error"
-            title="Unable to load top categories"
-            description="Ranked category data is temporarily unavailable."
+            title={t('dashboard.topCategoriesErrorTitle')}
+            description={t('dashboard.topCategoriesErrorDesc')}
             action={
               onRetry ? (
                 <Button variant="secondary" size="sm" onClick={onRetry}>
-                  Retry
+                  {t('common.retry')}
                 </Button>
               ) : undefined
             }
           />
         ) : categories.length === 0 ? (
           <EmptyState
-            title="No top categories yet"
-            description="Log expense transactions to see your highest spending categories."
+            title={t('dashboard.topCategoriesEmptyTitle')}
+            description={t('dashboard.topCategoriesEmptyDesc')}
           />
         ) : (
           <ol className="space-y-3">
@@ -90,8 +95,12 @@ export function TopCategoriesCard({
                             {category.categoryName}
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            {category.transactionCount}{' '}
-                            {category.transactionCount === 1 ? 'transaction' : 'transactions'}
+                            {t(
+                              category.transactionCount === 1
+                                ? 'dashboard.txCountSingular'
+                                : 'dashboard.txCountPlural',
+                              { count: category.transactionCount },
+                            )}
                           </p>
                         </div>
                       </div>

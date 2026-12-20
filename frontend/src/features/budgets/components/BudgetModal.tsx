@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
+import { useTranslation } from '@/i18n';
 import { useToastStore } from '@/stores/toastStore';
 import type {
   Budget,
@@ -45,6 +46,7 @@ export function BudgetModal({
   defaultCurrency,
   onClose,
 }: BudgetModalProps) {
+  const { t } = useTranslation();
   const formId = useId();
   const queryClient = useQueryClient();
   const showToast = useToastStore((state) => state.showToast);
@@ -151,7 +153,7 @@ export function BudgetModal({
     onSuccess: async () => {
       await invalidateBudgetQueries();
       showToast({
-        message: isEditing ? 'Budget updated' : 'Budget created',
+        message: isEditing ? t('budgets.updated') : t('budgets.created'),
         variant: 'success',
       });
       onClose();
@@ -160,9 +162,7 @@ export function BudgetModal({
       setSubmitError(
         extractApiErrorMessage(
           error,
-          isEditing
-            ? 'Could not update budget. Please check your inputs.'
-            : 'Could not create budget. Please check your inputs.',
+          isEditing ? t('budgets.updateError') : t('budgets.createError'),
         ),
       );
     },
@@ -175,14 +175,14 @@ export function BudgetModal({
     onSuccess: async () => {
       await invalidateBudgetQueries();
       showToast({
-        message: 'Budget deleted',
+        message: t('budgets.deleted'),
         variant: 'success',
       });
       onClose();
     },
     onError: (error) => {
       setSubmitError(
-        extractApiErrorMessage(error, 'Could not delete budget.'),
+        extractApiErrorMessage(error, t('budgets.deleteError')),
       );
       setConfirmingDelete(false);
     },
@@ -194,11 +194,9 @@ export function BudgetModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={isEditing ? 'Edit Budget' : 'Create Budget'}
+      title={isEditing ? t('budgets.modalEditTitle') : t('budgets.modalCreateTitle')}
       description={
-        isEditing
-          ? 'Adjust spending limits, timeframe, or deactivate this budget.'
-          : 'Set a spending limit for an expense category or overall spending.'
+        isEditing ? t('budgets.modalEditDesc') : t('budgets.modalCreateDesc')
       }
       isDirty={isDirty}
       size="lg"
@@ -213,7 +211,7 @@ export function BudgetModal({
                 disabled={isBusy}
                 onClick={() => setConfirmingDelete(true)}
               >
-                Delete
+                {t('common.delete')}
               </Button>
             )}
           </div>
@@ -224,7 +222,7 @@ export function BudgetModal({
               disabled={isBusy}
               onClick={requestClose}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               type="submit"
@@ -234,7 +232,7 @@ export function BudgetModal({
               loading={saveMutation.isPending}
               disabled={deleteMutation.isPending}
             >
-              {isEditing ? 'Save Changes' : 'Create Budget'}
+              {isEditing ? t('common.saveChanges') : t('budgets.createBudget')}
             </Button>
           </div>
         </div>
@@ -261,7 +259,7 @@ export function BudgetModal({
         {isEditing && confirmingDelete && budget && (
           <div
             role="alertdialog"
-            aria-label={`Confirm deletion of budget ${budget.name}`}
+            aria-label={t('budgets.deleteConfirmTitle', { name: budget.name })}
             className="flex flex-col gap-3 rounded-md border border-destructive/40 bg-expense-subtle p-3.5 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-start gap-2.5 text-sm text-foreground">
@@ -271,11 +269,10 @@ export function BudgetModal({
               />
               <div>
                 <p className="font-semibold">
-                  Delete budget &ldquo;{budget.name}&rdquo;?
+                  {t('budgets.deleteConfirmTitle', { name: budget.name })}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  This removes the budget from active tracking. Existing
-                  transactions will not be affected.
+                  {t('budgets.deleteConfirmDesc')}
                 </p>
               </div>
             </div>
@@ -286,7 +283,7 @@ export function BudgetModal({
                 disabled={deleteMutation.isPending}
                 onClick={() => setConfirmingDelete(false)}
               >
-                Keep Editing
+                {t('common.keepEditing')}
               </Button>
               <Button
                 variant="destructive"
@@ -294,27 +291,27 @@ export function BudgetModal({
                 loading={deleteMutation.isPending}
                 onClick={() => deleteMutation.mutate(budget.id)}
               >
-                Confirm Delete
+                {t('common.confirmDelete')}
               </Button>
             </div>
           </div>
         )}
 
         <Input
-          label="Budget Name"
+          label={t('budgets.budgetName')}
           required
-          placeholder="e.g. Monthly Groceries"
+          placeholder={t('budgets.budgetNamePlaceholder')}
           error={errors.name?.message}
           {...register('name')}
         />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Select
-            label="Expense Category"
-            hint="Only expense categories can have budgets."
+            label={t('budgets.expenseCategory')}
+            hint={t('budgets.expenseCategoryHint')}
             error={errors.categoryId?.message}
             options={[
-              { value: '', label: 'All Expense Categories (Overall)' },
+              { value: '', label: t('budgets.allExpenseCategoriesOverall') },
               ...expenseCategories.map((cat) => ({
                 value: String(cat.id),
                 label: cat.label,
@@ -324,14 +321,14 @@ export function BudgetModal({
           />
 
           <Select
-            label="Period"
+            label={t('budgets.period')}
             required
             error={errors.period?.message}
             options={[
-              { value: 'DAILY', label: 'Daily' },
-              { value: 'WEEKLY', label: 'Weekly' },
-              { value: 'MONTHLY', label: 'Monthly' },
-              { value: 'YEARLY', label: 'Yearly' },
+              { value: 'DAILY', label: t('common.daily') },
+              { value: 'WEEKLY', label: t('common.weekly') },
+              { value: 'MONTHLY', label: t('common.monthly') },
+              { value: 'YEARLY', label: t('common.yearly') },
             ]}
             {...register('period')}
           />
@@ -339,7 +336,7 @@ export function BudgetModal({
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
-            label="Limit Amount"
+            label={t('budgets.limitAmount')}
             required
             type="number"
             inputMode="decimal"
@@ -352,10 +349,10 @@ export function BudgetModal({
           />
 
           <Input
-            label="Currency Code"
+            label={t('budgets.currencyCode')}
             maxLength={3}
             placeholder={defaultCurrency}
-            hint="3-letter ISO code (defaults to your profile currency)."
+            hint={t('budgets.currencyCodeHint')}
             className="uppercase mono-num"
             error={errors.currencyCode?.message}
             {...register('currencyCode')}
@@ -364,17 +361,17 @@ export function BudgetModal({
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
-            label="Start Date"
+            label={t('transactions.startDate')}
             type="date"
-            hint="Optional. Defaults to today on creation."
+            hint={t('budgets.startDateHint')}
             error={errors.startDate?.message}
             {...register('startDate')}
           />
 
           <Input
-            label="End Date"
+            label={t('transactions.endDate')}
             type="date"
-            hint="Optional. Defaults to end of period on creation."
+            hint={t('budgets.endDateHint')}
             error={errors.endDate?.message}
             {...register('endDate')}
           />
@@ -391,9 +388,9 @@ export function BudgetModal({
             htmlFor={`${formId}-isActive`}
             className="cursor-pointer text-sm leading-snug text-foreground"
           >
-            <span className="font-medium">Active budget</span>
+            <span className="font-medium">{t('budgets.activeBudget')}</span>
             <span className="block text-xs text-muted-foreground">
-              Uncheck to pause this budget without deleting it.
+              {t('budgets.activeBudgetHint')}
             </span>
           </label>
         </div>
@@ -404,11 +401,7 @@ export function BudgetModal({
             className="flex items-start gap-2.5 rounded-md border border-warning/40 bg-warning-subtle px-3.5 py-2.5 text-xs text-warning"
           >
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <p>
-              Inactive budgets or budgets with an end date before today (
-              <span className="mono-num">{todayIso}</span>) will not appear in
-              the active budgets list.
-            </p>
+            <p>{t('budgets.hiddenWarning', { date: todayIso })}</p>
           </div>
         )}
       </form>

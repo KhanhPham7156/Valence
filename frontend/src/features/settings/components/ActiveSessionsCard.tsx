@@ -23,6 +23,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { authApi } from '@/features/auth/api/authApi';
 import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
+import { useTranslation } from '@/i18n';
 import { useToastStore } from '@/stores/toastStore';
 import type { Session } from '@/types/domain';
 import {
@@ -30,12 +31,12 @@ import {
   parseUserAgentSummary,
 } from '../utils/settingsSchemas';
 
-function formatSessionTimestamp(value: string): string {
+function formatSessionTimestamp(value: string, locale: string): string {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) {
     return value;
   }
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(parsed);
@@ -53,6 +54,7 @@ function getDeviceIcon(userAgent: string | null, deviceName: string) {
 }
 
 export function ActiveSessionsCard() {
+  const { t, locale } = useTranslation();
   const [sessionToRevoke, setSessionToRevoke] = useState<Session | null>(null);
   const [revokeError, setRevokeError] = useState<string | null>(null);
 
@@ -71,7 +73,7 @@ export function ActiveSessionsCard() {
       setSessionToRevoke(null);
       await queryClient.invalidateQueries({ queryKey: ['auth', 'sessions'] });
       showToast({
-        message: 'Session revoked successfully.',
+        message: t('settings.sessionRevoked'),
         variant: 'success',
       });
     },
@@ -79,7 +81,7 @@ export function ActiveSessionsCard() {
       setRevokeError(
         extractApiErrorMessage(
           error,
-          'Unable to revoke session. Please try again.',
+          t('settings.sessionRevokeError'),
         ),
       );
     },
@@ -111,15 +113,15 @@ export function ActiveSessionsCard() {
                 className="size-5 text-muted-foreground"
                 aria-hidden="true"
               />
-              Active Sessions
+              {t('settings.activeSessionsTitle')}
             </CardTitle>
             <CardDescription className="mt-1">
-              Devices currently signed in with an active refresh session.
+              {t('settings.activeSessionsDesc')}
             </CardDescription>
           </div>
           {!sessionsQuery.isPending && !sessionsQuery.isError && (
             <Badge variant="muted" className="mono-num w-fit">
-              {sessions.length} active
+              {t('accounts.activeCount', { count: sessions.length })}
             </Badge>
           )}
         </CardHeader>
@@ -127,7 +129,7 @@ export function ActiveSessionsCard() {
         {sessionsQuery.isPending ? (
           <div
             aria-busy="true"
-            aria-label="Loading active sessions"
+            aria-label={t('settings.loadingSessions')}
             className="space-y-3"
           >
             {[0, 1, 2].map((idx) => (
@@ -146,24 +148,24 @@ export function ActiveSessionsCard() {
         ) : sessionsQuery.isError ? (
           <EmptyState
             variant="error"
-            title="Could not load active sessions"
+            title={t('settings.sessionsErrorTitle')}
             description={extractApiErrorMessage(
               sessionsQuery.error,
-              'An unexpected error occurred while fetching your sessions.',
+              t('settings.sessionsErrorDesc'),
             )}
             action={
               <Button
                 variant="secondary"
                 onClick={() => void sessionsQuery.refetch()}
               >
-                Retry
+                {t('common.retry')}
               </Button>
             }
           />
         ) : sessions.length === 0 ? (
           <EmptyState
-            title="No active sessions"
-            description="There are no active refresh token sessions associated with your account."
+            title={t('settings.noSessionsTitle')}
+            description={t('settings.noSessionsDesc')}
           />
         ) : (
           <ul className="divide-y divide-border rounded-lg border border-border">
@@ -200,7 +202,7 @@ export function ActiveSessionsCard() {
                             variant="warning"
                             icon={<Clock className="size-3.5" />}
                           >
-                            Expiring soon
+                            {t('settings.expiringSoon')}
                           </Badge>
                         )}
                       </div>
@@ -209,19 +211,19 @@ export function ActiveSessionsCard() {
                         <span className="inline-flex items-center gap-1">
                           <Globe className="size-3.5 shrink-0" aria-hidden="true" />
                           <span className="mono-num">
-                            {session.ipAddress || 'Unknown IP'}
+                            {session.ipAddress || t('settings.unknownIp')}
                           </span>
                         </span>
                         <span>
-                          Signed in:{' '}
+                          {t('settings.signedInAt')}{' '}
                           <span className="mono-num">
-                            {formatSessionTimestamp(session.createdAt)}
+                            {formatSessionTimestamp(session.createdAt, locale)}
                           </span>
                         </span>
                         <span>
-                          Expires:{' '}
+                          {t('settings.expiresAt')}{' '}
                           <span className="mono-num">
-                            {formatSessionTimestamp(session.expiresAt)}
+                            {formatSessionTimestamp(session.expiresAt, locale)}
                           </span>
                         </span>
                       </div>
@@ -238,7 +240,7 @@ export function ActiveSessionsCard() {
                         setSessionToRevoke(session);
                       }}
                     >
-                      Revoke
+                      {t('settings.revoke')}
                     </Button>
                   </div>
                 </li>
@@ -251,16 +253,18 @@ export function ActiveSessionsCard() {
       <Modal
         open={sessionToRevoke !== null}
         onClose={closeModal}
-        title="Revoke active session"
+        title={t('settings.revokeTitle')}
         description={
           sessionToRevoke
-            ? `This will immediately invalidate the session for ${
-                sessionToRevoke.deviceName?.trim() ||
-                parseUserAgentSummary(
-                  sessionToRevoke.userAgent,
-                  sessionToRevoke.deviceName,
-                )
-              } (${sessionToRevoke.ipAddress || 'Unknown IP'}).`
+            ? t('settings.revokeDesc', {
+                device:
+                  sessionToRevoke.deviceName?.trim() ||
+                  parseUserAgentSummary(
+                    sessionToRevoke.userAgent,
+                    sessionToRevoke.deviceName,
+                  ),
+                ip: sessionToRevoke.ipAddress || t('settings.unknownIp'),
+              })
             : undefined
         }
         size="sm"
@@ -271,14 +275,14 @@ export function ActiveSessionsCard() {
               onClick={closeModal}
               disabled={revokeMutation.isPending}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               variant="destructive"
               loading={revokeMutation.isPending}
               onClick={confirmRevoke}
             >
-              Revoke session
+              {t('settings.revokeSessionBtn')}
             </Button>
           </>
         }
@@ -307,21 +311,21 @@ export function ActiveSessionsCard() {
                   )}
               </p>
               <p className="text-xs text-muted-foreground">
-                Browser / OS:{' '}
+                {t('settings.browserOs')}{' '}
                 {parseUserAgentSummary(
                   sessionToRevoke.userAgent,
                   sessionToRevoke.deviceName,
                 )}
               </p>
               <p className="text-xs text-muted-foreground">
-                IP address:{' '}
+                {t('settings.ipAddress')}{' '}
                 <span className="mono-num">
-                  {sessionToRevoke.ipAddress || 'Unknown IP'}
+                  {sessionToRevoke.ipAddress || t('settings.unknownIp')}
                 </span>
               </p>
             </div>
             <p className="text-xs text-muted-foreground">
-              The device will need to sign in again when its current access token expires.
+              {t('settings.revokeNote')}
             </p>
           </div>
         )}

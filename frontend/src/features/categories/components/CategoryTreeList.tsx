@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 import type { Category } from '@/types/domain';
 import { countSubcategories } from '../utils/categoryUtils';
@@ -49,6 +50,7 @@ function CategoryRow({
   onEdit,
   onDelete,
 }: CategoryRowProps) {
+  const { t } = useTranslation();
   const isRoot = category.parentId === null;
   const isDefault = category.isDefault;
 
@@ -109,21 +111,27 @@ function CategoryRow({
 
             {isDefault ? (
               <Badge variant="muted" icon={<Shield className="size-3" />}>
-                Default
+                {t('common.default')}
               </Badge>
             ) : (
-              <Badge variant="transfer">Custom</Badge>
+              <Badge variant="transfer">{t('common.custom')}</Badge>
             )}
 
             {isRoot && subcategoryCount > 0 && (
               <Badge variant="muted" className="mono-num">
-                {subcategoryCount}{' '}
-                {subcategoryCount === 1 ? 'subcategory' : 'subcategories'}
+                {t(
+                  subcategoryCount === 1
+                    ? 'categories.subcategorySingular'
+                    : 'categories.subcategoryPlural',
+                  { count: subcategoryCount },
+                )}
               </Badge>
             )}
 
             {!isRoot && parentName && (
-              <Badge variant="muted">Parent: {parentName}</Badge>
+              <Badge variant="muted">
+                {t('categories.parentLabel', { name: parentName })}
+              </Badge>
             )}
           </div>
         </div>
@@ -137,7 +145,7 @@ function CategoryRow({
             leftIcon={<Plus className="size-3.5" />}
             onClick={() => onAddSubcategory(category)}
           >
-            Add Subcategory
+            {t('categories.addSubcategory')}
           </Button>
         )}
 
@@ -147,10 +155,10 @@ function CategoryRow({
           disabled={isDefault}
           title={
             isDefault
-              ? 'Default system categories cannot be edited'
-              : `Edit ${category.name}`
+              ? t('categories.defaultCannotEdit')
+              : t('accounts.editAria', { name: category.name })
           }
-          aria-label={`Edit ${category.name}`}
+          aria-label={t('accounts.editAria', { name: category.name })}
           onClick={() => onEdit(category)}
         >
           <Pencil className="size-4" />
@@ -162,10 +170,10 @@ function CategoryRow({
           disabled={isDefault}
           title={
             isDefault
-              ? 'Default system categories cannot be deleted'
-              : `Delete ${category.name}`
+              ? t('categories.defaultCannotDelete')
+              : `${t('common.delete')} ${category.name}`
           }
-          aria-label={`Delete ${category.name}`}
+          aria-label={`${t('common.delete')} ${category.name}`}
           className={!isDefault ? 'hover:text-expense' : undefined}
           onClick={() => onDelete(category)}
         >

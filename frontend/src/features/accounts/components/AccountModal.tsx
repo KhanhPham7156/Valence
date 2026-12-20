@@ -14,18 +14,25 @@ import {
   type InlineSepayValues,
 } from '@/features/bank-sync/components/InlineSepayLinkFields';
 import type { BankAccountMapping } from '@/features/bank-sync/types';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import { useAuthStore } from '@/stores/authStore';
 import { useToastStore } from '@/stores/toastStore';
 import type { Account, AccountType } from '@/types/domain';
 import { accountsApi } from '../api/accountsApi';
 import {
   ACCOUNT_TYPES,
-  ACCOUNT_TYPE_LABELS,
   accountCreateSchema,
   accountUpdateSchema,
   type AccountCreateFormValues,
   type AccountUpdateFormValues,
 } from '../utils/accountUtils';
+
+const ACCOUNT_TYPE_LABEL_KEYS: Record<AccountType, TranslationKey> = {
+  CASH: 'accountType.CASH',
+  BANK: 'accountType.BANK',
+  E_WALLET: 'accountType.E_WALLET',
+  CREDIT_CARD: 'accountType.CREDIT_CARD',
+};
 
 const COMMON_CURRENCIES = ['VND', 'USD', 'EUR', 'GBP', 'JPY', 'SGD', 'AUD'];
 const ACCOUNT_COLOR_SWATCHES = [
@@ -81,6 +88,7 @@ function CreateAccountForm({
   onError,
   onSuccess,
 }: CreateAccountFormProps) {
+  const { t } = useTranslation();
   const showToast = useToastStore((state) => state.showToast);
   const queryClient = useQueryClient();
 
@@ -155,7 +163,7 @@ function CreateAccountForm({
           showToast({
             message: extractApiErrorMessage(
               linkError,
-              `Account "${created.name}" created, but SePay link failed. Open Edit Account to retry.`,
+              t('accounts.sepayLinkFailedCreate', { name: created.name }),
             ),
             variant: 'warning',
           });
@@ -168,12 +176,7 @@ function CreateAccountForm({
       onSuccess(created);
     },
     onError: (error) => {
-      onError(
-        extractApiErrorMessage(
-          error,
-          'Could not create account. Please verify your inputs.',
-        ),
-      );
+      onError(extractApiErrorMessage(error, t('accounts.createError')));
     },
   });
 
@@ -192,7 +195,7 @@ function CreateAccountForm({
           sepayValues.enabled &&
           !sepayValues.accountNumber.trim()
         ) {
-          setSepayError('Bank account number is required when linking SePay.');
+          setSepayError(t('accounts.sepayAccountNumberRequired'));
           return;
         }
         setSepayError(null);
@@ -201,27 +204,27 @@ function CreateAccountForm({
       className="space-y-4"
     >
       <Input
-        label="Account Name"
+        label={t('accounts.accountName')}
         required
-        placeholder="e.g. Vietcombank Checking"
+        placeholder={t('accounts.accountNamePlaceholder')}
         error={errors.name?.message}
         {...register('name')}
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Select
-          label="Account Type"
+          label={t('accounts.accountType')}
           required
           error={errors.type?.message}
           options={ACCOUNT_TYPES.map((type) => ({
             value: type,
-            label: ACCOUNT_TYPE_LABELS[type],
+            label: t(ACCOUNT_TYPE_LABEL_KEYS[type]),
           }))}
           {...register('type')}
         />
 
         <Select
-          label="Currency"
+          label={t('common.currency')}
           error={errors.currencyCode?.message}
           options={buildCurrencyOptions(defaultCurrency)}
           {...register('currencyCode')}
@@ -229,7 +232,7 @@ function CreateAccountForm({
       </div>
 
       <Input
-        label="Initial Balance"
+        label={t('accounts.initialBalance')}
         required
         type="number"
         inputMode="decimal"
@@ -237,14 +240,14 @@ function CreateAccountForm({
         min="0"
         placeholder="0.00"
         className="mono-num"
-        hint="Starting balance for this account (cannot be changed later)."
+        hint={t('accounts.initialBalanceHintCreate')}
         error={errors.initialBalance?.message}
         {...register('initialBalance')}
       />
 
       <div>
         <Input
-          label="Accent Color (optional)"
+          label={t('accounts.accentColor')}
           placeholder="#1D4ED8"
           className="mono-num"
           error={errors.color?.message}
@@ -264,7 +267,7 @@ function CreateAccountForm({
             <button
               key={swatch}
               type="button"
-              aria-label={`Select color ${swatch}`}
+              aria-label={t('accounts.selectColorAria', { color: swatch })}
               onClick={() => setValue('color', swatch, { shouldDirty: true, shouldValidate: true })}
               className="size-6 rounded-full border border-border cursor-pointer transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               style={{ backgroundColor: swatch }}
@@ -311,6 +314,7 @@ function EditAccountForm({
   onError,
   onSuccess,
 }: EditAccountFormProps) {
+  const { t } = useTranslation();
   const showToast = useToastStore((state) => state.showToast);
   const queryClient = useQueryClient();
 
@@ -418,7 +422,7 @@ function EditAccountForm({
           showToast({
             message: extractApiErrorMessage(
               linkError,
-              `Account "${updated.name}" updated, but SePay link update failed.`,
+              t('accounts.sepayLinkFailedUpdate', { name: updated.name }),
             ),
             variant: 'warning',
           });
@@ -431,12 +435,7 @@ function EditAccountForm({
       onSuccess(updated);
     },
     onError: (error) => {
-      onError(
-        extractApiErrorMessage(
-          error,
-          'Could not update account. Please check your inputs.',
-        ),
-      );
+      onError(extractApiErrorMessage(error, t('accounts.updateError')));
     },
   });
 
@@ -455,7 +454,7 @@ function EditAccountForm({
           sepayValues.enabled &&
           !sepayValues.accountNumber.trim()
         ) {
-          setSepayError('Bank account number is required when linking SePay.');
+          setSepayError(t('accounts.sepayAccountNumberRequired'));
           return;
         }
         setSepayError(null);
@@ -464,27 +463,27 @@ function EditAccountForm({
       className="space-y-4"
     >
       <Input
-        label="Account Name"
+        label={t('accounts.accountName')}
         required
-        placeholder="e.g. Vietcombank Checking"
+        placeholder={t('accounts.accountNamePlaceholder')}
         error={errors.name?.message}
         {...register('name')}
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Select
-          label="Account Type"
+          label={t('accounts.accountType')}
           required
           error={errors.type?.message}
           options={ACCOUNT_TYPES.map((type) => ({
             value: type,
-            label: ACCOUNT_TYPE_LABELS[type],
+            label: t(ACCOUNT_TYPE_LABEL_KEYS[type]),
           }))}
           {...register('type')}
         />
 
         <Select
-          label="Currency"
+          label={t('common.currency')}
           error={errors.currencyCode?.message}
           options={buildCurrencyOptions(account.currencyCode || defaultCurrency)}
           {...register('currencyCode')}
@@ -492,17 +491,17 @@ function EditAccountForm({
       </div>
 
       <Input
-        label="Initial Balance"
+        label={t('accounts.initialBalance')}
         value={String(account.initialBalance)}
         disabled
         readOnly
         className="mono-num"
-        hint="Initial balance cannot be modified after account creation. Add a transaction to adjust the current balance."
+        hint={t('accounts.initialBalanceHintEdit')}
       />
 
       <div>
         <Input
-          label="Accent Color (optional)"
+          label={t('accounts.accentColor')}
           placeholder="#1D4ED8"
           className="mono-num"
           error={errors.color?.message}
@@ -522,7 +521,7 @@ function EditAccountForm({
             <button
               key={swatch}
               type="button"
-              aria-label={`Select color ${swatch}`}
+              aria-label={t('accounts.selectColorAria', { color: swatch })}
               onClick={() => setValue('color', swatch, { shouldDirty: true, shouldValidate: true })}
               className="size-6 rounded-full border border-border cursor-pointer transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               style={{ backgroundColor: swatch }}
@@ -552,7 +551,7 @@ function EditAccountForm({
           className="size-4 rounded border-input-border accent-accent cursor-pointer"
           {...register('isActive')}
         />
-        <span>Account is active (included in Net Worth and transaction selectors)</span>
+        <span>{t('accounts.isActiveLabel')}</span>
       </label>
     </form>
   );
@@ -565,6 +564,7 @@ export function AccountModal({
   onSaved,
   onDeleted,
 }: AccountModalProps) {
+  const { t } = useTranslation();
   const formId = useId();
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
@@ -617,7 +617,7 @@ export function AccountModal({
     onSuccess: async (_, deletedId) => {
       await invalidateAccountQueries(deletedId);
       showToast({
-        message: `Account "${account?.name ?? ''}" deleted`,
+        message: t('accounts.deletedToast', { name: account?.name ?? '' }),
         variant: 'info',
       });
       onDeleted?.(deletedId);
@@ -625,7 +625,7 @@ export function AccountModal({
     },
     onError: (error) => {
       setSubmitError(
-        extractApiErrorMessage(error, 'Could not delete account.'),
+        extractApiErrorMessage(error, t('accounts.deleteError')),
       );
       setConfirmingDelete(false);
     },
@@ -635,8 +635,8 @@ export function AccountModal({
     await invalidateAccountQueries(saved.id);
     showToast({
       message: isEditing
-        ? `Account "${saved.name}" updated`
-        : `Account "${saved.name}" created`,
+        ? t('accounts.updatedToast', { name: saved.name })
+        : t('accounts.createdToast', { name: saved.name }),
       variant: 'success',
     });
     onSaved?.(saved);
@@ -649,11 +649,11 @@ export function AccountModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={isEditing ? 'Edit Account' : 'Add Account'}
+      title={isEditing ? t('accounts.modalEditTitle') : t('accounts.modalAddTitle')}
       description={
         isEditing
-          ? 'Update account details or deactivate/remove this account.'
-          : 'Create a cash, bank, e-wallet, or credit card account.'
+          ? t('accounts.modalEditDesc')
+          : t('accounts.modalAddDesc')
       }
       isDirty={isDirty}
       size="md"
@@ -668,7 +668,7 @@ export function AccountModal({
                 disabled={busy}
                 onClick={() => setConfirmingDelete(true)}
               >
-                Delete
+                {t('common.delete')}
               </Button>
             )}
           </div>
@@ -679,7 +679,7 @@ export function AccountModal({
               disabled={busy}
               onClick={requestClose}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               type="submit"
@@ -689,7 +689,7 @@ export function AccountModal({
               loading={isSubmitting}
               disabled={deleteMutation.isPending}
             >
-              {isEditing ? 'Save Changes' : 'Create Account'}
+              {isEditing ? t('common.saveChanges') : t('accounts.createAccount')}
             </Button>
           </div>
         </div>
@@ -708,7 +708,7 @@ export function AccountModal({
         {isEditing && confirmingDelete && account && (
           <div
             role="alertdialog"
-            aria-label={`Confirm deletion of ${account.name}`}
+            aria-label={t('accounts.deleteConfirmTitle', { name: account.name })}
             className="flex flex-col gap-3 rounded-md border border-destructive/40 bg-expense-subtle p-3.5 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-start gap-2.5 text-sm text-foreground">
@@ -717,9 +717,11 @@ export function AccountModal({
                 aria-hidden="true"
               />
               <div>
-                <p className="font-semibold">Delete &ldquo;{account.name}&rdquo;?</p>
+                <p className="font-semibold">
+                  {t('accounts.deleteConfirmTitle', { name: account.name })}
+                </p>
                 <p className="text-xs text-muted-foreground">
-                  This account will be deactivated and hidden from your active accounts list. Existing transactions remain preserved in history.
+                  {t('accounts.deleteConfirmDesc')}
                 </p>
               </div>
             </div>
@@ -730,7 +732,7 @@ export function AccountModal({
                 disabled={deleteMutation.isPending}
                 onClick={() => setConfirmingDelete(false)}
               >
-                Keep Editing
+                {t('common.keepEditing')}
               </Button>
               <Button
                 variant="destructive"
@@ -738,7 +740,7 @@ export function AccountModal({
                 loading={deleteMutation.isPending}
                 onClick={() => deleteMutation.mutate(account.id)}
               >
-                Confirm Delete
+                {t('common.confirmDelete')}
               </Button>
             </div>
           </div>

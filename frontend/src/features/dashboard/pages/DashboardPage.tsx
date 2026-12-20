@@ -17,6 +17,7 @@ import { SkeletonText } from '@/components/ui/Skeleton';
 import { accountsApi } from '@/features/accounts/api/accountsApi';
 import { budgetsApi } from '@/features/budgets/api/budgetsApi';
 import { transactionsApi } from '@/features/transactions/api/transactionsApi';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import { formatSignedMoney, toDecimal } from '@/lib/money';
 import { useAuthStore } from '@/stores/authStore';
 import type { AnalyticsPeriod } from '@/types/domain';
@@ -28,20 +29,24 @@ import { SpendingMixCard } from '../components/SpendingMixCard';
 import { TopCategoriesCard } from '../components/TopCategoriesCard';
 import { computePeriodDateRange } from '../utils/dashboardFormatters';
 
-const PERIOD_OPTIONS: { value: AnalyticsPeriod; label: string }[] = [
-  { value: 'DAILY', label: 'Daily' },
-  { value: 'WEEKLY', label: 'Weekly' },
-  { value: 'MONTHLY', label: 'Monthly' },
-  { value: 'YEARLY', label: 'Yearly' },
+const PERIOD_OPTIONS: { value: AnalyticsPeriod; labelKey: TranslationKey }[] = [
+  { value: 'DAILY', labelKey: 'common.daily' },
+  { value: 'WEEKLY', labelKey: 'common.weekly' },
+  { value: 'MONTHLY', labelKey: 'common.monthly' },
+  { value: 'YEARLY', labelKey: 'common.yearly' },
 ];
 
-function formatPeriodRangeLabel(startDate: string, endDate: string): string {
+function formatPeriodRangeLabel(
+  startDate: string,
+  endDate: string,
+  locale: string,
+): string {
   const start = new Date(`${startDate}T00:00:00`);
   const end = new Date(`${endDate}T00:00:00`);
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
     return `${startDate} – ${endDate}`;
   }
-  const fullFmt = new Intl.DateTimeFormat('en-US', {
+  const fullFmt = new Intl.DateTimeFormat(locale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -50,7 +55,7 @@ function formatPeriodRangeLabel(startDate: string, endDate: string): string {
     return fullFmt.format(start);
   }
   if (start.getFullYear() === end.getFullYear()) {
-    const shortFmt = new Intl.DateTimeFormat('en-US', {
+    const shortFmt = new Intl.DateTimeFormat(locale, {
       month: 'short',
       day: 'numeric',
     });
@@ -60,6 +65,7 @@ function formatPeriodRangeLabel(startDate: string, endDate: string): string {
 }
 
 export function DashboardPage() {
+  const { t, locale } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const defaultCurrency = user?.defaultCurrency ?? user?.currency ?? 'VND';
   const [period, setPeriod] = useState<AnalyticsPeriod>('MONTHLY');
@@ -128,10 +134,10 @@ export function DashboardPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Dashboard
+            {t('dashboard.title')}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Cashflow summary, account balances, and spending analytics.
+            {t('dashboard.subtitle')}
           </p>
         </div>
 
@@ -146,7 +152,12 @@ export function DashboardPage() {
                 icon={<AlertTriangle className="size-3.5" />}
                 className="min-h-9 px-3 py-1.5 text-xs hover:opacity-90"
               >
-                {alerts.length} budget {alerts.length === 1 ? 'alert' : 'alerts'}
+                {t(
+                  alerts.length === 1
+                    ? 'dashboard.budgetAlertSingular'
+                    : 'dashboard.budgetAlertPlural',
+                  { count: alerts.length },
+                )}
               </Badge>
             </Link>
           )}
@@ -156,7 +167,7 @@ export function DashboardPage() {
             className={getButtonClasses({ variant: 'primary', size: 'md' })}
           >
             <Plus className="size-4 shrink-0" aria-hidden="true" />
-            Add Transaction
+            {t('dashboard.addTransaction')}
           </Link>
         </div>
       </div>
@@ -165,7 +176,7 @@ export function DashboardPage() {
       <div className="flex flex-wrap items-center gap-3">
         <div
           role="group"
-          aria-label="Dashboard analytics period"
+          aria-label={t('dashboard.periodAria')}
           className="inline-flex w-fit rounded-md border border-border bg-card p-1"
         >
           {PERIOD_OPTIONS.map((option) => {
@@ -182,13 +193,13 @@ export function DashboardPage() {
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                {option.label}
+                {t(option.labelKey)}
               </button>
             );
           })}
         </div>
         <span className="mono-num text-xs font-medium text-muted-foreground">
-          {formatPeriodRangeLabel(dateRange.startDate, dateRange.endDate)}
+          {formatPeriodRangeLabel(dateRange.startDate, dateRange.endDate, locale)}
         </span>
       </div>
 
@@ -251,14 +262,14 @@ export function DashboardPage() {
       <Card>
         <CardHeader className="items-center">
           <div>
-            <CardTitle>Recent Transactions</CardTitle>
-            <CardDescription>Latest 5 recorded entries across all accounts</CardDescription>
+            <CardTitle>{t('dashboard.recentTitle')}</CardTitle>
+            <CardDescription>{t('dashboard.recentSubtitle')}</CardDescription>
           </div>
           <Link
             to="/transactions"
             className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring rounded-sm"
           >
-            View all
+            {t('dashboard.viewAll')}
             <ChevronRight className="size-4" aria-hidden="true" />
           </Link>
         </CardHeader>
@@ -268,29 +279,29 @@ export function DashboardPage() {
         ) : recentTransactionsQuery.isError ? (
           <EmptyState
             variant="error"
-            title="Unable to load recent transactions"
-            description="Your latest transactions could not be fetched right now."
+            title={t('dashboard.recentErrorTitle')}
+            description={t('dashboard.recentErrorDesc')}
             action={
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={() => void recentTransactionsQuery.refetch()}
               >
-                Retry
+                {t('common.retry')}
               </Button>
             }
           />
         ) : !recentTransactionsQuery.data?.content.length ? (
           <EmptyState
-            title="No transactions yet"
-            description="Add your first income or expense to start tracking cashflow."
+            title={t('dashboard.recentEmptyTitle')}
+            description={t('dashboard.recentEmptyDesc')}
             action={
               <Link
                 to="/transactions?new=1"
                 className={getButtonClasses({ variant: 'primary', size: 'sm' })}
               >
                 <Plus className="size-4 shrink-0" aria-hidden="true" />
-                Add Transaction
+                {t('dashboard.addTransaction')}
               </Link>
             }
           />

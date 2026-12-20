@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
+import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/money';
 import { useToastStore } from '@/stores/toastStore';
@@ -91,6 +92,7 @@ export function TransactionModal({
   onSaved,
   onRequestDelete,
 }: TransactionModalProps) {
+  const { t } = useTranslation();
   const formId = useId();
   const queryClient = useQueryClient();
   const showToast = useToastStore((state) => state.showToast);
@@ -249,7 +251,7 @@ export function TransactionModal({
     onSuccess: async (saved) => {
       await invalidateLedgerQueries();
       showToast({
-        message: isEditing ? 'Transaction updated' : 'Transaction added',
+        message: isEditing ? t('transactions.updated') : t('transactions.added'),
         variant: 'success',
       });
       onSaved(saved.id);
@@ -260,8 +262,8 @@ export function TransactionModal({
         extractApiErrorMessage(
           error,
           isEditing
-            ? 'Could not update transaction. Please check your inputs.'
-            : 'Could not create transaction. Please check your inputs.',
+            ? t('transactions.updateError')
+            : t('transactions.createError'),
         ),
       );
     },
@@ -276,7 +278,7 @@ export function TransactionModal({
       onClose();
     } catch (error) {
       setSubmitError(
-        extractApiErrorMessage(error, 'Could not delete transaction.'),
+        extractApiErrorMessage(error, t('transactions.deleteError')),
       );
       setConfirmingDelete(false);
     } finally {
@@ -288,11 +290,11 @@ export function TransactionModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={isEditing ? 'Edit Transaction' : 'Add Transaction'}
+      title={isEditing ? t('transactions.modalEditTitle') : t('transactions.modalAddTitle')}
       description={
         isEditing
-          ? 'Update transaction details or remove it from your ledger.'
-          : 'Record a new income or expense transaction.'
+          ? t('transactions.modalEditDesc')
+          : t('transactions.modalAddDesc')
       }
       isDirty={isDirty}
       size="lg"
@@ -307,7 +309,7 @@ export function TransactionModal({
                 disabled={saveMutation.isPending || isDeleting}
                 onClick={() => setConfirmingDelete(true)}
               >
-                Delete
+                {t('common.delete')}
               </Button>
             )}
           </div>
@@ -318,7 +320,7 @@ export function TransactionModal({
               disabled={saveMutation.isPending || isDeleting}
               onClick={requestClose}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               type="submit"
@@ -328,7 +330,7 @@ export function TransactionModal({
               loading={saveMutation.isPending}
               disabled={isDeleting}
             >
-              {isEditing ? 'Save Changes' : 'Save Transaction'}
+              {isEditing ? t('common.saveChanges') : t('transactions.saveTransaction')}
             </Button>
           </div>
         </div>
@@ -356,7 +358,7 @@ export function TransactionModal({
         {isEditing && confirmingDelete && (
           <div
             role="alertdialog"
-            aria-label="Confirm transaction deletion"
+            aria-label={t('transactions.deleteConfirmTitle')}
             className="flex flex-col gap-3 rounded-md border border-destructive/40 bg-expense-subtle p-3.5 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-start gap-2.5 text-sm text-foreground">
@@ -365,9 +367,9 @@ export function TransactionModal({
                 aria-hidden="true"
               />
               <div>
-                <p className="font-semibold">Delete this transaction?</p>
+                <p className="font-semibold">{t('transactions.deleteConfirmTitle')}</p>
                 <p className="text-xs text-muted-foreground">
-                  Account balance and budget totals will recalculate automatically.
+                  {t('transactions.deleteConfirmDesc')}
                 </p>
               </div>
             </div>
@@ -378,7 +380,7 @@ export function TransactionModal({
                 disabled={isDeleting}
                 onClick={() => setConfirmingDelete(false)}
               >
-                Keep Editing
+                {t('common.keepEditing')}
               </Button>
               <Button
                 variant="destructive"
@@ -386,7 +388,7 @@ export function TransactionModal({
                 loading={isDeleting}
                 onClick={handleDeleteConfirm}
               >
-                Confirm Delete
+                {t('common.confirmDelete')}
               </Button>
             </div>
           </div>
@@ -395,11 +397,11 @@ export function TransactionModal({
         {/* Type Toggle */}
         <div>
           <span className="mb-1.5 block text-sm font-medium text-foreground">
-            Transaction Type
+            {t('transactions.transactionType')}
           </span>
           <div
             role="group"
-            aria-label="Transaction type"
+            aria-label={t('transactions.transactionType')}
             className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-muted/40 p-1"
           >
             {(['EXPENSE', 'INCOME'] as const).map((option) => {
@@ -422,7 +424,7 @@ export function TransactionModal({
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  {option === 'EXPENSE' ? 'Expense' : 'Income'}
+                  {option === 'EXPENSE' ? t('common.expense') : t('common.income')}
                 </button>
               );
             })}
@@ -432,9 +434,9 @@ export function TransactionModal({
         {/* Account & Category */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Select
-            label="Account"
+            label={t('common.account')}
             required
-            placeholder="Select account"
+            placeholder={t('transactions.selectAccount')}
             error={errors.accountId?.message}
             options={accounts
               .filter((a) => a.isActive || String(a.id) === watchedAccountId)
@@ -446,9 +448,9 @@ export function TransactionModal({
           />
 
           <Select
-            label="Category"
+            label={t('common.category')}
             required
-            placeholder="Select category"
+            placeholder={t('transactions.selectCategory')}
             error={errors.categoryId?.message}
             options={availableCategories.map((cat) => ({
               value: String(cat.id),
@@ -461,7 +463,7 @@ export function TransactionModal({
         {/* Amount & Date */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
-            label="Amount"
+            label={t('common.amount')}
             required
             type="number"
             inputMode="decimal"
@@ -474,7 +476,7 @@ export function TransactionModal({
           />
 
           <Input
-            label="Date"
+            label={t('common.date')}
             required
             type="date"
             error={errors.transactionDate?.message}
@@ -489,7 +491,7 @@ export function TransactionModal({
         >
           {hints.currentAccountBalance !== null && hints.accountCurrency && (
             <p id="modalAccountHint" className="flex flex-wrap items-center justify-between gap-2">
-              <span>Account balance:</span>
+              <span>{t('transactions.accountBalanceLabel')}</span>
               <span className="font-medium text-foreground mono-num">
                 {formatMoney(hints.currentAccountBalance, hints.accountCurrency)}
                 {hints.projectedAccountBalance !== null && (
@@ -517,7 +519,7 @@ export function TransactionModal({
             hints.projectedBudgetRemaining !== null &&
             hints.budgetCurrency && (
               <p id="modalBudgetHint" className="flex flex-wrap items-center justify-between gap-2">
-                <span>Budget ({hints.budgetName}):</span>
+                <span>{t('transactions.budgetLabel', { name: hints.budgetName })}</span>
                 <span
                   className={cn(
                     'font-medium mono-num',
@@ -530,8 +532,18 @@ export function TransactionModal({
                   )}
                 >
                   {hints.projectedBudgetRemaining.isNegative()
-                    ? `${formatMoney(hints.projectedBudgetRemaining.abs(), hints.budgetCurrency)} over`
-                    : `${formatMoney(hints.projectedBudgetRemaining, hints.budgetCurrency)} left`}
+                    ? t('transactions.budgetOver', {
+                        amount: formatMoney(
+                          hints.projectedBudgetRemaining.abs(),
+                          hints.budgetCurrency,
+                        ),
+                      })
+                    : t('transactions.budgetLeft', {
+                        amount: formatMoney(
+                          hints.projectedBudgetRemaining,
+                          hints.budgetCurrency,
+                        ),
+                      })}
                   {hints.projectedBudgetPercentage !== null &&
                     ` (${hints.projectedBudgetPercentage}%)`}
                 </span>
@@ -539,7 +551,7 @@ export function TransactionModal({
             )}
 
           {hints.currentAccountBalance === null && !hints.budgetName && (
-            <p>Select an account and enter an amount to preview balance impact.</p>
+            <p>{t('transactions.impactPlaceholder')}</p>
           )}
         </div>
 
@@ -556,7 +568,7 @@ export function TransactionModal({
             ) : (
               <ChevronDown className="size-3.5" aria-hidden="true" />
             )}
-            <span>More details</span>
+            <span>{t('transactions.moreDetails')}</span>
           </button>
         </div>
 
@@ -565,14 +577,14 @@ export function TransactionModal({
             {/* Merchant & Location */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Input
-                label="Merchant"
-                placeholder="e.g. Highlands Coffee"
+                label={t('transactions.merchant')}
+                placeholder={t('transactions.merchantPlaceholder')}
                 error={errors.merchant?.message}
                 {...register('merchant')}
               />
               <Input
-                label="Location"
-                placeholder="e.g. District 1, HCMC"
+                label={t('transactions.location')}
+                placeholder={t('transactions.locationPlaceholder')}
                 error={errors.location?.message}
                 {...register('location')}
               />
@@ -584,12 +596,12 @@ export function TransactionModal({
                 htmlFor={`${formId}-description`}
                 className="mb-1.5 block text-sm font-medium text-foreground"
               >
-                Notes / Description
+                {t('transactions.notesLabel')}
               </label>
               <textarea
                 id={`${formId}-description`}
                 rows={2}
-                placeholder="Optional details about this transaction..."
+                placeholder={t('transactions.notesPlaceholder')}
                 className="w-full rounded-lg border border-input-border bg-card px-3.5 py-2 text-base sm:text-[15px] text-foreground placeholder:text-muted-foreground transition-[border-color,box-shadow] duration-180 ease-out focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 {...register('description')}
               />

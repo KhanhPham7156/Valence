@@ -27,7 +27,10 @@ export const TIMEZONE_OPTIONS: readonly CuratedOption[] = [
   { value: 'Asia/Tokyo', label: 'Asia/Tokyo (GMT+9)' },
 ];
 
-function isValidHttpUrl(value: string): boolean {
+function isValidAvatarUrl(value: string): boolean {
+  if (value.startsWith('/api/v1/users/avatars/')) {
+    return true;
+  }
   try {
     const parsed = new URL(value);
     return parsed.protocol === 'http:' || parsed.protocol === 'https:';
@@ -52,8 +55,8 @@ export const profileSchema = z.object({
     .trim()
     .max(500, 'Avatar URL must not exceed 500 characters')
     .refine(
-      (value) => value.length === 0 || isValidHttpUrl(value),
-      'Avatar URL must start with http:// or https://',
+      (value) => value.length === 0 || isValidAvatarUrl(value),
+      'Avatar URL must start with http://, https://, or /api/v1/users/avatars/',
     )
     .optional(),
   defaultCurrency: z

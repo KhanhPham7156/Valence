@@ -18,10 +18,17 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton';
 import { transactionsApi } from '@/features/transactions/api/transactionsApi';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import { formatMoney, formatSignedMoney, toDecimal } from '@/lib/money';
 import type { Account, AccountType } from '@/types/domain';
 import { accountsApi } from '../api/accountsApi';
-import { ACCOUNT_TYPE_LABELS } from '../utils/accountUtils';
+
+const ACCOUNT_TYPE_LABEL_KEYS: Record<AccountType, TranslationKey> = {
+  CASH: 'accountType.CASH',
+  BANK: 'accountType.BANK',
+  E_WALLET: 'accountType.E_WALLET',
+  CREDIT_CARD: 'accountType.CREDIT_CARD',
+};
 
 export interface AccountDetailDrawerProps {
   open: boolean;
@@ -57,23 +64,23 @@ function AccountTypeIcon({ type }: { type: AccountType }) {
   }
 }
 
-function formatDateTime(value: string): string {
+function formatDateTime(value: string, locale: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
 }
 
-function formatTxDate(value: string): string {
+function formatTxDate(value: string, locale: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
     return value.slice(0, 10);
   }
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(locale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -87,6 +94,7 @@ export function AccountDetailDrawer({
   onClose,
   onEdit,
 }: AccountDetailDrawerProps) {
+  const { t, locale } = useTranslation();
   const titleId = useId();
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -243,10 +251,10 @@ export function AccountDetailDrawer({
               id={titleId}
               className="truncate text-lg font-semibold text-card-foreground"
             >
-              {account?.name ?? 'Account Details'}
+              {account?.name ?? t('accounts.drawerDefaultTitle')}
             </h2>
             <p id={descriptionId} className="text-xs text-muted-foreground">
-              Balances, metadata, and latest transactions for this account.
+              {t('accounts.drawerDesc')}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
@@ -257,13 +265,13 @@ export function AccountDetailDrawer({
                 leftIcon={<Pencil className="size-3.5" />}
                 onClick={() => onEdit(account)}
               >
-                Edit
+                {t('common.edit')}
               </Button>
             )}
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Close account details"
+              aria-label={t('accounts.drawerCloseAria')}
               onClick={onClose}
             >
               <X className="size-4" />
@@ -280,15 +288,15 @@ export function AccountDetailDrawer({
           ) : accountQuery.isError ? (
             <EmptyState
               variant="error"
-              title="Could not load account details"
-              description="The account information is temporarily unavailable."
+              title={t('accounts.drawerErrorTitle')}
+              description={t('accounts.drawerErrorDesc')}
               action={
                 <Button
                   variant="secondary"
                   size="sm"
                   onClick={() => accountQuery.refetch()}
                 >
-                  Retry
+                  {t('common.retry')}
                 </Button>
               }
             />
@@ -308,19 +316,19 @@ export function AccountDetailDrawer({
                       variant="muted"
                       icon={<AccountTypeIcon type={account.type} />}
                     >
-                      {ACCOUNT_TYPE_LABELS[account.type]}
+                      {t(ACCOUNT_TYPE_LABEL_KEYS[account.type])}
                     </Badge>
                     <Badge variant="transfer">{currency}</Badge>
                   </div>
                   <Badge variant={account.isActive ? 'income' : 'warning'}>
-                    {account.isActive ? 'Active' : 'Inactive'}
+                    {account.isActive ? t('common.active') : t('common.inactive')}
                   </Badge>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 pt-1">
                   <div>
                     <p className="text-xs font-medium text-muted-foreground">
-                      Current Balance
+                      {t('accounts.currentBalance')}
                     </p>
                     <p
                       className={`mono-num mt-0.5 text-xl font-bold ${
@@ -334,7 +342,7 @@ export function AccountDetailDrawer({
                   </div>
                   <div>
                     <p className="text-xs font-medium text-muted-foreground">
-                      Initial Balance
+                      {t('accounts.initialBalance')}
                     </p>
                     <p className="mono-num mt-0.5 text-base font-semibold text-foreground">
                       {formatMoney(account.initialBalance, currency)}
@@ -344,15 +352,15 @@ export function AccountDetailDrawer({
 
                 <dl className="grid grid-cols-1 gap-2 border-t border-border pt-3 text-xs sm:grid-cols-2">
                   <div>
-                    <dt className="text-muted-foreground">Created</dt>
+                    <dt className="text-muted-foreground">{t('accounts.created')}</dt>
                     <dd className="mt-0.5 font-medium text-foreground">
-                      {formatDateTime(account.createdAt)}
+                      {formatDateTime(account.createdAt, locale)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Last Updated</dt>
+                    <dt className="text-muted-foreground">{t('accounts.lastUpdated')}</dt>
                     <dd className="mt-0.5 font-medium text-foreground">
-                      {formatDateTime(account.updatedAt)}
+                      {formatDateTime(account.updatedAt, locale)}
                     </dd>
                   </div>
                 </dl>
@@ -364,13 +372,13 @@ export function AccountDetailDrawer({
                     id="drawer-recent-tx-heading"
                     className="text-sm font-semibold text-foreground"
                   >
-                    Recent Transactions
+                    {t('accounts.recentTransactions')}
                   </h3>
                   <Link
                     to={`/transactions?accountId=${account.id}`}
                     className="inline-flex min-h-11 sm:min-h-9 items-center gap-1 rounded-sm text-xs font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
-                    View all transactions
+                    {t('accounts.viewAllTransactions')}
                     <ChevronRight className="size-3.5" aria-hidden="true" />
                   </Link>
                 </div>
@@ -380,21 +388,21 @@ export function AccountDetailDrawer({
                 ) : transactionsQuery.isError ? (
                   <EmptyState
                     variant="error"
-                    title="Could not load transactions"
-                    description="Recent activity could not be fetched right now."
+                    title={t('transactions.errorTitle')}
+                    description={t('accounts.drawerTxErrorDesc')}
                     action={
                       <Button
                         variant="secondary"
                         size="sm"
                         onClick={() => transactionsQuery.refetch()}
                       >
-                        Retry
+                        {t('common.retry')}
                       </Button>
                     }
                   />
                 ) : recentTransactions.length === 0 ? (
                   <div className="rounded-md border border-border bg-muted/20 px-4 py-6 text-center text-sm text-muted-foreground">
-                    No transactions recorded for this account yet.
+                    {t('accounts.drawerTxEmpty')}
                   </div>
                 ) : (
                   <ul className="divide-y divide-border rounded-md border border-border bg-card">
@@ -428,7 +436,7 @@ export function AccountDetailDrawer({
                                 {tx.merchant || tx.description || tx.categoryName}
                               </p>
                               <p className="truncate text-xs text-muted-foreground">
-                                {tx.categoryName} · {formatTxDate(tx.transactionDate)}
+                                {tx.categoryName} · {formatTxDate(tx.transactionDate, locale)}
                               </p>
                             </div>
                           </div>

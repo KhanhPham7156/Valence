@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Shield, Tags, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { Badge, Card } from '@/components/ui';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { AdminAccountsTab } from '../components/AdminAccountsTab';
 import { AdminCategoriesTab } from '../components/AdminCategoriesTab';
@@ -10,17 +11,18 @@ type AdminTabId = 'users' | 'accounts' | 'categories';
 
 interface AdminTabDef {
   id: AdminTabId;
-  label: string;
+  labelKey: TranslationKey;
   icon: LucideIcon;
 }
 
 const ADMIN_TABS: readonly AdminTabDef[] = [
-  { id: 'users', label: 'Users', icon: Users },
-  { id: 'accounts', label: 'Accounts', icon: Wallet },
-  { id: 'categories', label: 'Default Categories', icon: Tags },
+  { id: 'users', labelKey: 'admin.tabUsers', icon: Users },
+  { id: 'accounts', labelKey: 'admin.tabAccounts', icon: Wallet },
+  { id: 'categories', labelKey: 'admin.tabCategories', icon: Tags },
 ];
 
 export function AdminPage() {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<AdminTabId>('users');
   const tabRefs = useRef<Partial<Record<AdminTabId, HTMLButtonElement | null>>>(
     {},
@@ -56,22 +58,21 @@ export function AdminPage() {
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-bold tracking-tight text-card-foreground">
-                Admin Console
+                {t('admin.title')}
               </h1>
               <Badge variant="transfer" icon={<Shield />}>
                 ROLE_ADMIN
               </Badge>
             </div>
             <p className="text-sm text-muted-foreground">
-              Manage user access, recover soft-deleted accounts, and maintain
-              system default categories.
+              {t('admin.subtitle')}
             </p>
           </div>
         </div>
 
         <div
           role="tablist"
-          aria-label="Admin console sections"
+          aria-label={t('admin.tabsAria')}
           className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4"
         >
           {ADMIN_TABS.map((tab, index) => {
@@ -103,7 +104,7 @@ export function AdminPage() {
                 )}
               >
                 <Icon className="size-4 shrink-0" aria-hidden="true" />
-                <span>{tab.label}</span>
+                <span>{t(tab.labelKey)}</span>
               </button>
             );
           })}

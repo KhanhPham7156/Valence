@@ -22,6 +22,7 @@ import {
   SkeletonTableRows,
 } from '@/components/ui';
 import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
+import { useTranslation } from '@/i18n';
 import { useAuthStore } from '@/stores/authStore';
 import { useToastStore } from '@/stores/toastStore';
 import type { AdminUser } from '@/types/domain';
@@ -39,15 +40,19 @@ type PendingUserAction =
   | { type: 'enable'; user: AdminUser }
   | { type: 'delete'; user: AdminUser };
 
-function formatDateTime(value: string | null): string {
+function formatDateTime(
+  value: string | null,
+  locale: string,
+  neverLabel: string,
+): string {
   if (!value) {
-    return 'Never';
+    return neverLabel;
   }
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) {
     return value;
   }
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(locale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -55,6 +60,7 @@ function formatDateTime(value: string | null): string {
 }
 
 export function AdminUsersTab() {
+  const { t, locale } = useTranslation();
   const queryClient = useQueryClient();
   const currentUser = useAuthStore((state) => state.user);
   const showToast = useToastStore((state) => state.showToast);
@@ -105,20 +111,20 @@ export function AdminUsersTab() {
       await queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
       setPendingAction(null);
       setActionError(null);
-      const verb =
+      const key =
         action.type === 'disable'
-          ? 'disabled'
+          ? 'admin.userDisabledToast'
           : action.type === 'enable'
-            ? 'enabled'
-            : 'soft-deleted';
+            ? 'admin.userEnabledToast'
+            : 'admin.userDeletedToast';
       showToast({
-        message: `User "${action.user.username}" has been ${verb}.`,
+        message: t(key, { username: action.user.username }),
         variant: 'success',
       });
     },
     onError: (error) => {
       setActionError(
-        extractApiErrorMessage(error, 'Failed to update user status.'),
+        extractApiErrorMessage(error, t('admin.userStatusError')),
       );
     },
   });
@@ -134,13 +140,13 @@ export function AdminUsersTab() {
       setRestoreError(null);
       setRestoreOpen(false);
       showToast({
-        message: `User #${userId} has been restored and reactivated.`,
+        message: t('admin.userRestoredToast', { id: userId }),
         variant: 'success',
       });
     },
     onError: (error) => {
       setRestoreError(
-        extractApiErrorMessage(error, 'Failed to restore user. Verify the user ID exists.'),
+        extractApiErrorMessage(error, t('admin.userRestoreError')),
       );
     },
   });
@@ -182,22 +188,22 @@ export function AdminUsersTab() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="grid flex-1 gap-3 sm:grid-cols-2 lg:max-w-2xl">
             <Input
-              label="Search users"
-              placeholder="Search by ID, username, email, or name..."
+              label={t('admin.searchUsers')}
+              placeholder={t('admin.searchUsersPlaceholder')}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               leftSlot={<Search className="size-4" aria-hidden="true" />}
             />
             <Select
-              label="Status"
+              label={t('common.status')}
               value={statusFilter}
               onChange={(event) =>
                 setStatusFilter(event.target.value as AdminUserStatusFilter)
               }
               options={[
-                { value: 'ALL', label: `All active & disabled (${totalCount})` },
-                { value: 'ACTIVE', label: `Active (${activeCount})` },
-                { value: 'DISABLED', label: `Disabled (${disabledCount})` },
+                { value: 'ALL', label: t('admin.allUsersCount', { count: totalCount }) },
+                { value: 'ACTIVE', label: t('admin.activeUsersCount', { count: activeCount }) },
+                { value: 'DISABLED', label: t('admin.disabledUsersCount', { count: disabledCount }) },
               ]}
             />
           </div>
@@ -208,7 +214,7 @@ export function AdminUsersTab() {
               onClick={openRestoreModal}
               leftIcon={<RotateCcw className="size-4" />}
             >
-              Restore User by ID
+              {t('admin.restoreUserById')}
             </Button>
           </div>
         </div>
@@ -219,25 +225,27 @@ export function AdminUsersTab() {
       ) : usersQuery.isError ? (
         <EmptyState
           variant="error"
-          title="Unable to load users"
+          title={t('admin.usersErrorTitle')}
           description={extractApiErrorMessage(
             usersQuery.error,
-            'An error occurred while fetching system users.',
+            t('admin.usersErrorDesc'),
           )}
           action={
-            <Button onClick={() => void usersQuery.refetch()}>Retry</Button>
+            <Button onClick={() => void usersQuery.refetch()}>
+              {t('common.retry')}
+            </Button>
           }
         />
       ) : filteredUsers.length === 0 ? (
         <EmptyState
           icon={<Users className="size-6" />}
           title={
-            totalCount === 0 ? 'No users found' : 'No users match your filters'
+            totalCount === 0 ? t('admin.noUsersFound') : t('admin.noUsersMatch')
           }
           description={
             totalCount === 0
-              ? 'Soft-deleted users can still be restored using their numeric user ID.'
-              : 'Try adjusting your search query or status filter.'
+              ? t('admin.noUsersEmptyDesc')
+              : t('admin.noUsersFilterDesc')
           }
           action={
             totalCount > 0 ? (
@@ -248,7 +256,7 @@ export function AdminUsersTab() {
                   setStatusFilter('ALL');
                 }}
               >
-                Clear Filters
+                {t('common.clearFilters')}
               </Button>
             ) : undefined
           }
@@ -259,7 +267,7 @@ export function AdminUsersTab() {
           <div className="hidden overflow-x-auto rounded-md border border-border bg-card sm:block">
             <table className="w-full border-collapse text-left text-sm">
               <caption className="sr-only">
-                System users management table
+                {t('admin.tabUsers')}
               </caption>
               <thead className="border-b border-border bg-muted/50 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 <tr>
@@ -267,22 +275,22 @@ export function AdminUsersTab() {
                     ID
                   </th>
                   <th scope="col" className="px-4 py-3">
-                    User
+                    {t('admin.userCol')}
                   </th>
                   <th scope="col" className="px-4 py-3">
-                    Role
+                    {t('admin.roleCol')}
                   </th>
                   <th scope="col" className="px-4 py-3">
-                    Currency
+                    {t('common.currency')}
                   </th>
                   <th scope="col" className="px-4 py-3">
-                    Status
+                    {t('common.status')}
                   </th>
                   <th scope="col" className="px-4 py-3">
-                    Last Login
+                    {t('admin.lastLoginCol')}
                   </th>
                   <th scope="col" className="px-4 py-3 text-right">
-                    Actions
+                    {t('common.actions')}
                   </th>
                 </tr>
               </thead>
@@ -305,7 +313,7 @@ export function AdminUsersTab() {
                             {user.username}
                           </span>
                           {isSelf && (
-                            <Badge variant="transfer">You</Badge>
+                            <Badge variant="transfer">{t('common.you')}</Badge>
                           )}
                         </div>
                         <div className="text-xs text-muted-foreground">
@@ -324,16 +332,16 @@ export function AdminUsersTab() {
                       <td className="px-4 py-3">
                         {user.isActive ? (
                           <Badge variant="income" icon={<CheckCircle2 />}>
-                            Active
+                            {t('common.active')}
                           </Badge>
                         ) : (
                           <Badge variant="warning" icon={<Ban />}>
-                            Disabled
+                            {t('common.disabled')}
                           </Badge>
                         )}
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground mono-num">
-                        {formatDateTime(user.lastLoginAt)}
+                        {formatDateTime(user.lastLoginAt, locale, t('common.never'))}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-2">
@@ -343,16 +351,14 @@ export function AdminUsersTab() {
                               size="sm"
                               disabled={isSelf}
                               title={
-                                isSelf
-                                  ? 'Cannot disable your own signed-in admin account'
-                                  : undefined
+                                isSelf ? t('admin.cannotDisableSelf') : undefined
                               }
                               leftIcon={<Ban className="size-3.5" />}
                               onClick={() =>
                                 openActionModal({ type: 'disable', user })
                               }
                             >
-                              Disable
+                              {t('admin.disable')}
                             </Button>
                           ) : (
                             <Button
@@ -363,7 +369,7 @@ export function AdminUsersTab() {
                                 openActionModal({ type: 'enable', user })
                               }
                             >
-                              Enable
+                              {t('admin.enable')}
                             </Button>
                           )}
                           <Button
@@ -371,16 +377,14 @@ export function AdminUsersTab() {
                             size="sm"
                             disabled={isSelf}
                             title={
-                              isSelf
-                                ? 'Cannot soft-delete your own signed-in admin account'
-                                : undefined
+                              isSelf ? t('admin.cannotDeleteSelf') : undefined
                             }
                             leftIcon={<Trash2 className="size-3.5" />}
                             onClick={() =>
                               openActionModal({ type: 'delete', user })
                             }
                           >
-                            Soft Delete
+                            {t('admin.softDelete')}
                           </Button>
                         </div>
                       </td>
@@ -408,7 +412,7 @@ export function AdminUsersTab() {
                         <span className="truncate font-semibold text-foreground">
                           {user.username}
                         </span>
-                        {isSelf && <Badge variant="transfer">You</Badge>}
+                        {isSelf && <Badge variant="transfer">{t('common.you')}</Badge>}
                       </div>
                       <p className="truncate text-xs text-muted-foreground">
                         {user.email}
@@ -421,11 +425,11 @@ export function AdminUsersTab() {
                     </div>
                     {user.isActive ? (
                       <Badge variant="income" icon={<CheckCircle2 />}>
-                        Active
+                        {t('common.active')}
                       </Badge>
                     ) : (
                       <Badge variant="warning" icon={<Ban />}>
-                        Disabled
+                        {t('common.disabled')}
                       </Badge>
                     )}
                   </div>
@@ -435,10 +439,11 @@ export function AdminUsersTab() {
                       {user.role}
                     </Badge>
                     <span className="mono-num">
-                      Currency: {user.defaultCurrency}
+                      {t('common.currency')}: {user.defaultCurrency}
                     </span>
                     <span className="mono-num">
-                      Last login: {formatDateTime(user.lastLoginAt)}
+                      {t('admin.lastLoginCol')}:{' '}
+                      {formatDateTime(user.lastLoginAt, locale, t('common.never'))}
                     </span>
                   </div>
 
@@ -450,16 +455,14 @@ export function AdminUsersTab() {
                         className="flex-1"
                         disabled={isSelf}
                         title={
-                          isSelf
-                            ? 'Cannot disable your own signed-in admin account'
-                            : undefined
+                          isSelf ? t('admin.cannotDisableSelf') : undefined
                         }
                         leftIcon={<Ban className="size-3.5" />}
                         onClick={() =>
                           openActionModal({ type: 'disable', user })
                         }
                       >
-                        Disable
+                        {t('admin.disable')}
                       </Button>
                     ) : (
                       <Button
@@ -471,7 +474,7 @@ export function AdminUsersTab() {
                           openActionModal({ type: 'enable', user })
                         }
                       >
-                        Enable
+                        {t('admin.enable')}
                       </Button>
                     )}
                     <Button
@@ -480,14 +483,12 @@ export function AdminUsersTab() {
                       className="flex-1"
                       disabled={isSelf}
                       title={
-                        isSelf
-                          ? 'Cannot soft-delete your own signed-in admin account'
-                          : undefined
+                        isSelf ? t('admin.cannotDeleteSelf') : undefined
                       }
                       leftIcon={<Trash2 className="size-3.5" />}
                       onClick={() => openActionModal({ type: 'delete', user })}
                     >
-                      Soft Delete
+                      {t('admin.softDelete')}
                     </Button>
                   </div>
                 </Card>
@@ -504,16 +505,16 @@ export function AdminUsersTab() {
         size="sm"
         title={
           pendingAction?.type === 'disable'
-            ? `Disable user "${pendingAction.user.username}"?`
+            ? t('admin.disableUserTitle', { username: pendingAction.user.username })
             : pendingAction?.type === 'enable'
-              ? `Enable user "${pendingAction.user.username}"?`
+              ? t('admin.enableUserTitle', { username: pendingAction.user.username })
               : pendingAction
-                ? `Soft-delete user "${pendingAction.user.username}"?`
-                : 'Confirm action'
+                ? t('admin.deleteUserTitle', { username: pendingAction.user.username })
+                : t('admin.confirmAction')
         }
         description={
           pendingAction
-            ? `Account #${pendingAction.user.id} (${pendingAction.user.email})`
+            ? `#${pendingAction.user.id} (${pendingAction.user.email})`
             : undefined
         }
         footer={
@@ -524,7 +525,7 @@ export function AdminUsersTab() {
                 onClick={closeActionModal}
                 disabled={userMutation.isPending}
               >
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button
                 variant={
@@ -534,10 +535,10 @@ export function AdminUsersTab() {
                 onClick={() => userMutation.mutate(pendingAction)}
               >
                 {pendingAction.type === 'disable'
-                  ? 'Disable User'
+                  ? t('admin.disableUserBtn')
                   : pendingAction.type === 'enable'
-                    ? 'Enable User'
-                    : 'Soft Delete User'}
+                    ? t('admin.enableUserBtn')
+                    : t('admin.deleteUserBtn')}
               </Button>
             </>
           )
@@ -556,22 +557,13 @@ export function AdminUsersTab() {
 
             {pendingAction.type === 'disable' && (
               <p className="text-muted-foreground">
-                Disabling{' '}
-                <span className="font-semibold text-foreground">
-                  {pendingAction.user.username}
-                </span>{' '}
-                immediately revokes all active refresh tokens and prevents new
-                sign-ins until re-enabled.
+                {t('admin.disableUserDesc', { username: pendingAction.user.username })}
               </p>
             )}
 
             {pendingAction.type === 'enable' && (
               <p className="text-muted-foreground">
-                Enabling{' '}
-                <span className="font-semibold text-foreground">
-                  {pendingAction.user.username}
-                </span>{' '}
-                restores their ability to sign in to the application.
+                {t('admin.enableUserDesc', { username: pendingAction.user.username })}
               </p>
             )}
 
@@ -579,13 +571,7 @@ export function AdminUsersTab() {
               <div className="flex items-start gap-2.5 rounded-md border border-destructive/40 bg-expense-subtle p-3 text-expense">
                 <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <p>
-                  Soft-deleting{' '}
-                  <span className="font-semibold">
-                    {pendingAction.user.username}
-                  </span>{' '}
-                  deactivates the user, revokes all refresh tokens, and removes
-                  them from the active user list. You can recover them later via{' '}
-                  <span className="font-semibold">Restore User by ID</span>.
+                  {t('admin.deleteUserDesc', { username: pendingAction.user.username })}
                 </p>
               </div>
             )}
@@ -599,8 +585,8 @@ export function AdminUsersTab() {
         onClose={closeRestoreModal}
         isDirty={isDirty}
         size="sm"
-        title="Restore User by ID"
-        description="Restore a soft-deleted user account and reactivate access."
+        title={t('admin.restoreUserById')}
+        description={t('admin.restoreUserDesc')}
         footer={
           <>
             <Button
@@ -608,7 +594,7 @@ export function AdminUsersTab() {
               onClick={closeRestoreModal}
               disabled={restoreMutation.isPending}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               type="submit"
@@ -616,7 +602,7 @@ export function AdminUsersTab() {
               loading={restoreMutation.isPending}
               leftIcon={<RotateCcw className="size-4" />}
             >
-              Restore User
+              {t('admin.restoreUserBtn')}
             </Button>
           </>
         }
@@ -640,12 +626,12 @@ export function AdminUsersTab() {
           )}
 
           <Input
-            label="User ID"
+            label={t('admin.userIdLabel')}
             required
             inputMode="numeric"
             placeholder="e.g. 42"
             className="mono-num"
-            hint="Enter the numeric ID of the soft-deleted user (soft-deleted users are excluded from GET /admin/users)."
+            hint={t('admin.userIdHint')}
             error={errors.userId?.message}
             {...register('userId')}
           />

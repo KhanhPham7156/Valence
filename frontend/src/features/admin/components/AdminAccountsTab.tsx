@@ -17,16 +17,17 @@ import {
   SkeletonTableRows,
 } from '@/components/ui';
 import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import { formatMoney } from '@/lib/money';
 import { useToastStore } from '@/stores/toastStore';
 import type { AccountType, AdminAccount } from '@/types/domain';
 import { adminApi } from '../api/adminApi';
 
-const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
-  CASH: 'Cash',
-  BANK: 'Bank',
-  E_WALLET: 'E-Wallet',
-  CREDIT_CARD: 'Credit Card',
+const ACCOUNT_TYPE_LABEL_KEYS: Record<AccountType, TranslationKey> = {
+  CASH: 'accountType.CASH',
+  BANK: 'accountType.BANK',
+  E_WALLET: 'accountType.E_WALLET',
+  CREDIT_CARD: 'accountType.CREDIT_CARD',
 };
 
 function isHttpStatus(error: unknown, status: number): boolean {
@@ -38,6 +39,7 @@ function isHttpStatus(error: unknown, status: number): boolean {
 }
 
 export function AdminAccountsTab() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const showToast = useToastStore((state) => state.showToast);
 
@@ -86,13 +88,13 @@ export function AdminAccountsTab() {
       setRestoreTarget(null);
       setRestoreError(null);
       showToast({
-        message: `Account "${restoredName}" has been restored.`,
+        message: t('admin.accountRestoredToast', { name: restoredName }),
         variant: 'success',
       });
     },
     onError: (error) => {
       setRestoreError(
-        extractApiErrorMessage(error, 'Failed to restore account.'),
+        extractApiErrorMessage(error, t('admin.accountRestoreError')),
       );
     },
   });
@@ -126,11 +128,11 @@ export function AdminAccountsTab() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="grid flex-1 gap-3 sm:grid-cols-2 lg:max-w-2xl">
             <Select
-              label="Filter by user"
+              label={t('admin.filterByUser')}
               value={userSelectValue}
               onChange={(event) => setUserIdInput(event.target.value)}
               options={[
-                { value: '', label: 'All users' },
+                { value: '', label: t('admin.allUsersOption') },
                 ...(usersQuery.data ?? []).map((user) => ({
                   value: String(user.id),
                   label: `${user.username} (#${user.id})`,
@@ -138,7 +140,7 @@ export function AdminAccountsTab() {
               ]}
             />
             <Input
-              label="Or filter by numeric User ID"
+              label={t('admin.filterByUserId')}
               inputMode="numeric"
               placeholder="e.g. 12"
               className="mono-num"
@@ -146,7 +148,7 @@ export function AdminAccountsTab() {
               onChange={(event) => setUserIdInput(event.target.value)}
               error={
                 !isUserIdFormatValid
-                  ? 'Enter a positive integer User ID'
+                  ? t('admin.invalidUserIdError')
                   : undefined
               }
             />
@@ -160,12 +162,12 @@ export function AdminAccountsTab() {
                 onChange={(event) => setIncludeDeleted(event.target.checked)}
                 className="size-4 accent-accent cursor-pointer"
               />
-              <span>Include deleted accounts</span>
+              <span>{t('admin.includeDeletedAccounts')}</span>
             </label>
 
             {(trimmedUserId !== '' || includeDeleted) && (
               <Button variant="ghost" size="sm" onClick={clearFilters}>
-                Reset
+                {t('common.reset')}
               </Button>
             )}
           </div>
@@ -175,11 +177,11 @@ export function AdminAccountsTab() {
       {!isUserIdFormatValid ? (
         <EmptyState
           variant="error"
-          title="Invalid User ID filter"
-          description="User ID must be a positive whole number."
+          title={t('admin.invalidUserIdTitle')}
+          description={t('admin.invalidUserIdDesc')}
           action={
             <Button variant="secondary" onClick={() => setUserIdInput('')}>
-              Clear User ID
+              {t('admin.clearUserId')}
             </Button>
           }
         />
@@ -188,20 +190,24 @@ export function AdminAccountsTab() {
       ) : accountsQuery.isError ? (
         <EmptyState
           variant="error"
-          title={is404 ? 'User not found' : 'Unable to load accounts'}
+          title={
+            is404 ? t('admin.userNotFoundTitle') : t('admin.accountsErrorTitle')
+          }
           description={extractApiErrorMessage(
             accountsQuery.error,
             is404
-              ? `No user exists with ID #${parsedUserId}.`
-              : 'An error occurred while fetching system accounts.',
+              ? t('admin.userNotFoundDesc', { id: parsedUserId ?? '' })
+              : t('admin.accountsErrorDesc'),
           )}
           action={
-            <Button onClick={() => void accountsQuery.refetch()}>Retry</Button>
+            <Button onClick={() => void accountsQuery.refetch()}>
+              {t('common.retry')}
+            </Button>
           }
           secondaryAction={
             parsedUserId !== undefined ? (
               <Button variant="secondary" onClick={clearFilters}>
-                Clear Filter
+                {t('admin.clearFilter')}
               </Button>
             ) : undefined
           }
@@ -209,11 +215,11 @@ export function AdminAccountsTab() {
       ) : accounts.length === 0 ? (
         <EmptyState
           icon={<Wallet className="size-6" />}
-          title="No accounts found"
+          title={t('admin.noAccountsFound')}
           description={
             includeDeleted
-              ? 'No active or soft-deleted accounts matched the current filter.'
-              : 'No active accounts matched the current filter. Enable "Include deleted accounts" to inspect soft-deleted accounts.'
+              ? t('admin.noAccountsDeletedDesc')
+              : t('admin.noAccountsActiveDesc')
           }
           action={
             !includeDeleted ? (
@@ -221,7 +227,7 @@ export function AdminAccountsTab() {
                 variant="secondary"
                 onClick={() => setIncludeDeleted(true)}
               >
-                Include Deleted Accounts
+                {t('admin.includeDeletedAccounts')}
               </Button>
             ) : undefined
           }
@@ -232,7 +238,7 @@ export function AdminAccountsTab() {
           <div className="hidden overflow-x-auto rounded-md border border-border bg-card sm:block">
             <table className="w-full border-collapse text-left text-sm">
               <caption className="sr-only">
-                System accounts administration table
+                {t('admin.tabAccounts')}
               </caption>
               <thead className="border-b border-border bg-muted/50 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 <tr>
@@ -240,25 +246,25 @@ export function AdminAccountsTab() {
                     ID
                   </th>
                   <th scope="col" className="px-4 py-3">
-                    Account
+                    {t('common.account')}
                   </th>
                   <th scope="col" className="px-4 py-3">
-                    Owner
+                    {t('admin.ownerCol')}
                   </th>
                   <th scope="col" className="px-4 py-3">
-                    Type
+                    {t('common.type')}
                   </th>
                   <th scope="col" className="px-4 py-3 text-right">
-                    Current Balance
+                    {t('accounts.currentBalance')}
                   </th>
                   <th scope="col" className="px-4 py-3 text-right">
-                    Initial Balance
+                    {t('accounts.initialBalance')}
                   </th>
                   <th scope="col" className="px-4 py-3">
-                    Status
+                    {t('common.status')}
                   </th>
                   <th scope="col" className="px-4 py-3 text-right">
-                    Actions
+                    {t('common.actions')}
                   </th>
                 </tr>
               </thead>
@@ -283,13 +289,13 @@ export function AdminAccountsTab() {
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">
                         <span className="font-medium text-foreground mono-num">
-                          User #{account.userId}
+                          #{account.userId}
                         </span>
                         {ownerName && <div>@{ownerName}</div>}
                       </td>
                       <td className="px-4 py-3">
                         <Badge variant="transfer">
-                          {ACCOUNT_TYPE_LABELS[account.type]}
+                          {t(ACCOUNT_TYPE_LABEL_KEYS[account.type])}
                         </Badge>
                       </td>
                       <td className="px-4 py-3 text-right font-semibold text-foreground mono-num">
@@ -301,11 +307,11 @@ export function AdminAccountsTab() {
                       <td className="px-4 py-3">
                         {account.isActive ? (
                           <Badge variant="income" icon={<CheckCircle2 />}>
-                            Active
+                            {t('common.active')}
                           </Badge>
                         ) : (
                           <Badge variant="expense" icon={<ArchiveX />}>
-                            Deleted
+                            {t('common.deleted')}
                           </Badge>
                         )}
                       </td>
@@ -320,7 +326,7 @@ export function AdminAccountsTab() {
                               setRestoreTarget(account);
                             }}
                           >
-                            Restore
+                            {t('common.restore')}
                           </Button>
                         ) : (
                           <span className="text-xs text-muted-foreground">
@@ -352,31 +358,31 @@ export function AdminAccountsTab() {
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground mono-num">
-                        User #{account.userId}
+                        #{account.userId}
                         {ownerName ? ` (@${ownerName})` : ''}
                       </p>
                     </div>
                     {account.isActive ? (
                       <Badge variant="income" icon={<CheckCircle2 />}>
-                        Active
+                        {t('common.active')}
                       </Badge>
                     ) : (
                       <Badge variant="expense" icon={<ArchiveX />}>
-                        Deleted
+                        {t('common.deleted')}
                       </Badge>
                     )}
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
                     <Badge variant="transfer">
-                      {ACCOUNT_TYPE_LABELS[account.type]}
+                      {t(ACCOUNT_TYPE_LABEL_KEYS[account.type])}
                     </Badge>
                     <div className="text-right">
                       <div className="text-sm font-semibold text-foreground mono-num">
                         {formatMoney(account.currentBalance, account.currencyCode)}
                       </div>
                       <div className="text-xs text-muted-foreground mono-num">
-                        Init:{' '}
+                        {t('accounts.initialBalance')}:{' '}
                         {formatMoney(account.initialBalance, account.currencyCode)}
                       </div>
                     </div>
@@ -393,7 +399,7 @@ export function AdminAccountsTab() {
                         setRestoreTarget(account);
                       }}
                     >
-                      Restore Account
+                      {t('admin.restoreAccountBtn')}
                     </Button>
                   )}
                 </Card>
@@ -414,12 +420,12 @@ export function AdminAccountsTab() {
         size="sm"
         title={
           restoreTarget
-            ? `Restore account "${restoreTarget.name}"?`
-            : 'Restore account'
+            ? t('admin.restoreAccountTitle', { name: restoreTarget.name })
+            : t('admin.restoreAccountDefaultTitle')
         }
         description={
           restoreTarget
-            ? `Account #${restoreTarget.id} · Owner User #${restoreTarget.userId}`
+            ? `#${restoreTarget.id} · #${restoreTarget.userId}`
             : undefined
         }
         footer={
@@ -433,14 +439,14 @@ export function AdminAccountsTab() {
                 }}
                 disabled={restoreMutation.isPending}
               >
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button
                 loading={restoreMutation.isPending}
                 leftIcon={<RotateCcw className="size-4" />}
                 onClick={() => restoreMutation.mutate(restoreTarget.id)}
               >
-                Restore Account
+                {t('admin.restoreAccountBtn')}
               </Button>
             </>
           )
@@ -457,19 +463,13 @@ export function AdminAccountsTab() {
               </div>
             )}
             <p>
-              Restoring{' '}
-              <span className="font-semibold text-foreground">
-                {restoreTarget.name}
-              </span>{' '}
-              clears its soft-deletion timestamp and marks the account active
-              again with current balance{' '}
-              <span className="font-semibold text-foreground mono-num">
-                {formatMoney(
+              {t('admin.restoreAccountDesc', {
+                name: restoreTarget.name,
+                balance: formatMoney(
                   restoreTarget.currentBalance,
                   restoreTarget.currencyCode,
-                )}
-              </span>
-              .
+                ),
+              })}
             </p>
           </div>
         )}

@@ -14,6 +14,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/Ca
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import { formatMoney, formatSignedMoney, toDecimal } from '@/lib/money';
 import type {
   Account,
@@ -27,11 +28,11 @@ export interface BalanceHistoryChartProps {
   defaultCurrency: string;
 }
 
-const INTERVAL_OPTIONS: { value: AnalyticsPeriod; label: string }[] = [
-  { value: 'DAILY', label: 'Daily' },
-  { value: 'WEEKLY', label: 'Weekly' },
-  { value: 'MONTHLY', label: 'Monthly' },
-  { value: 'YEARLY', label: 'Yearly' },
+const INTERVAL_OPTIONS: { value: AnalyticsPeriod; labelKey: TranslationKey }[] = [
+  { value: 'DAILY', labelKey: 'common.daily' },
+  { value: 'WEEKLY', labelKey: 'common.weekly' },
+  { value: 'MONTHLY', labelKey: 'common.monthly' },
+  { value: 'YEARLY', labelKey: 'common.yearly' },
 ];
 
 interface ChartDatum {
@@ -47,6 +48,8 @@ interface CustomTooltipProps {
 }
 
 function BalanceTooltip({ active, payload, currency }: CustomTooltipProps) {
+  const { t } = useTranslation();
+
   if (!active || !payload || payload.length === 0) {
     return null;
   }
@@ -61,25 +64,25 @@ function BalanceTooltip({ active, payload, currency }: CustomTooltipProps) {
       <p className="font-semibold text-card-foreground">{point.date}</p>
       <div className="mt-1.5 space-y-1">
         <div className="flex items-center justify-between gap-4">
-          <span className="text-muted-foreground">Balance</span>
+          <span className="text-muted-foreground">{t('dashboard.balance')}</span>
           <span className="mono-num font-semibold text-foreground">
             {formatMoney(point.balance, currency)}
           </span>
         </div>
         <div className="flex items-center justify-between gap-4">
-          <span className="text-muted-foreground">Income</span>
+          <span className="text-muted-foreground">{t('common.income')}</span>
           <span className="mono-num font-medium text-income">
             {formatSignedMoney(point.income, currency)}
           </span>
         </div>
         <div className="flex items-center justify-between gap-4">
-          <span className="text-muted-foreground">Expense</span>
+          <span className="text-muted-foreground">{t('common.expense')}</span>
           <span className="mono-num font-medium text-expense">
             {formatSignedMoney(toDecimal(point.expense).negated(), currency)}
           </span>
         </div>
         <div className="flex items-center justify-between gap-4 border-t border-border pt-1">
-          <span className="text-muted-foreground">Net Change</span>
+          <span className="text-muted-foreground">{t('dashboard.netChange')}</span>
           <span className="mono-num font-semibold text-foreground">
             {formatSignedMoney(point.netChange, currency)}
           </span>
@@ -93,6 +96,7 @@ export function BalanceHistoryChart({
   accounts,
   defaultCurrency,
 }: BalanceHistoryChartProps) {
+  const { t, locale } = useTranslation();
   const [selectedAccountId, setSelectedAccountId] = useState<string>('all');
   const [interval, setInterval] = useState<AnalyticsPeriod>('MONTHLY');
 
@@ -126,7 +130,7 @@ export function BalanceHistoryChart({
 
   const accountOptions = useMemo(
     () => [
-      { value: 'all', label: 'All Accounts' },
+      { value: 'all', label: t('dashboard.allAccounts') },
       ...accounts
         .filter((account) => account.isActive)
         .map((account) => ({
@@ -134,24 +138,28 @@ export function BalanceHistoryChart({
           label: account.name,
         })),
     ],
-    [accounts],
+    [accounts, t],
   );
 
   return (
     <Card>
       <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle>Balance History</CardTitle>
+          <CardTitle>{t('dashboard.balanceHistoryTitle')}</CardTitle>
           <CardDescription>
             {history
-              ? `${history.accountName ?? 'All Accounts'} · ${history.startDate} to ${history.endDate}`
-              : 'Track cumulative balance movement over time'}
+              ? t('dashboard.balanceHistoryDesc', {
+                  account: history.accountName ?? t('dashboard.allAccounts'),
+                  start: history.startDate,
+                  end: history.endDate,
+                })
+              : t('dashboard.balanceHistoryFallbackDesc')}
           </CardDescription>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Select
-            aria-label="Account scope for balance history"
+            aria-label={t('dashboard.accountScopeAria')}
             value={selectedAccountId}
             onChange={(e) => setSelectedAccountId(e.target.value)}
             options={accountOptions}
@@ -159,7 +167,7 @@ export function BalanceHistoryChart({
           />
           <div
             role="group"
-            aria-label="Balance history interval"
+            aria-label={t('dashboard.intervalAria')}
             className="inline-flex rounded-md border border-border bg-muted/60 p-0.5"
           >
             {INTERVAL_OPTIONS.map((opt) => {
@@ -176,7 +184,7 @@ export function BalanceHistoryChart({
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  {opt.label}
+                  {t(opt.labelKey)}
                 </button>
               );
             })}
@@ -187,19 +195,19 @@ export function BalanceHistoryChart({
       {history && (
         <div className="mb-4 grid grid-cols-1 gap-2 rounded-md border border-border bg-muted/35 p-3 text-xs sm:grid-cols-3">
           <div>
-            <span className="text-muted-foreground">Opening Balance</span>
+            <span className="text-muted-foreground">{t('dashboard.openingBalance')}</span>
             <p className="mono-num mt-0.5 font-semibold text-foreground">
               {formatMoney(history.openingBalance, currency)}
             </p>
           </div>
           <div>
-            <span className="text-muted-foreground">Closing Balance</span>
+            <span className="text-muted-foreground">{t('dashboard.closingBalance')}</span>
             <p className="mono-num mt-0.5 font-semibold text-foreground">
               {formatMoney(history.closingBalance, currency)}
             </p>
           </div>
           <div>
-            <span className="text-muted-foreground">Net Change</span>
+            <span className="text-muted-foreground">{t('dashboard.netChange')}</span>
             <p
               className={`mono-num mt-0.5 font-semibold ${
                 toDecimal(history.netChange).isPositive()
@@ -220,18 +228,18 @@ export function BalanceHistoryChart({
       ) : isError ? (
         <EmptyState
           variant="error"
-          title="Unable to load balance history"
-          description="Please retry to fetch your historical balance curve."
+          title={t('dashboard.balanceHistoryErrorTitle')}
+          description={t('dashboard.balanceHistoryErrorDesc')}
           action={
             <Button variant="secondary" size="sm" onClick={() => refetch()}>
-              Retry
+              {t('common.retry')}
             </Button>
           }
         />
       ) : chartData.length === 0 ? (
         <EmptyState
-          title="No balance history points yet"
-          description="Record transactions to visualize how your balance evolves over time."
+          title={t('dashboard.balanceHistoryEmptyTitle')}
+          description={t('dashboard.balanceHistoryEmptyDesc')}
         />
       ) : (
         <div
@@ -268,7 +276,7 @@ export function BalanceHistoryChart({
                 tickLine={false}
                 width={72}
                 tickFormatter={(val: number) =>
-                  new Intl.NumberFormat('en-US', {
+                  new Intl.NumberFormat(locale, {
                     notation: 'compact',
                     maximumFractionDigits: 1,
                   }).format(val)

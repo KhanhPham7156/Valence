@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { AlertCircle, AlertTriangle, ChevronRight } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
+import { useTranslation } from '@/i18n';
 import { formatMoney, toDecimal } from '@/lib/money';
 import type { BudgetAlert } from '@/types/domain';
 import { formatDaysRemaining } from '../utils/budgetUtils';
@@ -11,6 +12,8 @@ export interface BudgetAlertsBannerProps {
 }
 
 export function BudgetAlertsBanner({ alerts }: BudgetAlertsBannerProps) {
+  const { t } = useTranslation();
+
   if (alerts.length === 0) {
     return null;
   }
@@ -23,7 +26,7 @@ export function BudgetAlertsBanner({ alerts }: BudgetAlertsBannerProps) {
   return (
     <Card
       role="region"
-      aria-label="Budget alerts"
+      aria-label={t('budgets.activeAlerts')}
       className={
         exceededCount > 0
           ? 'border-expense/40 bg-expense-subtle/35'
@@ -38,19 +41,19 @@ export function BudgetAlertsBanner({ alerts }: BudgetAlertsBannerProps) {
             <AlertTriangle className="size-5 shrink-0 text-warning" aria-hidden="true" />
           )}
           <h2 className="text-base font-semibold text-foreground">
-            Active Budget Alerts ({alerts.length})
+            {t('budgets.activeAlertsBannerTitle', { count: alerts.length })}
           </h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {exceededCount > 0 && (
             <Badge variant="expense" icon={<AlertCircle className="size-3.5" />}>
-              <span className="mono-num">{exceededCount}</span> exceeded
+              {t('budgets.exceededCount', { count: exceededCount })}
             </Badge>
           )}
           {warningCount > 0 && (
             <Badge variant="warning" icon={<AlertTriangle className="size-3.5" />}>
-              <span className="mono-num">{warningCount}</span> warning
+              {t('budgets.warningCount', { count: warningCount })}
             </Badge>
           )}
         </div>
@@ -84,14 +87,14 @@ export function BudgetAlertsBanner({ alerts }: BudgetAlertsBannerProps) {
                       )
                     }
                   >
-                    {isExceeded ? 'Exceeded' : 'Warning'} ·{' '}
+                    {isExceeded ? t('budgets.exceeded') : t('budgets.warning')} ·{' '}
                     <span className="mono-num">{pct}%</span>
                   </Badge>
                   <span className="truncate font-semibold text-card-foreground">
                     {alert.name}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {alert.categoryName ?? 'All Expense Categories'} ·{' '}
+                    {alert.categoryName ?? t('budgets.allExpenseCategories')} ·{' '}
                     {formatDaysRemaining(alert.daysRemaining)}
                   </span>
                 </div>
@@ -110,17 +113,24 @@ export function BudgetAlertsBanner({ alerts }: BudgetAlertsBannerProps) {
                     }`}
                   >
                     {isExceeded
-                      ? `${formatMoney(toDecimal(alert.exceededAmount).abs(), alert.currencyCode)} over`
-                      : `${formatMoney(alert.remainingAmount, alert.currencyCode)} left`}
+                      ? t('transactions.budgetOver', {
+                          amount: formatMoney(
+                            toDecimal(alert.exceededAmount).abs(),
+                            alert.currencyCode,
+                          ),
+                        })
+                      : t('transactions.budgetLeft', {
+                          amount: formatMoney(alert.remainingAmount, alert.currencyCode),
+                        })}
                   </p>
                 </div>
 
                 <Link
                   to={transactionsHref}
-                  aria-label={`View transactions for ${alert.name}`}
+                  aria-label={alert.name}
                   className="inline-flex min-h-11 sm:min-h-9 items-center gap-1 rounded-sm px-2.5 text-xs font-semibold text-accent hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
-                  <span>Transactions</span>
+                  <span>{t('nav.transactions')}</span>
                   <ChevronRight className="size-4" aria-hidden="true" />
                 </Link>
               </div>
