@@ -165,7 +165,7 @@ jobs:
           fail-on-error: false
 
       - name: Upload JaCoCo coverage report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: backend-jacoco-report
