@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -36,7 +37,7 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(apiException, HttpStatus.FORBIDDEN);
     }
 
-    @ExceptionHandler({UsernameNotFoundException.class, org.springframework.security.core.userdetails.UsernameNotFoundException.class, ResourceNotFoundException.class})
+    @ExceptionHandler({UsernameNotFoundException.class, org.springframework.security.core.userdetails.UsernameNotFoundException.class, ResourceNotFoundException.class, AvatarNotFoundException.class})
     public ResponseEntity<ApiException> handleUsernameNotFoundException(Exception ex, WebRequest request) {
         log.warn("Resource not found: {}", ex.getMessage());
         ApiException apiException = ApiException.builder()
@@ -135,8 +136,8 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(apiException, HttpStatus.BAD_REQUEST);
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ApiException> handleIllegalArgumentException(IllegalArgumentException ex, WebRequest request) {
+    @ExceptionHandler({IllegalArgumentException.class, InvalidAvatarFileException.class})
+    public ResponseEntity<ApiException> handleIllegalArgumentException(RuntimeException ex, WebRequest request) {
         log.warn("Invalid request argument: {}", ex.getMessage());
         ApiException apiException = ApiException.builder()
                 .timestamp(LocalDateTime.now())
@@ -225,6 +226,22 @@ public class GlobalExceptionHandler {
                 .path(request.getDescription(false).replace("uri=", ""))
                 .build();
         return new ResponseEntity<>(apiException, HttpStatus.BAD_GATEWAY);
+    }
+
+    @ExceptionHandler({FileTooLargeException.class, MaxUploadSizeExceededException.class})
+    public ResponseEntity<ApiException> handleFileTooLargeException(Exception ex, WebRequest request) {
+        log.warn("Uploaded file exceeds size limit: {}", ex.getMessage());
+        String message = ex instanceof FileTooLargeException
+                ? ex.getMessage()
+                : "Avatar file size must not exceed 2 MB";
+        ApiException apiException = ApiException.builder()
+                .timestamp(LocalDateTime.now())
+                .status(HttpStatus.CONTENT_TOO_LARGE.value())
+                .error(HttpStatus.CONTENT_TOO_LARGE.getReasonPhrase())
+                .message(message)
+                .path(request.getDescription(false).replace("uri=", ""))
+                .build();
+        return new ResponseEntity<>(apiException, HttpStatus.CONTENT_TOO_LARGE);
     }
 
     @ExceptionHandler(Exception.class)

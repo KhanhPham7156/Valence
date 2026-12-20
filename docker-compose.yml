@@ -56,7 +56,11 @@ services:
       SEPAY_WEBHOOK_MAX_SKEW_SECONDS: ${SEPAY_WEBHOOK_MAX_SKEW_SECONDS:-300}
       SEPAY_API_BASE_URL: ${SEPAY_API_BASE_URL:-https://userapi.sepay.vn/v2}
       SEPAY_API_TOKEN: ${SEPAY_API_TOKEN:-}
+      AVATAR_UPLOAD_DIR: ${AVATAR_UPLOAD_DIR:-/app/uploads/avatars}
       JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--Xms512m -Xmx1536m -XX:+ExitOnOutOfMemoryError}
+    volumes:
+      - uploads_data:/app/uploads
 
 volumes:
   postgres_data:
+  uploads_data:

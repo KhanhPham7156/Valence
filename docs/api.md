@@ -25,6 +25,9 @@ Base URL: `/api/v1` — Organized by phase to align 1:1 with [`docs/roadmap.md`]
 | GET | `/api/v1/users/me` | Get current authenticated user profile | ✅ Implemented |
 | PATCH | `/api/v1/users/me` | Update profile (full name, phone, avatar, currency, language, timezone) | ✅ Implemented |
 | PATCH | `/api/v1/users/me/change-password` | Change password (requires current password verification) | ✅ Implemented |
+| POST | `/api/v1/users/me/avatar` | Upload & validate avatar image (`multipart/form-data`, `file` field; JPEG/PNG/WebP, max 2 MB, magic-byte verified) | ✅ Implemented |
+| DELETE | `/api/v1/users/me/avatar` | Remove current user avatar and delete stored local file | ✅ Implemented |
+| GET | `/api/v1/users/avatars/{filename}` | *(Public)* Serve uploaded avatar image with `nosniff` & cache headers | ✅ Implemented |
 
 ### Admin Users (`/api/v1/admin/users`) — Requires `ROLE_ADMIN`
 | Method | Endpoint | Description | Status |
