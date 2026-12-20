@@ -6,12 +6,14 @@ import com.khanhpham.financetracker.dto.response.UserResponse;
 import com.khanhpham.financetracker.model.Users;
 import com.khanhpham.financetracker.model.enums.UserRole;
 import com.khanhpham.financetracker.repository.UsersRepository;
+import com.khanhpham.financetracker.service.AvatarStorageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -33,6 +35,9 @@ class UserServiceImplTest {
 
     @Mock
     private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private AvatarStorageService avatarStorageService;
 
     @InjectMocks
     private UserServiceImpl userService;
@@ -212,5 +217,40 @@ class UserServiceImplTest {
                 .isInstanceOf(UsernameNotFoundException.class);
 
         verify(usersRepository, never()).save(any());
+    }
+
+    // ==================== uploadAvatar / deleteAvatar ====================
+
+    @Test
+    void uploadAvatar_whenValid_storesNewAvatarDeletesOldAndSavesUser() {
+        MockMultipartFile file = new MockMultipartFile("file", "avatar.png", "image/png", new byte[]{1, 2, 3});
+        String previousUrl = "/api/v1/users/avatars/11111111-1111-1111-1111-111111111111.png";
+        String newUrl = "/api/v1/users/avatars/22222222-2222-2222-2222-222222222222.png";
+        user.setAvatarUrl(previousUrl);
+
+        when(usersRepository.findByUsernameAndDeletedAtIsNull("alice")).thenReturn(Optional.of(user));
+        when(avatarStorageService.storeAvatar(file)).thenReturn(newUrl);
+        when(usersRepository.save(any(Users.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UserResponse response = userService.uploadAvatar("alice", file);
+
+        assertThat(response.getAvatarUrl()).isEqualTo(newUrl);
+        verify(avatarStorageService).deleteAvatarByUrl(previousUrl);
+        verify(usersRepository).save(user);
+    }
+
+    @Test
+    void deleteAvatar_whenExists_clearsAvatarUrlAndDeletesStoredFile() {
+        String previousUrl = "/api/v1/users/avatars/11111111-1111-1111-1111-111111111111.png";
+        user.setAvatarUrl(previousUrl);
+
+        when(usersRepository.findByUsernameAndDeletedAtIsNull("alice")).thenReturn(Optional.of(user));
+        when(usersRepository.save(any(Users.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UserResponse response = userService.deleteAvatar("alice");
+
+        assertThat(response.getAvatarUrl()).isNull();
+        verify(avatarStorageService).deleteAvatarByUrl(previousUrl);
+        verify(usersRepository).save(user);
     }
 }

@@ -37,19 +37,24 @@ import {
   type RecurringFormValues,
 } from '@/features/recurring';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import { normalizeApiError } from '@/lib/api-client';
 import { toast } from '@/stores/toastStore';
 import type { RecurringTransaction } from '@/types/domain';
 
-const FILTER_TABS: readonly { value: RecurringFilter; label: string }[] = [
-  { value: 'ALL', label: 'All' },
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'PAUSED', label: 'Paused' },
+const FILTER_TABS: readonly {
+  value: RecurringFilter;
+  labelKey: TranslationKey;
+}[] = [
+  { value: 'ALL', labelKey: 'common.all' },
+  { value: 'ACTIVE', labelKey: 'common.active' },
+  { value: 'PAUSED', labelKey: 'common.paused' },
 ];
 
 export default function RecurringTransactionsScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation();
 
   const [filter, setFilter] = useState<RecurringFilter>('ALL');
   const [modalOpen, setModalOpen] = useState(false);
@@ -103,18 +108,18 @@ export default function RecurringTransactionsScreen() {
           id: editingItem.id,
           payload: toUpdateRecurringRequest(values, currencyCode),
         });
-        toast.success('Schedule updated');
+        toast.success(t('recurring.updatedToast'));
       } else {
         await createMutation.mutateAsync(
           toCreateRecurringRequest(values, currencyCode),
         );
-        toast.success('Schedule created');
+        toast.success(t('recurring.createdToast'));
       }
       setModalOpen(false);
       setEditingItem(null);
     } catch (error) {
       const normalized = normalizeApiError(error);
-      setApiError(normalized.message || 'Could not save recurring schedule.');
+      setApiError(normalized.message || t('recurring.saveError'));
     }
   };
 
@@ -128,12 +133,16 @@ export default function RecurringTransactionsScreen() {
         id: item.id,
         payload: toToggleRecurringActiveRequest(item),
       });
-      toast.success(item.isActive ? 'Schedule paused' : 'Schedule resumed');
+      toast.success(
+        item.isActive
+          ? t('recurring.pausedToast')
+          : t('recurring.resumedToast'),
+      );
     } catch (error) {
       const normalized = normalizeApiError(error);
       toast.error(
-        'Update failed',
-        normalized.message || 'Could not update schedule status.',
+        t('common.updateFailed'),
+        normalized.message || t('recurring.toggleError'),
       );
     } finally {
       setTogglingId(null);
@@ -144,12 +153,15 @@ export default function RecurringTransactionsScreen() {
     const title = item.merchant?.trim() || item.categoryName;
     try {
       await deleteMutation.mutateAsync(item.id);
-      toast.success('Schedule deleted', `${title} has been removed.`);
+      toast.success(
+        t('recurring.deletedToast'),
+        t('recurring.deletedToastDesc', { title }),
+      );
     } catch (error) {
       const normalized = normalizeApiError(error);
       toast.error(
-        'Delete failed',
-        normalized.message || 'Could not delete recurring schedule.',
+        t('common.deleteFailed'),
+        normalized.message || t('recurring.deleteError'),
       );
     }
   };
@@ -161,19 +173,19 @@ export default function RecurringTransactionsScreen() {
       const confirmFn = (
         globalThis as { confirm?: (message: string) => boolean }
       ).confirm;
-      if (!confirmFn || confirmFn(`Delete recurring schedule "${title}"?`)) {
+      if (!confirmFn || confirmFn(t('recurring.deleteConfirmWeb', { title }))) {
         void performDelete(item);
       }
       return;
     }
 
     Alert.alert(
-      'Delete Schedule',
-      `Are you sure you want to delete "${title}"? Previously generated transactions will be kept.`,
+      t('recurring.deleteConfirmTitle'),
+      t('recurring.deleteConfirmMessage', { title }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('common.delete'),
           style: 'destructive',
           onPress: () => {
             void performDelete(item);
@@ -186,21 +198,19 @@ export default function RecurringTransactionsScreen() {
   const emptyStateCopy = (() => {
     if (filter === 'ACTIVE') {
       return {
-        title: 'No active schedules',
-        description:
-          'Active recurring schedules will appear here. Resume a paused schedule or add a new one.',
+        title: t('recurring.emptyActiveTitle'),
+        description: t('recurring.emptyActiveDesc'),
       };
     }
     if (filter === 'PAUSED') {
       return {
-        title: 'No paused schedules',
-        description: 'Schedules you pause will appear here until resumed.',
+        title: t('recurring.emptyPausedTitle'),
+        description: t('recurring.emptyPausedDesc'),
       };
     }
     return {
-      title: 'No recurring transactions yet',
-      description:
-        'Automate rent, subscriptions, or salary by creating a weekly or monthly schedule.',
+      title: t('recurring.emptyAllTitle'),
+      description: t('recurring.emptyAllDesc'),
     };
   })();
 
@@ -214,7 +224,7 @@ export default function RecurringTransactionsScreen() {
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t('common.back')}
           style={({ pressed }) => [
             styles.backButton,
             pressed && { backgroundColor: theme.backgroundElement },
@@ -224,16 +234,16 @@ export default function RecurringTransactionsScreen() {
         </Pressable>
 
         <Text style={[styles.headerTitle, { color: theme.text }]}>
-          Recurring
+          {t('recurring.title')}
         </Text>
 
         <Button
-          title="Add"
+          title={t('common.add')}
           size="sm"
           variant="primary"
           onPress={handleOpenCreate}
           leftIcon={<Ionicons name="add" size={18} color={theme.onAccent} />}
-          accessibilityLabel="Add recurring transaction"
+          accessibilityLabel={t('recurring.addA11y')}
         />
       </View>
 
@@ -241,7 +251,7 @@ export default function RecurringTransactionsScreen() {
       <View style={styles.filterWrapper}>
         <View
           accessibilityRole="tablist"
-          accessibilityLabel="Filter recurring schedules"
+          accessibilityLabel={t('recurring.filterA11y')}
           style={[
             styles.filterBar,
             { backgroundColor: theme.card, borderColor: theme.border },
@@ -270,7 +280,7 @@ export default function RecurringTransactionsScreen() {
                     },
                   ]}
                 >
-                  {tab.label}
+                  {t(tab.labelKey)}
                 </Text>
               </Pressable>
             );
@@ -303,11 +313,11 @@ export default function RecurringTransactionsScreen() {
           <View style={styles.errorState}>
             <EmptyState
               icon="cloud-offline-outline"
-              title="Could not load schedules"
-              description="Check your connection and try again."
+              title={t('recurring.loadError')}
+              description={t('common.connectionError')}
             />
             <Button
-              title="Retry"
+              title={t('common.retry')}
               variant="secondary"
               onPress={() => {
                 void recurringQuery.refetch();
@@ -319,7 +329,7 @@ export default function RecurringTransactionsScreen() {
             icon="repeat-outline"
             title={emptyStateCopy.title}
             description={emptyStateCopy.description}
-            actionLabel="Create Schedule"
+            actionLabel={t('recurring.emptyAction')}
             onAction={handleOpenCreate}
           />
         ) : (
@@ -345,7 +355,9 @@ export default function RecurringTransactionsScreen() {
                         size="sm"
                       />
                       <Badge
-                        label={item.isActive ? 'Active' : 'Paused'}
+                        label={
+                          item.isActive ? t('common.active') : t('common.paused')
+                        }
                         variant={item.isActive ? 'income' : 'warning'}
                         size="sm"
                       />
@@ -384,7 +396,7 @@ export default function RecurringTransactionsScreen() {
                           { color: theme.textSecondary },
                         ]}
                       >
-                        Next:{' '}
+                        {t('recurring.nextDate')}{' '}
                         <Text
                           style={{
                             color: theme.text,
@@ -403,7 +415,7 @@ export default function RecurringTransactionsScreen() {
                           { color: theme.mutedForeground },
                         ]}
                       >
-                        Ends {item.endDate}
+                        {t('recurring.endsDate', { date: item.endDate })}
                       </Text>
                     ) : null}
                   </View>
@@ -494,10 +506,10 @@ export default function RecurringTransactionsScreen() {
                       ]}
                     >
                       {isToggling
-                        ? 'Updating…'
+                        ? t('common.updating')
                         : item.isActive
-                          ? 'Pause'
-                          : 'Resume'}
+                          ? t('recurring.pause')
+                          : t('recurring.resume')}
                     </Text>
                   </Pressable>
 

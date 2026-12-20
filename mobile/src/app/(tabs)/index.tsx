@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -10,7 +9,6 @@ import {
   View,
 } from 'react-native';
 
-import { Button } from '@/components/ui';
 import { Radii, Spacing, Typography } from '@/constants/theme';
 import {
   BalanceHistoryCard,
@@ -23,16 +21,21 @@ import {
   type DashboardPeriod,
 } from '@/features/dashboard';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation, type TranslationKey } from '@/i18n';
 
-const PERIOD_OPTIONS: readonly { value: DashboardPeriod; label: string }[] = [
-  { value: 'WEEKLY', label: 'Weekly' },
-  { value: 'MONTHLY', label: 'Monthly' },
-  { value: 'YEARLY', label: 'Yearly' },
+const PERIOD_OPTIONS: readonly {
+  value: DashboardPeriod;
+  labelKey: TranslationKey;
+}[] = [
+  { value: 'WEEKLY', labelKey: 'dashboard.period.weekly' },
+  { value: 'MONTHLY', labelKey: 'dashboard.period.monthly' },
+  { value: 'YEARLY', labelKey: 'dashboard.period.yearly' },
 ];
 
 export default function OverviewScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation();
   const [period, setPeriod] = useState<DashboardPeriod>('MONTHLY');
 
   const {
@@ -53,16 +56,13 @@ export default function OverviewScreen() {
     refresh,
   } = useDashboardData(period);
 
-  const greetingName = user?.fullName?.trim() || user?.username || 'there';
+  const greetingName =
+    user?.fullName?.trim() || user?.username || t('dashboard.defaultName');
   const alerts = budgetAlertsQuery.data ?? [];
   const recentTransactions = recentTransactionsQuery.data?.content ?? [];
 
   const handleOpenTransactions = () => {
     router.push('/(tabs)/transactions');
-  };
-
-  const handleOpenNewTransaction = () => {
-    router.push('/transactions/new');
   };
 
   const handleOpenTransactionDetail = (id: number) => {
@@ -92,34 +92,25 @@ export default function OverviewScreen() {
         />
       }
     >
-      {/* Greeting & Quick Add Header */}
+      {/* Greeting Header */}
       <View style={styles.headerRow}>
         <View style={styles.headerCopy}>
           <Text
             style={[styles.greeting, { color: theme.text }]}
             numberOfLines={1}
           >
-            Hello, {greetingName}
+            {t('dashboard.hello', { name: greetingName })}
           </Text>
           <Text style={[styles.rangeLabel, { color: theme.textSecondary }]}>
             {rangeLabel}
           </Text>
         </View>
-
-        <Button
-          title="Add"
-          size="sm"
-          variant="primary"
-          leftIcon={<Ionicons name="add" size={18} color={theme.onPrimary} />}
-          onPress={handleOpenNewTransaction}
-          accessibilityLabel="Add Transaction"
-        />
       </View>
 
       {/* Segmented Period Selector */}
       <View
         accessibilityRole="tablist"
-        accessibilityLabel="Dashboard analytics period"
+        accessibilityLabel={t('dashboard.periodA11y')}
         style={[
           styles.periodBar,
           { backgroundColor: theme.card, borderColor: theme.border },
@@ -146,7 +137,7 @@ export default function OverviewScreen() {
                   },
                 ]}
               >
-                {option.label}
+                {t(option.labelKey)}
               </Text>
             </Pressable>
           );

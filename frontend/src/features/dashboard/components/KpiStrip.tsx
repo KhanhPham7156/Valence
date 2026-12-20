@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SkeletonCard } from '@/components/ui/Skeleton';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import { formatMoney, formatSignedMoney, toDecimal } from '@/lib/money';
 import type {
   Account,
@@ -34,18 +35,18 @@ export interface KpiStripProps {
   onRetry?: () => void;
 }
 
-const PERIOD_LABELS: Record<AnalyticsPeriod, string> = {
-  DAILY: 'Today',
-  WEEKLY: 'This Week',
-  MONTHLY: 'This Month',
-  YEARLY: 'This Year',
+const PERIOD_LABEL_KEYS: Record<AnalyticsPeriod, TranslationKey> = {
+  DAILY: 'common.today',
+  WEEKLY: 'common.thisWeek',
+  MONTHLY: 'common.thisMonth',
+  YEARLY: 'common.thisYear',
 };
 
-const PREVIOUS_PERIOD_LABELS: Record<AnalyticsPeriod, string> = {
-  DAILY: 'yesterday',
-  WEEKLY: 'last week',
-  MONTHLY: 'last month',
-  YEARLY: 'last year',
+const PREVIOUS_PERIOD_LABEL_KEYS: Record<AnalyticsPeriod, TranslationKey> = {
+  DAILY: 'common.yesterday',
+  WEEKLY: 'common.lastWeek',
+  MONTHLY: 'common.lastMonth',
+  YEARLY: 'common.lastYear',
 };
 
 function getDeltaMeta(
@@ -103,10 +104,12 @@ export function KpiStrip({
   isError,
   onRetry,
 }: KpiStripProps) {
+  const { t } = useTranslation();
+
   if (isLoading) {
     return (
       <section
-        aria-label="Key financial metrics"
+        aria-label={t('dashboard.kpiAria')}
         className="grid grid-cols-1 gap-4 md:grid-cols-[1.35fr_1fr_1fr]"
       >
         <SkeletonCard />
@@ -120,12 +123,12 @@ export function KpiStrip({
     return (
       <EmptyState
         variant="error"
-        title="Unable to load summary metrics"
-        description="We couldn't fetch your latest balances and period totals."
+        title={t('dashboard.kpiErrorTitle')}
+        description={t('dashboard.kpiErrorDesc')}
         action={
           onRetry ? (
             <Button variant="secondary" size="sm" onClick={onRetry}>
-              Retry
+              {t('common.retry')}
             </Button>
           ) : undefined
         }
@@ -143,12 +146,12 @@ export function KpiStrip({
   const incomeDelta = getDeltaMeta(comparison?.income.percentageChange, false);
   const expenseDelta = getDeltaMeta(comparison?.expense.percentageChange, true);
 
-  const periodLabel = PERIOD_LABELS[period];
-  const prevLabel = PREVIOUS_PERIOD_LABELS[period];
+  const periodLabel = t(PERIOD_LABEL_KEYS[period]);
+  const prevLabel = t(PREVIOUS_PERIOD_LABEL_KEYS[period]);
 
   return (
     <section
-      aria-label="Key financial metrics"
+      aria-label={t('dashboard.kpiAria')}
       className="grid grid-cols-1 gap-4 md:grid-cols-[1.35fr_1fr_1fr]"
     >
       {/* Net Worth Primacy Card */}
@@ -156,7 +159,7 @@ export function KpiStrip({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-              Total Net Worth
+              {t('dashboard.totalNetWorth')}
             </p>
             <p className="mono-num mt-1.5 text-[26px] font-bold tracking-tight text-foreground">
               {formatMoney(netWorth, currency)}
@@ -172,7 +175,7 @@ export function KpiStrip({
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
           <div className="flex items-center gap-1.5 text-muted-foreground">
-            <span>{periodLabel} Net Cashflow:</span>
+            <span>{t('dashboard.netCashflowLabel', { period: periodLabel })}</span>
             <span
               className={`mono-num font-semibold ${
                 netCashFlow.isPositive()
@@ -186,7 +189,12 @@ export function KpiStrip({
             </span>
           </div>
           <span className="text-muted-foreground">
-            {activeAccountCount} active {activeAccountCount === 1 ? 'account' : 'accounts'}
+            {t(
+              activeAccountCount === 1
+                ? 'dashboard.activeAccountSingular'
+                : 'dashboard.activeAccountPlural',
+              { count: activeAccountCount },
+            )}
           </span>
         </div>
       </Card>
@@ -196,7 +204,7 @@ export function KpiStrip({
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-              {periodLabel} Income
+              {t('dashboard.periodIncome', { period: periodLabel })}
             </p>
             <p className="mono-num mt-1.5 text-2xl font-bold tracking-tight text-income">
               {totalIncome.isZero()
@@ -215,7 +223,7 @@ export function KpiStrip({
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
           {totalIncome.isZero() ? (
             <Badge variant="muted" icon={<Minus className="size-3.5" />}>
-              No income recorded
+              {t('dashboard.noIncomeRecorded')}
             </Badge>
           ) : (
             <Badge
@@ -230,7 +238,10 @@ export function KpiStrip({
                 )
               }
             >
-              {incomeDelta.label} vs {prevLabel}
+              {t('dashboard.deltaVs', {
+                delta: incomeDelta.label,
+                previous: prevLabel,
+              })}
             </Badge>
           )}
         </div>
@@ -241,7 +252,7 @@ export function KpiStrip({
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-              {periodLabel} Expenses
+              {t('dashboard.periodExpenses', { period: periodLabel })}
             </p>
             <p className="mono-num mt-1.5 text-2xl font-bold tracking-tight text-expense">
               {totalExpense.isZero()
@@ -270,12 +281,15 @@ export function KpiStrip({
               )
             }
           >
-            {expenseDelta.label} vs {prevLabel}
+            {t('dashboard.deltaVs', {
+              delta: expenseDelta.label,
+              previous: prevLabel,
+            })}
           </Badge>
           <span className="mono-num text-xs text-muted-foreground">
             {savingsRate.isNegative()
-              ? `Deficit ${savingsRate.abs().toFixed(1)}%`
-              : `Saved ${savingsRate.toFixed(1)}%`}
+              ? t('dashboard.deficitRate', { rate: savingsRate.abs().toFixed(1) })
+              : t('dashboard.savedRate', { rate: savingsRate.toFixed(1) })}
           </span>
         </div>
       </Card>

@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { AmountText, Badge, Button, Card, Skeleton } from '@/components/ui';
 import { Radii, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { toDecimal } from '@/lib/money';
 import type { AnalyticsSummary } from '@/types/domain';
 
@@ -30,6 +31,7 @@ export function SummaryHeroCard({
   onRetry,
 }: SummaryHeroCardProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
 
   if (isLoading) {
     return (
@@ -49,13 +51,13 @@ export function SummaryHeroCard({
     return (
       <Card style={styles.card}>
         <Text style={[styles.errorTitle, { color: theme.text }]}>
-          Unable to load summary
+          {t('dashboard.summaryError')}
         </Text>
         <Text style={[styles.errorSubtitle, { color: theme.textSecondary }]}>
-          Check your connection and try again.
+          {t('common.connectionError')}
         </Text>
         <Button
-          title="Retry"
+          title={t('common.retry')}
           variant="secondary"
           size="sm"
           onPress={onRetry}
@@ -80,15 +82,23 @@ export function SummaryHeroCard({
       <View style={styles.topRow}>
         <View style={styles.balanceHeader}>
           <Text style={[styles.eyebrow, { color: theme.textSecondary }]}>
-            Total Balance
+            {t('dashboard.totalBalance')}
           </Text>
           <Text style={[styles.accountMeta, { color: theme.mutedForeground }]}>
-            {activeAccountCount} active {activeAccountCount === 1 ? 'account' : 'accounts'}
+            {activeAccountCount === 1
+              ? t('dashboard.activeAccountsSingular', {
+                  count: activeAccountCount,
+                })
+              : t('dashboard.activeAccountsPlural', {
+                  count: activeAccountCount,
+                })}
           </Text>
         </View>
 
         <Badge
-          label={`Savings ${formatSavingsRate(savingsRateDecimal)}`}
+          label={t('dashboard.savingsBadge', {
+            rate: formatSavingsRate(savingsRateDecimal),
+          })}
           variant={savingsBadgeVariant}
           size="sm"
         />
@@ -106,7 +116,7 @@ export function SummaryHeroCard({
 
       <View style={[styles.netFlowRow, { borderBottomColor: theme.border }]}>
         <Text style={[styles.netFlowLabel, { color: theme.textSecondary }]}>
-          Net cash flow
+          {t('dashboard.netCashFlow')}
         </Text>
         <AmountText
           amount={netCashFlow}
@@ -127,7 +137,7 @@ export function SummaryHeroCard({
           <View style={styles.tileHeader}>
             <Ionicons name="arrow-down-circle" size={16} color={theme.income} />
             <Text style={[styles.tileLabel, { color: theme.textSecondary }]}>
-              Income
+              {t('common.income')}
             </Text>
           </View>
           <AmountText
@@ -150,7 +160,7 @@ export function SummaryHeroCard({
           <View style={styles.tileHeader}>
             <Ionicons name="arrow-up-circle" size={16} color={theme.expense} />
             <Text style={[styles.tileLabel, { color: theme.textSecondary }]}>
-              Expenses
+              {t('dashboard.expenses')}
             </Text>
           </View>
           <AmountText

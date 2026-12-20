@@ -24,8 +24,10 @@ import {
 import { useAuthStore } from '@/stores/authStore';
 import { useThemeStore } from '@/stores/themeStore';
 import { useToastStore } from '@/stores/toastStore';
+import { useTranslation } from '@/i18n';
 
 export function RegisterPage() {
+  const { t } = useTranslation();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -80,13 +82,13 @@ export function RegisterPage() {
         setUser(loginResponse.user);
         preloadDashboard();
         showToast({
-          message: 'Account created. Welcome to Valence!',
+          message: t('auth.registerSuccess'),
           variant: 'success',
         });
         navigate('/', { replace: true });
       } catch {
         showToast({
-          message: 'Account created! Please sign in with your new credentials.',
+          message: t('auth.registerSuccessLogin'),
           variant: 'success',
         });
         navigate('/login', { replace: true });
@@ -95,7 +97,7 @@ export function RegisterPage() {
       setServerError(
         extractApiErrorMessage(
           error,
-          'Unable to create your account. Please verify your details and try again.',
+          t('auth.registerError'),
         ),
       );
     }
@@ -109,7 +111,7 @@ export function RegisterPage() {
           size="icon"
           onClick={toggleTheme}
           aria-label={
-            theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+            theme === 'dark' ? t('nav.switchToLight') : t('nav.switchToDark')
           }
           aria-pressed={theme === 'dark'}
         >
@@ -128,11 +130,11 @@ export function RegisterPage() {
               <ValenceLogo className="size-5" />
             </span>
             <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-              Create your account
+              {t('auth.registerTitle')}
             </h1>
           </div>
           <p className="mt-2 text-sm text-muted-foreground">
-            Start tracking accounts, budgets, and cashflow in one place.
+            {t('auth.registerSubtitle')}
           </p>
         </div>
 
@@ -153,32 +155,32 @@ export function RegisterPage() {
             className="space-y-4"
           >
             <Input
-              label="Full name"
+              label={t('auth.fullName')}
               type="text"
               autoComplete="name"
-              placeholder="Alex Morgan"
+              placeholder={t('auth.fullNamePlaceholder')}
               leftSlot={<User />}
               error={errors.fullName?.message}
               {...register('fullName')}
             />
 
             <Input
-              label="Username"
+              label={t('auth.username')}
               type="text"
               autoComplete="username"
-              placeholder="alex_morgan"
+              placeholder={t('auth.usernamePlaceholder')}
               required
               leftSlot={<AtSign />}
-              hint="3 to 100 characters"
+              hint={t('auth.usernameHint')}
               error={errors.username?.message}
               {...register('username')}
             />
 
             <Input
-              label="Email address"
+              label={t('auth.emailAddress')}
               type="email"
               autoComplete="email"
-              placeholder="alex@example.com"
+              placeholder={t('auth.emailPlaceholder')}
               required
               leftSlot={<Mail />}
               error={errors.email?.message}
@@ -186,10 +188,10 @@ export function RegisterPage() {
             />
 
             <Input
-              label="Password"
+              label={t('auth.password')}
               type={showPassword ? 'text' : 'password'}
               autoComplete="new-password"
-              placeholder="At least 6 characters"
+              placeholder={t('auth.passwordMinPlaceholder')}
               required
               leftSlot={<Lock />}
               error={errors.password?.message}
@@ -197,7 +199,7 @@ export function RegisterPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                   aria-pressed={showPassword}
                   className="inline-flex min-h-11 min-w-11 -mr-2 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer sm:mr-0 sm:size-8 sm:min-h-8 sm:min-w-8"
                 >
@@ -212,10 +214,10 @@ export function RegisterPage() {
             />
 
             <Input
-              label="Confirm password"
+              label={t('auth.confirmPassword')}
               type={showConfirmPassword ? 'text' : 'password'}
               autoComplete="new-password"
-              placeholder="Re-enter your password"
+              placeholder={t('auth.confirmPasswordPlaceholder')}
               required
               leftSlot={<Lock />}
               error={errors.confirmPassword?.message}
@@ -225,8 +227,8 @@ export function RegisterPage() {
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
                   aria-label={
                     showConfirmPassword
-                      ? 'Hide confirm password'
-                      : 'Show confirm password'
+                      ? t('auth.hideConfirmPassword')
+                      : t('auth.showConfirmPassword')
                   }
                   aria-pressed={showConfirmPassword}
                   className="inline-flex min-h-11 min-w-11 -mr-2 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer sm:mr-0 sm:size-8 sm:min-h-8 sm:min-w-8"
@@ -248,17 +250,17 @@ export function RegisterPage() {
               loading={isSubmitting}
               className="mt-2 w-full"
             >
-              {isSubmitting ? 'Creating account...' : 'Create account'}
+              {isSubmitting ? t('auth.creatingAccount') : t('auth.createAccount')}
             </Button>
           </form>
 
           <p className="mt-6 text-center text-sm text-muted-foreground">
-            Already have an account?{' '}
+            {t('auth.alreadyHaveAccount')}{' '}
             <Link
               to="/login"
               className="font-semibold text-transfer hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              Sign in
+              {t('auth.signIn')}
             </Link>
           </p>
         </Card>

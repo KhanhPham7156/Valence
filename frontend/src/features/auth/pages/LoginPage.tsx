@@ -22,8 +22,10 @@ import {
 import { useAuthStore } from '@/stores/authStore';
 import { useThemeStore } from '@/stores/themeStore';
 import { useToastStore } from '@/stores/toastStore';
+import { useTranslation } from '@/i18n';
 
 export function LoginPage() {
+  const { t } = useTranslation();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -66,7 +68,7 @@ export function LoginPage() {
       setUser(response.user);
       preloadDashboard();
       showToast({
-        message: 'Signed in successfully.',
+        message: t('auth.loginSuccess'),
         variant: 'success',
       });
       navigate('/', { replace: true });
@@ -74,7 +76,7 @@ export function LoginPage() {
       setServerError(
         extractApiErrorMessage(
           error,
-          'Unable to sign in. Please check your credentials and try again.',
+          t('auth.loginError'),
         ),
       );
     }
@@ -88,7 +90,7 @@ export function LoginPage() {
           size="icon"
           onClick={toggleTheme}
           aria-label={
-            theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+            theme === 'dark' ? t('nav.switchToLight') : t('nav.switchToDark')
           }
           aria-pressed={theme === 'dark'}
         >
@@ -107,11 +109,11 @@ export function LoginPage() {
               <ValenceLogo className="size-5" />
             </span>
             <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-              Sign in to Valence
+              {t('auth.loginTitle')}
             </h1>
           </div>
           <p className="mt-2 text-sm text-muted-foreground">
-            Access your accounts, budgets, and spending analytics.
+            {t('auth.loginSubtitle')}
           </p>
         </div>
 
@@ -132,10 +134,10 @@ export function LoginPage() {
             className="space-y-4"
           >
             <Input
-              label="Email or username"
+              label={t('auth.emailOrUsername')}
               type="text"
               autoComplete="username"
-              placeholder="name@example.com or username"
+              placeholder={t('auth.emailOrUsernamePlaceholder')}
               required
               leftSlot={<User />}
               error={errors.usernameOrEmail?.message}
@@ -143,10 +145,10 @@ export function LoginPage() {
             />
 
             <Input
-              label="Password"
+              label={t('auth.password')}
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
-              placeholder="Enter your password"
+              placeholder={t('auth.passwordPlaceholder')}
               required
               leftSlot={<Lock />}
               error={errors.password?.message}
@@ -154,7 +156,7 @@ export function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                   aria-pressed={showPassword}
                   className="inline-flex min-h-11 min-w-11 -mr-2 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer sm:mr-0 sm:size-8 sm:min-h-8 sm:min-w-8"
                 >
@@ -175,17 +177,17 @@ export function LoginPage() {
               loading={isSubmitting}
               className="mt-2 w-full"
             >
-              {isSubmitting ? 'Signing in...' : 'Sign in'}
+              {isSubmitting ? t('auth.signingIn') : t('auth.signIn')}
             </Button>
           </form>
 
           <p className="mt-6 text-center text-sm text-muted-foreground">
-            Don&apos;t have an account?{' '}
+            {t('auth.noAccount')}{' '}
             <Link
               to="/register"
               className="font-semibold text-transfer hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              Create an account
+              {t('auth.createAccountLink')}
             </Link>
           </p>
         </Card>

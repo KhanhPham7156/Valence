@@ -10,6 +10,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { useTranslation } from '@/i18n';
 import type { Account, Category, CategoryType } from '@/types/domain';
 import {
   buildActiveFilterChips,
@@ -51,6 +52,7 @@ export function TransactionsToolbar({
   onExportCsv,
   onAddTransaction,
 }: TransactionsToolbarProps) {
+  const { t } = useTranslation();
   const [searchDraft, setSearchDraft] = useState(filters.search);
   const [showMoreFilters, setShowMoreFilters] = useState(() =>
     Boolean(
@@ -86,7 +88,7 @@ export function TransactionsToolbar({
 
   return (
     <section
-      aria-label="Transaction filters and actions"
+      aria-label={t('transactions.toolbarAria')}
       className="space-y-3 rounded-lg border border-border bg-card p-4 shadow-xs"
     >
       {/* Top Row: Search + Primary Actions */}
@@ -102,8 +104,8 @@ export function TransactionsToolbar({
                 event.currentTarget.blur();
               }
             }}
-            placeholder="Search merchant, notes..."
-            aria-label="Search transactions"
+            placeholder={t('transactions.searchPlaceholder')}
+            aria-label={t('transactions.searchAria')}
             leftSlot={<Search />}
             rightSlot={
               searchDraft ? (
@@ -113,7 +115,7 @@ export function TransactionsToolbar({
                     setSearchDraft('');
                     onFilterChange({ search: '', page: 0 });
                   }}
-                  aria-label="Clear search"
+                  aria-label={t('transactions.clearSearch')}
                   className="inline-flex min-h-11 min-w-11 -mr-2 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer focus-visible:outline-2 focus-visible:outline-ring sm:mr-0 sm:size-7 sm:min-h-7 sm:min-w-7"
                 >
                   <X className="size-3.5" />
@@ -136,7 +138,7 @@ export function TransactionsToolbar({
                 onClick={onClearSelection}
                 className="hidden sm:inline-flex"
               >
-                Clear Selection
+                {t('transactions.clearSelection')}
               </Button>
               <Button
                 variant="destructive"
@@ -146,7 +148,7 @@ export function TransactionsToolbar({
                 onClick={onDeleteSelected}
                 className="hidden sm:inline-flex"
               >
-                Delete Selected ({selectedCount})
+                {t('transactions.deleteSelected', { count: selectedCount })}
               </Button>
             </>
           )}
@@ -158,7 +160,7 @@ export function TransactionsToolbar({
             leftIcon={<Download className="size-4" />}
             onClick={onExportCsv}
           >
-            Export CSV
+            {t('transactions.exportCsv')}
           </Button>
 
           <Button
@@ -168,7 +170,7 @@ export function TransactionsToolbar({
             leftIcon={<Plus className="size-4" />}
             onClick={onAddTransaction}
           >
-            Add Transaction
+            {t('transactions.addTransaction')}
           </Button>
         </div>
       </div>
@@ -176,7 +178,7 @@ export function TransactionsToolbar({
       {/* Primary Filter Row: Type, Always-Accessible Category (F2), Account, More Filters */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <Select
-          aria-label="Filter by transaction type"
+          aria-label={t('transactions.filterTypeAria')}
           value={filters.type}
           onChange={(event) => {
             const nextType = event.target.value as CategoryType | '';
@@ -187,14 +189,14 @@ export function TransactionsToolbar({
             });
           }}
           options={[
-            { value: '', label: 'All Types' },
-            { value: 'EXPENSE', label: 'Expense' },
-            { value: 'INCOME', label: 'Income' },
+            { value: '', label: t('transactions.allTypes') },
+            { value: 'EXPENSE', label: t('common.expense') },
+            { value: 'INCOME', label: t('common.income') },
           ]}
         />
 
         <Select
-          aria-label="Filter by category"
+          aria-label={t('transactions.filterCategoryAria')}
           value={filters.categoryId !== null ? String(filters.categoryId) : ''}
           onChange={(event) => {
             const raw = event.target.value;
@@ -204,7 +206,7 @@ export function TransactionsToolbar({
             });
           }}
           options={[
-            { value: '', label: 'All Categories' },
+            { value: '', label: t('transactions.allCategories') },
             ...flatCategories.map((cat) => ({
               value: String(cat.id),
               label: cat.label,
@@ -213,7 +215,7 @@ export function TransactionsToolbar({
         />
 
         <Select
-          aria-label="Filter by account"
+          aria-label={t('transactions.filterAccountAria')}
           value={filters.accountId !== null ? String(filters.accountId) : ''}
           onChange={(event) => {
             const raw = event.target.value;
@@ -223,7 +225,7 @@ export function TransactionsToolbar({
             });
           }}
           options={[
-            { value: '', label: 'All Accounts' },
+            { value: '', label: t('transactions.allAccounts') },
             ...accounts.map((acc) => ({
               value: String(acc.id),
               label: acc.name,
@@ -240,7 +242,7 @@ export function TransactionsToolbar({
           onClick={() => setShowMoreFilters((prev) => !prev)}
           className="w-full justify-center"
         >
-          More Filters
+          {t('transactions.moreFilters')}
           {advancedFilterCount > 0 ? ` (${advancedFilterCount})` : ''}
         </Button>
       </div>
@@ -253,7 +255,7 @@ export function TransactionsToolbar({
         >
           <Input
             type="date"
-            label="Start Date"
+            label={t('transactions.startDate')}
             value={filters.startDate}
             onChange={(event) =>
               onFilterChange({ startDate: event.target.value, page: 0 })
@@ -261,7 +263,7 @@ export function TransactionsToolbar({
           />
           <Input
             type="date"
-            label="End Date"
+            label={t('transactions.endDate')}
             value={filters.endDate}
             onChange={(event) =>
               onFilterChange({ endDate: event.target.value, page: 0 })
@@ -272,7 +274,7 @@ export function TransactionsToolbar({
             inputMode="decimal"
             min="0"
             step="0.01"
-            label="Min Amount"
+            label={t('transactions.minAmount')}
             placeholder="0.00"
             value={filters.minAmount}
             onChange={(event) =>
@@ -284,7 +286,7 @@ export function TransactionsToolbar({
             inputMode="decimal"
             min="0"
             step="0.01"
-            label="Max Amount"
+            label={t('transactions.maxAmount')}
             placeholder="0.00"
             value={filters.maxAmount}
             onChange={(event) =>
@@ -298,7 +300,7 @@ export function TransactionsToolbar({
       {chips.length > 0 && (
         <div
           className="flex flex-wrap items-center gap-2 border-t border-border pt-3"
-          aria-label="Active filters"
+          aria-label={t('transactions.activeFiltersAria')}
         >
           {chips.map((chip) => (
             <button
@@ -306,7 +308,7 @@ export function TransactionsToolbar({
               type="button"
               onClick={() => onClearFilterKey(chip.key)}
               className="inline-flex min-h-11 sm:min-h-8 items-center gap-1.5 rounded-sm border border-border bg-muted px-2.5 py-1 text-xs font-medium text-foreground hover:border-accent hover:bg-card cursor-pointer focus-visible:outline-2 focus-visible:outline-ring"
-              aria-label={`Remove filter ${chip.label}`}
+              aria-label={t('transactions.removeFilterAria', { label: chip.label })}
             >
               <span>{chip.label}</span>
               <X className="size-3.5 text-muted-foreground" aria-hidden="true" />
@@ -317,7 +319,7 @@ export function TransactionsToolbar({
             size="sm"
             onClick={onClearAllFilters}
           >
-            Clear Filters
+            {t('common.clearFilters')}
           </Button>
         </div>
       )}

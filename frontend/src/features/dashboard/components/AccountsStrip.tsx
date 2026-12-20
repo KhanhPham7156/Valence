@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { getButtonClasses } from '@/components/ui/buttonStyles';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SkeletonCard } from '@/components/ui/Skeleton';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import { formatMoney, toDecimal } from '@/lib/money';
 import type { Account, AccountType } from '@/types/domain';
 
@@ -22,11 +23,11 @@ export interface AccountsStripProps {
   onRetry?: () => void;
 }
 
-const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
-  CASH: 'Cash',
-  BANK: 'Bank',
-  E_WALLET: 'E-Wallet',
-  CREDIT_CARD: 'Credit Card',
+const ACCOUNT_TYPE_LABEL_KEYS: Record<AccountType, TranslationKey> = {
+  CASH: 'accountType.CASH',
+  BANK: 'accountType.BANK',
+  E_WALLET: 'accountType.E_WALLET',
+  CREDIT_CARD: 'accountType.CREDIT_CARD',
 };
 
 function AccountTypeIcon({ type }: { type: AccountType }) {
@@ -49,6 +50,7 @@ export function AccountsStrip({
   isError,
   onRetry,
 }: AccountsStripProps) {
+  const { t } = useTranslation();
   const activeAccounts = accounts.filter((account) => account.isActive);
 
   return (
@@ -58,13 +60,13 @@ export function AccountsStrip({
           id="accounts-strip-heading"
           className="text-base font-semibold text-foreground"
         >
-          Accounts
+          {t('dashboard.accountsHeading')}
         </h2>
         <Link
           to="/accounts"
           className="text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring rounded-sm"
         >
-          Manage accounts
+          {t('dashboard.manageAccounts')}
         </Link>
       </div>
 
@@ -78,26 +80,26 @@ export function AccountsStrip({
       ) : isError ? (
         <EmptyState
           variant="error"
-          title="Could not load accounts"
-          description="Account balances are temporarily unavailable."
+          title={t('dashboard.accountsErrorTitle')}
+          description={t('dashboard.accountsErrorDesc')}
           action={
             onRetry ? (
               <Button variant="secondary" size="sm" onClick={onRetry}>
-                Retry
+                {t('common.retry')}
               </Button>
             ) : undefined
           }
         />
       ) : activeAccounts.length === 0 ? (
         <EmptyState
-          title="No active accounts yet"
-          description="Add your bank, cash, or e-wallet account to start tracking balances."
+          title={t('dashboard.accountsEmptyTitle')}
+          description={t('dashboard.accountsEmptyDesc')}
           action={
             <Link
               to="/accounts"
               className={getButtonClasses({ variant: 'primary', size: 'sm' })}
             >
-              Add Account
+              {t('dashboard.addAccount')}
             </Link>
           }
         />
@@ -119,7 +121,7 @@ export function AccountsStrip({
                       variant="muted"
                       icon={<AccountTypeIcon type={account.type} />}
                     >
-                      {ACCOUNT_TYPE_LABELS[account.type]}
+                      {t(ACCOUNT_TYPE_LABEL_KEYS[account.type])}
                     </Badge>
                   </div>
                   <p className="truncate text-sm font-semibold text-card-foreground">

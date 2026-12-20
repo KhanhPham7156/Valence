@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Pagination } from '@/components/ui/Pagination';
 import { SkeletonTableRows } from '@/components/ui/Skeleton';
+import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatSignedMoney, toDecimal } from '@/lib/money';
 import type { Transaction } from '@/types/domain';
@@ -51,12 +52,12 @@ export interface TransactionsTableProps {
   onRetry: () => void;
 }
 
-function formatDisplayDate(isoDate: string): string {
+function formatDisplayDate(isoDate: string, locale: string): string {
   const parsed = new Date(`${isoDate}T00:00:00`);
   if (Number.isNaN(parsed.getTime())) {
     return isoDate;
   }
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(locale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -107,6 +108,7 @@ export function TransactionsTable({
   onClearFilters,
   onRetry,
 }: TransactionsTableProps) {
+  const { t, locale } = useTranslation();
   const [fabVisible, setFabVisible] = useState(true);
   const lastScrollY = useRef(0);
 
@@ -154,11 +156,11 @@ export function TransactionsTable({
       <div className="rounded-lg border border-border bg-card p-6 shadow-xs">
         <EmptyState
           icon={<Receipt />}
-          title="Could not load transactions"
-          description="There was a problem fetching your ledger. Please try again."
+          title={t('transactions.errorTitle')}
+          description={t('transactions.errorDesc')}
           action={
             <Button variant="primary" size="sm" onClick={onRetry}>
-              Retry
+              {t('common.retry')}
             </Button>
           }
         />
@@ -173,18 +175,18 @@ export function TransactionsTable({
           icon={<Receipt />}
           title={
             hasActiveFilters
-              ? 'No matching transactions'
-              : 'No transactions recorded yet'
+              ? t('transactions.emptyFilteredTitle')
+              : t('transactions.emptyTitle')
           }
           description={
             hasActiveFilters
-              ? 'Try adjusting or clearing your active filters to see more results.'
-              : 'Add your first income or expense transaction to start tracking your cashflow.'
+              ? t('transactions.emptyFilteredDesc')
+              : t('transactions.emptyDesc')
           }
           action={
             hasActiveFilters ? (
               <Button variant="secondary" size="sm" onClick={onClearFilters}>
-                Clear Filters
+                {t('common.clearFilters')}
               </Button>
             ) : (
               <Button
@@ -193,7 +195,7 @@ export function TransactionsTable({
                 leftIcon={<Plus className="size-4" />}
                 onClick={onAddTransaction}
               >
-                Add Transaction
+                {t('transactions.addTransaction')}
               </Button>
             )
           }
@@ -223,7 +225,7 @@ export function TransactionsTable({
                 : 'border-border bg-card text-muted-foreground',
             )}
           >
-            <span>Sort: Date</span>
+            <span>{t('transactions.sortDate')}</span>
             <SortIcon active={sortBy === 'transactionDate'} dir={sortDir} />
           </button>
 
@@ -237,7 +239,7 @@ export function TransactionsTable({
                 : 'border-border bg-card text-muted-foreground',
             )}
           >
-            <span>Sort: Amount</span>
+            <span>{t('transactions.sortAmount')}</span>
             <SortIcon active={sortBy === 'amount'} dir={sortDir} />
           </button>
         </div>
@@ -249,7 +251,7 @@ export function TransactionsTable({
             onChange={(event) => onToggleSelectAll(event.target.checked)}
             className="size-4 rounded-sm border-input-border accent-accent"
           />
-          <span>All</span>
+          <span>{t('common.all')}</span>
         </label>
       </div>
 
@@ -257,15 +259,14 @@ export function TransactionsTable({
       <div className="hidden sm:block overflow-x-auto rounded-lg border border-border bg-card shadow-xs">
         <table className="w-full border-collapse text-left text-sm">
           <caption className="sr-only">
-            Transactions ledger showing date, merchant or description, category,
-            account, and amount
+            {t('transactions.tableCaption')}
           </caption>
           <thead>
             <tr className="border-b border-border bg-muted/50 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               <th scope="col" className="w-11 px-4 py-3">
                 <input
                   type="checkbox"
-                  aria-label="Select all transactions on this page"
+                  aria-label={t('transactions.selectAllAria')}
                   checked={allOnPageSelected}
                   onChange={(event) => onToggleSelectAll(event.target.checked)}
                   className="size-4 rounded-sm border-input-border accent-accent cursor-pointer"
@@ -287,18 +288,18 @@ export function TransactionsTable({
                   onClick={() => onSortChange('transactionDate')}
                   className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-wide hover:text-foreground cursor-pointer focus-visible:outline-2 focus-visible:outline-ring"
                 >
-                  <span>Date</span>
+                  <span>{t('common.date')}</span>
                   <SortIcon active={sortBy === 'transactionDate'} dir={sortDir} />
                 </button>
               </th>
               <th scope="col" className="px-4 py-3">
-                Details
+                {t('transactions.details')}
               </th>
               <th scope="col" className="px-4 py-3">
-                Category
+                {t('common.category')}
               </th>
               <th scope="col" className="px-4 py-3">
-                Account
+                {t('common.account')}
               </th>
               <th
                 scope="col"
@@ -316,12 +317,12 @@ export function TransactionsTable({
                   onClick={() => onSortChange('amount')}
                   className="ml-auto inline-flex items-center gap-1.5 font-semibold uppercase tracking-wide hover:text-foreground cursor-pointer focus-visible:outline-2 focus-visible:outline-ring"
                 >
-                  <span>Amount</span>
+                  <span>{t('common.amount')}</span>
                   <SortIcon active={sortBy === 'amount'} dir={sortDir} />
                 </button>
               </th>
               <th scope="col" className="w-14 px-4 py-3 text-right">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{t('common.actions')}</span>
               </th>
             </tr>
           </thead>
@@ -354,14 +355,14 @@ export function TransactionsTable({
                   <td className="px-4 py-3.5">
                     <input
                       type="checkbox"
-                      aria-label={`Select transaction ${primaryLabel}`}
+                      aria-label={t('transactions.selectTxAria', { label: primaryLabel })}
                       checked={isSelected}
                       onChange={() => onToggleSelect(tx.id)}
                       className="size-4 rounded-sm border-input-border accent-accent cursor-pointer"
                     />
                   </td>
                   <td className="whitespace-nowrap px-4 py-3.5 text-muted-foreground mono-num">
-                    {formatDisplayDate(tx.transactionDate)}
+                    {formatDisplayDate(tx.transactionDate, locale)}
                   </td>
                   <td className="max-w-xs px-4 py-3.5">
                     <div className="truncate font-medium text-foreground">
@@ -409,7 +410,7 @@ export function TransactionsTable({
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Edit ${primaryLabel}`}
+                      aria-label={t('transactions.editTxAria', { label: primaryLabel })}
                       onClick={() => onEditTransaction(tx)}
                       className="opacity-80 group-hover:opacity-100"
                     >
@@ -455,7 +456,7 @@ export function TransactionsTable({
                   >
                     <input
                       type="checkbox"
-                      aria-label={`Select transaction ${primaryLabel}`}
+                      aria-label={t('transactions.selectTxAria', { label: primaryLabel })}
                       checked={isSelected}
                       onChange={() => onToggleSelect(tx.id)}
                       className="size-5 rounded-sm border-input-border accent-accent cursor-pointer"
@@ -503,7 +504,7 @@ export function TransactionsTable({
               <div className="mt-2 flex items-center justify-between gap-2 pl-7.5 text-xs text-muted-foreground">
                 <div className="flex min-w-0 items-center gap-2">
                   <span className="shrink-0 mono-num">
-                    {formatDisplayDate(tx.transactionDate)}
+                    {formatDisplayDate(tx.transactionDate, locale)}
                   </span>
                   {(tx.description || tx.location) && (
                     <span className="truncate">
@@ -514,7 +515,7 @@ export function TransactionsTable({
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={`Edit ${primaryLabel}`}
+                  aria-label={t('transactions.editTxAria', { label: primaryLabel })}
                   onClick={() => onEditTransaction(tx)}
                   className="shrink-0 text-muted-foreground"
                 >
@@ -542,11 +543,11 @@ export function TransactionsTable({
       {selectedIds.size > 0 && (
         <div
           role="region"
-          aria-label="Bulk selection actions"
+          aria-label={t('transactions.bulkSelectionAria')}
           className="fixed inset-x-4 bottom-4 z-30 flex items-center justify-between gap-3 rounded-lg border border-border bg-primary px-4 py-2.5 text-on-primary shadow-lg sm:hidden"
         >
           <span className="text-sm font-semibold mono-num">
-            {selectedIds.size} selected
+            {t('transactions.selectedCount', { count: selectedIds.size })}
           </span>
           <div className="flex items-center gap-2">
             <Button
@@ -555,7 +556,7 @@ export function TransactionsTable({
               onClick={onClearSelection}
               className="text-on-primary hover:bg-on-primary/15 hover:text-on-primary"
             >
-              Clear
+              {t('common.clear')}
             </Button>
             <Button
               variant="destructive"
@@ -564,7 +565,7 @@ export function TransactionsTable({
               leftIcon={<Trash2 className="size-4" />}
               onClick={onDeleteSelected}
             >
-              Delete
+              {t('common.delete')}
             </Button>
           </div>
         </div>
@@ -575,7 +576,7 @@ export function TransactionsTable({
         <Button
           variant="primary"
           size="md"
-          aria-label="Add transaction"
+          aria-label={t('transactions.addTransaction')}
           aria-hidden={!fabVisible || undefined}
           tabIndex={fabVisible ? 0 : -1}
           onClick={onAddTransaction}
@@ -585,7 +586,7 @@ export function TransactionsTable({
             fabVisible ? 'translate-y-0' : 'translate-y-24 pointer-events-none',
           )}
         >
-          Add
+          {t('common.add')}
         </Button>
       )}
     </div>

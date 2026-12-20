@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton';
+import { useTranslation } from '@/i18n';
 import { formatMoney, toDecimal } from '@/lib/money';
 import type { AnalyticsSummary, CategoryAnalytics } from '@/types/domain';
 import { buildSpendingMixSegments } from '../utils/dashboardFormatters';
@@ -26,6 +27,7 @@ export function SpendingMixCard({
   isError,
   onRetry,
 }: SpendingMixCardProps) {
+  const { t } = useTranslation();
   const segments = buildSpendingMixSegments(analytics?.categories ?? []);
   const totalSpent = analytics?.totalAmount ?? summary?.totalExpense ?? '0';
   const savingsRate = toDecimal(summary?.savingsRate ?? 0);
@@ -37,18 +39,23 @@ export function SpendingMixCard({
       : 'income';
 
   const savingsLabel = savingsRate.isNegative()
-    ? `Deficit (${savingsRate.abs().toFixed(1)}%)`
-    : `Savings ${savingsRate.toFixed(1)}%`;
+    ? t('dashboard.deficitBadge', { rate: savingsRate.abs().toFixed(1) })
+    : t('dashboard.savingsBadge', { rate: savingsRate.toFixed(1) });
 
   return (
     <Card className="flex flex-col justify-between gap-4">
       <div>
         <CardHeader className="items-start">
           <div>
-            <CardTitle>Spending Mix</CardTitle>
+            <CardTitle>{t('dashboard.spendingMixTitle')}</CardTitle>
             <CardDescription>
-              Category share of expenses
-              {analytics ? ` · ${analytics.startDate} to ${analytics.endDate}` : ''}
+              {t('dashboard.spendingMixDesc')}
+              {analytics
+                ? t('dashboard.spendingMixRange', {
+                    start: analytics.startDate,
+                    end: analytics.endDate,
+                  })
+                : ''}
             </CardDescription>
           </div>
           <Badge variant={savingsBadgeVariant}>{savingsLabel}</Badge>
@@ -63,26 +70,26 @@ export function SpendingMixCard({
         ) : isError ? (
           <EmptyState
             variant="error"
-            title="Unable to load spending mix"
-            description="Category breakdown is temporarily unavailable."
+            title={t('dashboard.spendingMixErrorTitle')}
+            description={t('dashboard.spendingMixErrorDesc')}
             action={
               onRetry ? (
                 <Button variant="secondary" size="sm" onClick={onRetry}>
-                  Retry
+                  {t('common.retry')}
                 </Button>
               ) : undefined
             }
           />
         ) : segments.length === 0 ? (
           <EmptyState
-            title="No expenses in this period"
-            description="Once you log expenses, your category distribution will appear here."
+            title={t('dashboard.spendingMixEmptyTitle')}
+            description={t('dashboard.spendingMixEmptyDesc')}
           />
         ) : (
           <div className="space-y-4">
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-xs font-medium text-muted-foreground">
-                Total Spent
+                {t('dashboard.totalSpent')}
               </span>
               <span className="mono-num text-xl font-bold text-foreground">
                 {formatMoney(totalSpent, currency)}
@@ -92,7 +99,7 @@ export function SpendingMixCard({
             {/* 100% largest-remainder stacked bar */}
             <div
               role="img"
-              aria-label="Spending mix percentage bar"
+              aria-label={t('dashboard.spendingMixBarAria')}
               className="flex h-3 w-full overflow-hidden rounded-full bg-muted"
             >
               {segments.map((segment) => (

@@ -6,9 +6,10 @@ import type {
   UpdateProfileRequest,
 } from '@/types/domain';
 
-import { settingsApi } from '../api/settingsApi';
+import { settingsApi, type AvatarUploadPayload } from '../api/settingsApi';
 
 export const settingsKeys = {
+  me: ['users', 'me'] as const,
   sessions: ['auth', 'sessions'] as const,
 };
 
@@ -21,10 +22,35 @@ export function useUpdateProfileMutation() {
     onSuccess: async (updatedUser) => {
       useAuthStore.getState().setUser(updatedUser);
       await Promise.all([
+        queryClient.invalidateQueries({ queryKey: settingsKeys.me }),
         queryClient.invalidateQueries({ queryKey: ['accounts'] }),
         queryClient.invalidateQueries({ queryKey: ['budgets'] }),
         queryClient.invalidateQueries({ queryKey: ['analytics'] }),
       ]);
+    },
+  });
+}
+
+export function useUploadAvatarMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (asset: AvatarUploadPayload) => settingsApi.uploadAvatar(asset),
+    onSuccess: async (updatedUser) => {
+      useAuthStore.getState().setUser(updatedUser);
+      await queryClient.invalidateQueries({ queryKey: settingsKeys.me });
+    },
+  });
+}
+
+export function useDeleteAvatarMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => settingsApi.deleteAvatar(),
+    onSuccess: async (updatedUser) => {
+      useAuthStore.getState().setUser(updatedUser);
+      await queryClient.invalidateQueries({ queryKey: settingsKeys.me });
     },
   });
 }

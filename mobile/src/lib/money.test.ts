@@ -42,6 +42,8 @@ describe('mobile money helpers', () => {
     assert.equal(formatSignedAmount('250.75', 'USD', 'en-US'), '+$250.75');
     assert.equal(formatSignedAmount('-80.5', 'USD', 'en-US'), '-$80.50');
     assert.equal(formatSignedAmount('0', 'USD', 'en-US'), '$0.00');
+    assert.equal(formatSignedAmount(new Decimal(0).neg(), 'USD', 'en-US'), '$0.00');
+    assert.ok(!formatCurrency(new Decimal(0).neg(), 'VND', 'vi-VN').includes('-'));
     assert.equal(
       formatSignedAmount('250.75', 'USD', 'en-US', { showPlus: false }),
       '$250.75',

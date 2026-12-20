@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { SkeletonText } from '@/components/ui/Skeleton';
 import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatMoney, toDecimal } from '@/lib/money';
 import type { Budget, BudgetPeriod } from '@/types/domain';
@@ -30,14 +31,15 @@ export interface BudgetCardProps {
   onEdit: (budget: Budget) => void;
 }
 
-const PERIOD_LABELS: Record<BudgetPeriod, string> = {
-  DAILY: 'Daily',
-  WEEKLY: 'Weekly',
-  MONTHLY: 'Monthly',
-  YEARLY: 'Yearly',
+const PERIOD_LABEL_KEYS: Record<BudgetPeriod, TranslationKey> = {
+  DAILY: 'common.daily',
+  WEEKLY: 'common.weekly',
+  MONTHLY: 'common.monthly',
+  YEARLY: 'common.yearly',
 };
 
 export function BudgetCard({ budget, onEdit }: BudgetCardProps) {
+  const { t } = useTranslation();
   const [showProgress, setShowProgress] = useState(false);
   const progressPanelId = useId();
 
@@ -72,9 +74,9 @@ export function BudgetCard({ budget, onEdit }: BudgetCardProps) {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="muted">{PERIOD_LABELS[budget.period]}</Badge>
+              <Badge variant="muted">{t(PERIOD_LABEL_KEYS[budget.period])}</Badge>
               <span className="truncate text-xs font-medium text-muted-foreground">
-                {budget.categoryName ?? 'All Expense Categories'}
+                {budget.categoryName ?? t('budgets.allExpenseCategories')}
               </span>
             </div>
             <h3 className="mt-1.5 truncate text-base font-semibold text-card-foreground">
@@ -87,10 +89,10 @@ export function BudgetCard({ budget, onEdit }: BudgetCardProps) {
             size="sm"
             leftIcon={<Pencil className="size-3.5" />}
             onClick={() => onEdit(budget)}
-            aria-label={`Edit ${budget.name}`}
+            aria-label={t('accounts.editAria', { name: budget.name })}
             className="shrink-0"
           >
-            Edit
+            {t('common.edit')}
           </Button>
         </div>
 
@@ -115,8 +117,12 @@ export function BudgetCard({ budget, onEdit }: BudgetCardProps) {
             )}
           >
             {threshold.isOver
-              ? `${formatMoney(threshold.remaining.abs(), budget.currencyCode)} over`
-              : `${formatMoney(threshold.remaining, budget.currencyCode)} left`}
+              ? t('transactions.budgetOver', {
+                  amount: formatMoney(threshold.remaining.abs(), budget.currencyCode),
+                })
+              : t('transactions.budgetLeft', {
+                  amount: formatMoney(threshold.remaining, budget.currencyCode),
+                })}
           </p>
         </div>
 
@@ -127,8 +133,8 @@ export function BudgetCard({ budget, onEdit }: BudgetCardProps) {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.min(100, Math.round(threshold.percentage))}
-            aria-valuetext={`${threshold.percentage}% spent`}
-            aria-label={`${budget.name} spending progress`}
+            aria-valuetext={`${threshold.percentage}%`}
+            aria-label={budget.name}
             className="h-2.5 w-full overflow-hidden rounded-full bg-muted"
           >
             <div
@@ -146,21 +152,21 @@ export function BudgetCard({ budget, onEdit }: BudgetCardProps) {
                 variant="expense"
                 icon={<AlertCircle className="size-3.5" />}
               >
-                Exceeded (<span className="mono-num">{threshold.percentage}%</span>)
+                {t('budgets.exceeded')} (<span className="mono-num">{threshold.percentage}%</span>)
               </Badge>
             ) : isWarning ? (
               <Badge
                 variant="warning"
                 icon={<AlertTriangle className="size-3.5" />}
               >
-                Warning (<span className="mono-num">{threshold.percentage}%</span>)
+                {t('budgets.warning')} (<span className="mono-num">{threshold.percentage}%</span>)
               </Badge>
             ) : (
               <Badge
                 variant="income"
                 icon={<CheckCircle2 className="size-3.5" />}
               >
-                On track (<span className="mono-num">{threshold.percentage}%</span>)
+                {t('budgets.onTrack')} (<span className="mono-num">{threshold.percentage}%</span>)
               </Badge>
             )}
 
@@ -183,7 +189,7 @@ export function BudgetCard({ budget, onEdit }: BudgetCardProps) {
                 <p>
                   {extractApiErrorMessage(
                     progressQuery.error,
-                    'Unable to load live budget progress.',
+                    t('budgets.progressError'),
                   )}
                 </p>
                 <Button
@@ -191,14 +197,14 @@ export function BudgetCard({ budget, onEdit }: BudgetCardProps) {
                   size="sm"
                   onClick={() => void progressQuery.refetch()}
                 >
-                  Retry
+                  {t('common.retry')}
                 </Button>
               </div>
             ) : progressQuery.data ? (
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium text-muted-foreground">
-                    Current period
+                    {t('budgets.currentPeriod')}
                   </span>
                   <span className="mono-num font-semibold text-card-foreground">
                     {progressQuery.data.currentPeriodStart} –{' '}
@@ -208,7 +214,7 @@ export function BudgetCard({ budget, onEdit }: BudgetCardProps) {
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium text-muted-foreground">
-                    Live spent
+                    {t('budgets.liveSpent')}
                   </span>
                   <span className="mono-num font-semibold text-card-foreground">
                     {formatMoney(
@@ -225,7 +231,7 @@ export function BudgetCard({ budget, onEdit }: BudgetCardProps) {
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium text-muted-foreground">
-                    Status &amp; balance
+                    {t('budgets.statusAndBalance')}
                   </span>
                   <span
                     className={cn(
@@ -236,22 +242,26 @@ export function BudgetCard({ budget, onEdit }: BudgetCardProps) {
                     )}
                   >
                     {progressQuery.data.isOverBudget
-                      ? `Over budget by ${formatMoney(
-                          toDecimal(progressQuery.data.spentAmount)
-                            .minus(toDecimal(progressQuery.data.limitAmount))
-                            .abs(),
-                          progressQuery.data.currencyCode,
-                        )}`
-                      : `${formatMoney(
-                          progressQuery.data.remainingAmount,
-                          progressQuery.data.currencyCode,
-                        )} remaining`}
+                      ? t('budgets.overBudgetBy', {
+                          amount: formatMoney(
+                            toDecimal(progressQuery.data.spentAmount)
+                              .minus(toDecimal(progressQuery.data.limitAmount))
+                              .abs(),
+                            progressQuery.data.currencyCode,
+                          ),
+                        })
+                      : t('budgets.remainingAmount', {
+                          amount: formatMoney(
+                            progressQuery.data.remainingAmount,
+                            progressQuery.data.currencyCode,
+                          ),
+                        })}
                   </span>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium text-muted-foreground">
-                    Time remaining
+                    {t('budgets.timeRemaining')}
                   </span>
                   <span className="mono-num font-medium text-card-foreground">
                     {formatDaysRemaining(progressQuery.data.daysRemaining)}
@@ -280,15 +290,15 @@ export function BudgetCard({ budget, onEdit }: BudgetCardProps) {
           }
           onClick={() => setShowProgress((prev) => !prev)}
         >
-          {showProgress ? 'Hide progress' : 'View progress'}
+          {showProgress ? t('budgets.hideProgress') : t('budgets.viewProgress')}
         </Button>
 
         <Link
           to={transactionsHref}
-          aria-label={`View transactions for ${budget.name}`}
+          aria-label={budget.name}
           className="inline-flex min-h-11 sm:min-h-8 items-center gap-1 rounded-sm px-2 text-xs font-semibold text-accent hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          <span>Transactions</span>
+          <span>{t('nav.transactions')}</span>
           <ChevronRight className="size-4" aria-hidden="true" />
         </Link>
       </div>

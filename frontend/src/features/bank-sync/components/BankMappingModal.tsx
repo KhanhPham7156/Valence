@@ -9,11 +9,18 @@ import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
-import { ACCOUNT_TYPE_LABELS } from '@/features/accounts/utils/accountUtils';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import { formatMoney } from '@/lib/money';
 import { useToastStore } from '@/stores/toastStore';
-import type { Account } from '@/types/domain';
+import type { Account, AccountType } from '@/types/domain';
 import { bankMappingsApi } from '../api';
+
+const ACCOUNT_TYPE_LABEL_KEYS: Record<AccountType, TranslationKey> = {
+  CASH: 'accountType.CASH',
+  BANK: 'accountType.BANK',
+  E_WALLET: 'accountType.E_WALLET',
+  CREDIT_CARD: 'accountType.CREDIT_CARD',
+};
 import type { BankAccountMapping, RemoteSepayAccount } from '../types';
 import {
   bankMappingFormSchema,
@@ -56,6 +63,7 @@ function MappingFormBody({
   onError,
   onSuccess,
 }: MappingFormBodyProps) {
+  const { t } = useTranslation();
   const isEditing = mapping !== null;
   const prioritizedAccounts = useMemo(
     () => prioritizeBankAccounts(accounts),
@@ -111,10 +119,7 @@ function MappingFormBody({
     },
     onError: (error) => {
       setRemoteError(
-        extractApiErrorMessage(
-          error,
-          'Could not fetch SePay accounts. Enter your bank account details manually.',
-        ),
+        extractApiErrorMessage(error, t('bankSync.fetchRemoteError')),
       );
     },
   });
@@ -153,8 +158,8 @@ function MappingFormBody({
         extractApiErrorMessage(
           error,
           isEditing
-            ? 'Could not update bank mapping. Please check your inputs.'
-            : 'Could not create bank mapping. Please check your inputs.',
+            ? t('bankSync.mappingUpdateError')
+            : t('bankSync.mappingCreateError'),
         ),
       );
     },
@@ -183,9 +188,9 @@ function MappingFormBody({
     () =>
       prioritizedAccounts.map((acc) => ({
         value: String(acc.id),
-        label: `${acc.name} (${ACCOUNT_TYPE_LABELS[acc.type]} · ${acc.currencyCode}${acc.isActive ? '' : ' · Inactive'})`,
+        label: `${acc.name} (${t(ACCOUNT_TYPE_LABEL_KEYS[acc.type])} · ${acc.currencyCode}${acc.isActive ? '' : ` · ${t('common.inactive')}`})`,
       })),
-    [prioritizedAccounts],
+    [prioritizedAccounts, t],
   );
 
   return (
@@ -199,16 +204,16 @@ function MappingFormBody({
       className="space-y-4"
     >
       <Select
-        label="Valence Account"
+        label={t('bankSync.valenceAccount')}
         required
         disabled={isEditing}
-        placeholder="Select an account..."
+        placeholder={t('bankSync.selectAccountPlaceholder')}
         options={accountOptions}
         error={errors.accountId?.message}
         hint={
           isEditing
-            ? 'Linked Valence account cannot be changed after creation.'
-            : 'Bank accounts are listed first. Incoming SePay transfers will be recorded here.'
+            ? t('bankSync.valenceAccountHintEdit')
+            : t('bankSync.valenceAccountHintCreate')
         }
         {...register('accountId')}
       />
@@ -218,10 +223,10 @@ function MappingFormBody({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-foreground">
-                Import from SePay API
+                {t('bankSync.importFromSepayApi')}
               </p>
               <p className="text-xs text-muted-foreground">
-                Autofill bank gateway, account number, and SePay ID.
+                {t('bankSync.importFromSepayDesc')}
               </p>
             </div>
             <Button
@@ -232,7 +237,7 @@ function MappingFormBody({
               leftIcon={<Download className="size-3.5" />}
               onClick={() => fetchRemoteMutation.mutate()}
             >
-              Fetch from SePay
+              {t('bankSync.fetchFromSepay')}
             </Button>
           </div>
 
@@ -245,7 +250,7 @@ function MappingFormBody({
           {remoteAccounts !== null &&
             (remoteAccounts.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                No bank accounts returned by SePay API.
+                {t('bankSync.noRemoteAccountsShort')}
               </p>
             ) : (
               <ul className="divide-y divide-border rounded-md border border-border bg-card">
@@ -263,12 +268,12 @@ function MappingFormBody({
                           {maskAccountNumber(remote.accountNumber)}
                         </span>
                         {!remote.active && (
-                          <Badge variant="warning">Inactive</Badge>
+                          <Badge variant="warning">{t('common.inactive')}</Badge>
                         )}
                       </div>
                       {remote.accumulated !== null && (
                         <p className="mono-num text-xs text-muted-foreground">
-                          Balance: {formatMoney(remote.accumulated, 'VND')}
+                          {t('dashboard.balance')}: {formatMoney(remote.accumulated, 'VND')}
                         </p>
                       )}
                     </div>
@@ -278,7 +283,7 @@ function MappingFormBody({
                       size="sm"
                       onClick={() => handlePickRemoteAccount(remote)}
                     >
-                      Use
+                      {t('common.use')}
                     </Button>
                   </li>
                 ))}
@@ -289,15 +294,15 @@ function MappingFormBody({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Input
-          label="Bank / Gateway"
-          placeholder="e.g. Vietcombank, MBBank, ACB"
+          label={t('bankSync.gatewayLabel')}
+          placeholder={t('bankSync.gatewayExamples')}
           leftSlot={<Landmark className="size-4" />}
           error={errors.gateway?.message}
           {...register('gateway')}
         />
 
         <Input
-          label="Bank Account Number"
+          label={t('bankSync.bankAccountNumber')}
           required
           placeholder="e.g. 1017588888"
           className="mono-num"
@@ -307,10 +312,10 @@ function MappingFormBody({
       </div>
 
       <Input
-        label="Sub-Account / Virtual Account (optional)"
+        label={t('bankSync.subAccountLabel')}
         placeholder="e.g. VA123456"
         className="mono-num"
-        hint="Only needed if you receive transfers via a SePay Virtual Account (VA)."
+        hint={t('bankSync.subAccountHint')}
         error={errors.subAccount?.message}
         {...register('subAccount')}
       />
@@ -323,9 +328,7 @@ function MappingFormBody({
           className="size-4 rounded border-input-border accent-accent cursor-pointer"
           {...register('autoSyncEnabled')}
         />
-        <span>
-          Enable automatic webhook sync (record incoming & outgoing bank transfers)
-        </span>
+        <span>{t('bankSync.autoSyncModalCheckbox')}</span>
       </label>
     </form>
   );
@@ -339,6 +342,7 @@ export function BankMappingModal({
   allowRemoteFetch,
   onClose,
 }: BankMappingModalProps) {
+  const { t } = useTranslation();
   const formId = useId();
   const queryClient = useQueryClient();
   const showToast = useToastStore((state) => state.showToast);
@@ -360,8 +364,11 @@ export function BankMappingModal({
     await invalidateBankSyncQueries(queryClient);
     showToast({
       message: isEditing
-        ? `Updated SePay mapping for ${saved.accountName}`
-        : `Linked ${saved.gateway || 'bank'} account to ${saved.accountName}`,
+        ? t('bankSync.mappingUpdated', { name: saved.accountName })
+        : t('bankSync.mappingCreated', {
+            gateway: saved.gateway || t('accountType.BANK'),
+            name: saved.accountName,
+          }),
       variant: 'success',
     });
     onClose();
@@ -371,11 +378,11 @@ export function BankMappingModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={isEditing ? 'Edit Bank Mapping' : 'Link Bank Account (SePay)'}
+      title={isEditing ? t('bankSync.modalEditTitle') : t('bankSync.modalCreateTitle')}
       description={
         isEditing
-          ? 'Update bank account matching details or toggle automatic webhook sync.'
-          : 'Map a real bank account in SePay to one of your Valence accounts.'
+          ? t('bankSync.modalEditDesc')
+          : t('bankSync.modalCreateDesc')
       }
       isDirty={isDirty}
       size="md"
@@ -387,7 +394,7 @@ export function BankMappingModal({
             disabled={isSubmitting}
             onClick={requestClose}
           >
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             type="submit"
@@ -396,7 +403,7 @@ export function BankMappingModal({
             size="md"
             loading={isSubmitting}
           >
-            {isEditing ? 'Save Mapping' : 'Link Account'}
+            {isEditing ? t('bankSync.saveMapping') : t('bankSync.linkAccount')}
           </Button>
         </div>
       )}

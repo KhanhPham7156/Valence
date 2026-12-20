@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AmountText, Button, Card, EmptyState, Skeleton } from '@/components/ui';
 import { Radii, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import type { Transaction } from '@/types/domain';
 
 import { formatShortChartDate } from '../utils/dashboardFormatters';
@@ -28,6 +29,7 @@ export function RecentTransactionsCard({
   onSelectTransaction,
 }: RecentTransactionsCardProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
 
   if (isLoading) {
     return (
@@ -46,13 +48,13 @@ export function RecentTransactionsCard({
     return (
       <Card style={styles.card}>
         <Text style={[styles.title, { color: theme.text }]}>
-          Recent Transactions
+          {t('dashboard.recentTransactions')}
         </Text>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-          Could not load recent activity.
+          {t('dashboard.recentTransactionsError')}
         </Text>
         <Button
-          title="Retry"
+          title={t('common.retry')}
           variant="secondary"
           size="sm"
           onPress={onRetry}
@@ -67,17 +69,17 @@ export function RecentTransactionsCard({
       <View style={styles.header}>
         <View style={styles.headerCopy}>
           <Text style={[styles.title, { color: theme.text }]}>
-            Recent Transactions
+            {t('dashboard.recentTransactions')}
           </Text>
           <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-            Latest activity across your accounts
+            {t('dashboard.latestActivity')}
           </Text>
         </View>
 
         <Pressable
           onPress={onSeeAll}
           accessibilityRole="button"
-          accessibilityLabel="See all transactions"
+          accessibilityLabel={t('common.seeAll')}
           hitSlop={8}
           style={({ pressed }) => [
             styles.seeAllButton,
@@ -85,7 +87,7 @@ export function RecentTransactionsCard({
           ]}
         >
           <Text style={[styles.seeAllText, { color: theme.accent }]}>
-            See all
+            {t('common.seeAll')}
           </Text>
           <Ionicons name="chevron-forward" size={14} color={theme.accent} />
         </Pressable>
@@ -94,8 +96,8 @@ export function RecentTransactionsCard({
       {transactions.length === 0 ? (
         <EmptyState
           icon="receipt-outline"
-          title="No transactions yet"
-          description="Record your first income or expense to start tracking cash flow."
+          title={t('transactions.emptyTitle')}
+          description={t('dashboard.recentTransactionsEmpty')}
           style={styles.emptyState}
         />
       ) : (

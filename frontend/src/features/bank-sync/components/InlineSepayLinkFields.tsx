@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
+import { useTranslation } from '@/i18n';
 import { formatMoney } from '@/lib/money';
 import { bankMappingsApi } from '../api';
 import type { RemoteSepayAccount } from '../types';
@@ -34,6 +35,7 @@ export function InlineSepayLinkFields({
   disabled = false,
   isAlreadyLinked = false,
 }: InlineSepayLinkFieldsProps) {
+  const { t } = useTranslation();
   const [remoteAccounts, setRemoteAccounts] = useState<
     RemoteSepayAccount[] | null
   >(null);
@@ -47,10 +49,7 @@ export function InlineSepayLinkFields({
     },
     onError: (error) => {
       setRemoteError(
-        extractApiErrorMessage(
-          error,
-          'Could not fetch SePay accounts. Enter your bank account details manually.',
-        ),
+        extractApiErrorMessage(error, t('bankSync.fetchRemoteError')),
       );
     },
   });
@@ -81,16 +80,16 @@ export function InlineSepayLinkFields({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-sm font-medium text-foreground">
-                Link with SePay
+                {t('bankSync.linkWithSepay')}
               </span>
               {isAlreadyLinked && (
                 <Badge variant="income" icon={<Link2 />}>
-                  Linked
+                  {t('bankSync.linked')}
                 </Badge>
               )}
             </div>
             <p className="text-xs text-muted-foreground">
-              Automatically import transfers from this bank account via SePay.
+              {t('bankSync.linkWithSepayDesc')}
             </p>
           </div>
         </label>
@@ -109,7 +108,7 @@ export function InlineSepayLinkFields({
             }}
             className="shrink-0"
           >
-            Load from SePay
+            {t('bankSync.loadFromSepay')}
           </Button>
         )}
       </div>
@@ -128,7 +127,7 @@ export function InlineSepayLinkFields({
           {remoteAccounts && remoteAccounts.length > 0 && (
             <div className="space-y-1.5">
               <p className="text-xs font-medium text-muted-foreground">
-                Select a SePay account to autofill
+                {t('bankSync.selectSepayAccount')}
               </p>
               <div className="grid max-h-40 grid-cols-1 gap-1.5 overflow-y-auto pr-1">
                 {remoteAccounts.map((remote) => {
@@ -177,15 +176,15 @@ export function InlineSepayLinkFields({
 
           {remoteAccounts && remoteAccounts.length === 0 && (
             <p className="text-xs text-muted-foreground">
-              No bank accounts returned by SePay API v2. Enter the details manually below.
+              {t('bankSync.noRemoteAccounts')}
             </p>
           )}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Input
-              label="Bank Account Number"
+              label={t('bankSync.bankAccountNumber')}
               required
-              placeholder="e.g. 0987654321"
+              placeholder={t('bankSync.bankAccountNumberPlaceholder')}
               className="mono-num"
               disabled={disabled}
               error={accountNumberError ?? undefined}
@@ -196,8 +195,8 @@ export function InlineSepayLinkFields({
             />
 
             <Input
-              label="Bank / Gateway (optional)"
-              placeholder="e.g. MBBank"
+              label={t('bankSync.gatewayOptional')}
+              placeholder={t('bankSync.gatewayPlaceholder')}
               disabled={disabled}
               value={value.gateway}
               onChange={(e) =>
@@ -207,8 +206,8 @@ export function InlineSepayLinkFields({
           </div>
 
           <Input
-            label="Sub-account / VA (optional)"
-            placeholder="Leave blank unless using a virtual account"
+            label={t('bankSync.subAccountOptional')}
+            placeholder={t('bankSync.subAccountPlaceholder')}
             className="mono-num"
             disabled={disabled}
             value={value.subAccount}
@@ -227,7 +226,7 @@ export function InlineSepayLinkFields({
                 onChange({ ...value, autoSyncEnabled: e.target.checked })
               }
             />
-            Enable automatic webhook sync for this account
+            {t('bankSync.enableAutoSyncCheckbox')}
           </label>
         </div>
       )}

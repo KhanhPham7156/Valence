@@ -7,9 +7,10 @@ import {
 } from './settingsApiCore.ts';
 
 interface CapturedCall {
-  method: 'GET' | 'PATCH' | 'DELETE';
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   url: string;
   body?: unknown;
+  config?: unknown;
 }
 
 function createMockHttpClient(responses: Record<string, unknown> = {}) {
@@ -19,6 +20,10 @@ function createMockHttpClient(responses: Record<string, unknown> = {}) {
     async get<T>(url: string) {
       calls.push({ method: 'GET', url });
       return { data: responses[`GET ${url}`] as T };
+    },
+    async post<T>(url: string, body?: unknown, config?: unknown) {
+      calls.push({ method: 'POST', url, body, config });
+      return { data: responses[`POST ${url}`] as T };
     },
     async patch<T>(url: string, body?: unknown) {
       calls.push({ method: 'PATCH', url, body });
@@ -100,10 +105,62 @@ describe('settingsApiCore', () => {
     ]);
   });
 
+  it('calls uploadAvatar and deleteAvatar with multipart FormData and expected endpoints', async () => {
+    const userWithAvatar = {
+      id: 1,
+      email: 'alex@example.com',
+      username: 'alex',
+      fullName: 'Alex Nguyen',
+      phoneNumber: null,
+      avatarUrl: '/api/v1/users/avatars/550e8400-e29b-41d4-a716-446655440000.jpg',
+      defaultCurrency: 'VND',
+      language: 'vi',
+      timezone: 'Asia/Ho_Chi_Minh',
+      role: 'USER',
+      emailVerified: true,
+      isActive: true,
+      lastLoginAt: null,
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-06-01T10:00:00Z',
+    };
+    const userWithoutAvatar = { ...userWithAvatar, avatarUrl: null };
+
+    const { client, calls } = createMockHttpClient({
+      'POST /users/me/avatar': userWithAvatar,
+      'DELETE /users/me/avatar': userWithoutAvatar,
+    });
+
+    const api = createSettingsApi(client);
+
+    const uploaded = await api.uploadAvatar({
+      uri: 'file:///tmp/photo.jpg',
+      name: 'photo.jpg',
+      type: 'image/jpeg',
+    });
+    const removed = await api.deleteAvatar();
+
+    assert.deepEqual(uploaded, userWithAvatar);
+    assert.deepEqual(removed, userWithoutAvatar);
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0]?.method, 'POST');
+    assert.equal(calls[0]?.url, '/users/me/avatar');
+    assert.ok(calls[0]?.body instanceof FormData);
+    assert.deepEqual(calls[0]?.config, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    assert.deepEqual(calls[1], {
+      method: 'DELETE',
+      url: '/users/me/avatar',
+    });
+  });
+
   it('propagates HTTP client errors without swallowing them', async () => {
     const client: SettingsHttpClient = {
       async get() {
         throw new Error('Network failure');
+      },
+      async post() {
+        throw new Error('Upload failed');
       },
       async patch() {
         throw { status: 401, message: 'Bad credentials' };

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
+import { useTranslation } from '@/i18n';
 import { useToastStore } from '@/stores/toastStore';
 import type { Category, CategoryType } from '@/types/domain';
 import { categoriesApi } from '../api/categoriesApi';
@@ -46,6 +47,7 @@ export function CategoryModal({
   allCategories,
   onClose,
 }: CategoryModalProps) {
+  const { t } = useTranslation();
   const formId = useId();
   const queryClient = useQueryClient();
   const showToast = useToastStore((state) => state.showToast);
@@ -115,7 +117,9 @@ export function CategoryModal({
   const parentSelectOptions = useMemo(() => {
     const parentItems = eligibleParents.map((parent) => ({
       value: String(parent.id),
-      label: parent.isDefault ? `${parent.name} (Default)` : parent.name,
+      label: parent.isDefault
+        ? t('categories.defaultSuffix', { name: parent.name })
+        : parent.name,
     }));
 
     // Backend PATCH treats parentCategoryId === null as "keep existing parent"
@@ -124,8 +128,8 @@ export function CategoryModal({
       return parentItems;
     }
 
-    return [{ value: '', label: 'None (Root Category)' }, ...parentItems];
-  }, [eligibleParents, isEditingSubcategory]);
+    return [{ value: '', label: t('categories.noneRoot') }, ...parentItems];
+  }, [eligibleParents, isEditingSubcategory, t]);
 
   const invalidateCategoryQueries = async () => {
     await Promise.all([
@@ -162,8 +166,8 @@ export function CategoryModal({
       await invalidateCategoryQueries();
       showToast({
         message: isEditing
-          ? `Category "${saved.name}" updated`
-          : `Category "${saved.name}" created`,
+          ? t('categories.updated', { name: saved.name })
+          : t('categories.created', { name: saved.name }),
         variant: 'success',
       });
       onClose();
@@ -172,9 +176,7 @@ export function CategoryModal({
       setSubmitError(
         extractApiErrorMessage(
           error,
-          isEditing
-            ? 'Could not update category. Please check your inputs.'
-            : 'Could not create category. Please check your inputs.',
+          isEditing ? t('categories.updateError') : t('categories.createError'),
         ),
       );
     },
@@ -185,14 +187,14 @@ export function CategoryModal({
     onSuccess: async () => {
       await invalidateCategoryQueries();
       showToast({
-        message: `Category "${category?.name ?? ''}" deleted`,
+        message: t('categories.deleted', { name: category?.name ?? '' }),
         variant: 'info',
       });
       onClose();
     },
     onError: (error) => {
       setSubmitError(
-        extractApiErrorMessage(error, 'Could not delete category.'),
+        extractApiErrorMessage(error, t('categories.deleteError')),
       );
       setConfirmingDelete(false);
     },
@@ -226,22 +228,20 @@ export function CategoryModal({
       onClose={onClose}
       title={
         isEditing
-          ? 'Edit Category'
+          ? t('categories.modalEditTitle')
           : initialParentCategory
-            ? `Add Subcategory under "${initialParentCategory.name}"`
-            : 'Add Category'
+            ? t('categories.modalAddSubTitle', { name: initialParentCategory.name })
+            : t('categories.modalAddTitle')
       }
       description={
-        isEditing
-          ? 'Modify category properties or soft-delete this custom category.'
-          : 'Organize your income and expense categories up to 2 levels deep.'
+        isEditing ? t('categories.modalEditDesc') : t('categories.modalAddDesc')
       }
       isDirty={isDirty}
       size="md"
       footer={
         <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            {isEditing && !category.isDefault && !confirmingDelete && (
+            {isEditing && !confirmingDelete && (
               <Button
                 variant="destructive"
                 size="sm"
@@ -249,7 +249,7 @@ export function CategoryModal({
                 disabled={busy}
                 onClick={() => setConfirmingDelete(true)}
               >
-                Delete
+                {t('common.delete')}
               </Button>
             )}
           </div>
@@ -260,18 +260,20 @@ export function CategoryModal({
               disabled={busy}
               onClick={onClose}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
-            <Button
-              type="submit"
-              form={formId}
-              variant="primary"
-              size="md"
-              loading={saveMutation.isPending}
-              disabled={deleteMutation.isPending}
-            >
-              {isEditing ? 'Save Changes' : 'Create Category'}
-            </Button>
+            {(!isEditing || !category.isDefault) && (
+              <Button
+                type="submit"
+                form={formId}
+                variant="primary"
+                size="md"
+                loading={saveMutation.isPending}
+                disabled={deleteMutation.isPending}
+              >
+                {isEditing ? t('common.saveChanges') : t('categories.createCategory')}
+              </Button>
+            )}
           </div>
         </div>
       }
@@ -297,7 +299,7 @@ export function CategoryModal({
         {isEditing && confirmingDelete && category && (
           <div
             role="alertdialog"
-            aria-label={`Confirm deletion of ${category.name}`}
+            aria-label={t('categories.deleteConfirmTitle', { name: category.name })}
             className="flex flex-col gap-3 rounded-md border border-destructive/40 bg-expense-subtle p-3.5 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-start gap-2.5 text-sm text-foreground">
@@ -307,16 +309,20 @@ export function CategoryModal({
               />
               <div>
                 <p className="font-semibold">
-                  Delete &ldquo;{category.name}&rdquo;?
+                  {t('categories.deleteConfirmTitle', { name: category.name })}
                 </p>
                 {subcategoryCount > 0 ? (
                   <p className="text-xs text-expense font-medium">
-                    Warning: This category has {subcategoryCount}{' '}
-                    {subcategoryCount === 1 ? 'subcategory' : 'subcategories'}. Deleting it will also cascade-delete all subcategories.
+                    {t(
+                      subcategoryCount === 1
+                        ? 'categories.deleteCascadeWarningSingular'
+                        : 'categories.deleteCascadeWarningPlural',
+                      { count: subcategoryCount },
+                    )}
                   </p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    This custom category will be soft-deleted and hidden from new transactions.
+                    {t('categories.deleteSoftDesc')}
                   </p>
                 )}
               </div>
@@ -328,7 +334,7 @@ export function CategoryModal({
                 disabled={deleteMutation.isPending}
                 onClick={() => setConfirmingDelete(false)}
               >
-                Keep Editing
+                {t('common.keepEditing')}
               </Button>
               <Button
                 variant="destructive"
@@ -336,23 +342,23 @@ export function CategoryModal({
                 loading={deleteMutation.isPending}
                 onClick={() => deleteMutation.mutate(category.id)}
               >
-                Confirm Delete
+                {t('common.confirmDelete')}
               </Button>
             </div>
           </div>
         )}
 
         <Input
-          label="Category Name"
+          label={t('categories.categoryName')}
           required
-          placeholder="e.g. Groceries, Freelance"
+          placeholder={t('categories.categoryNamePlaceholder')}
           error={errors.name?.message}
           {...register('name')}
         />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Select
-            label="Category Type"
+            label={t('categories.categoryType')}
             required
             disabled={hasSubcategories}
             value={watchedType}
@@ -360,19 +366,15 @@ export function CategoryModal({
               handleTypeChange(event.target.value as CategoryType)
             }
             error={errors.type?.message}
-            hint={
-              hasSubcategories
-                ? 'Locked because this category has subcategories.'
-                : undefined
-            }
+            hint={hasSubcategories ? t('categories.lockedHasSubs') : undefined}
             options={[
-              { value: 'EXPENSE', label: 'Expense' },
-              { value: 'INCOME', label: 'Income' },
+              { value: 'EXPENSE', label: t('common.expense') },
+              { value: 'INCOME', label: t('common.income') },
             ]}
           />
 
           <Select
-            label="Parent Category"
+            label={t('categories.parentCategory')}
             disabled={hasSubcategories || parentSelectOptions.length === 0}
             value={
               watchedParentId === null || watchedParentId === undefined
@@ -390,10 +392,10 @@ export function CategoryModal({
             error={errors.parent_category_id?.message}
             hint={
               hasSubcategories
-                ? 'Cannot nest a category that already contains subcategories.'
+                ? t('categories.parentCannotNest')
                 : isEditingSubcategory
-                  ? 'Subcategories can be moved to another parent category of the same type, but cannot be promoted to root.'
-                  : 'Optional. Select a root category to make this a subcategory.'
+                  ? t('categories.parentSubMoveHint')
+                  : t('categories.parentOptionalHint')
             }
             options={parentSelectOptions}
           />
@@ -403,23 +405,27 @@ export function CategoryModal({
           <div className="flex items-center gap-2 rounded-md border border-border bg-muted/35 px-3 py-2 text-xs text-muted-foreground">
             <Lock className="size-3.5 shrink-0" aria-hidden="true" />
             <span>
-              Type and parent category are locked while this category has {subcategoryCount}{' '}
-              {subcategoryCount === 1 ? 'subcategory' : 'subcategories'}.
+              {t(
+                subcategoryCount === 1
+                  ? 'categories.lockedBannerSingular'
+                  : 'categories.lockedBannerPlural',
+                { count: subcategoryCount },
+              )}
             </span>
           </div>
         )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
-            label="Icon Name (optional)"
-            placeholder="e.g. shopping-bag, coffee"
+            label={t('categories.iconName')}
+            placeholder={t('categories.iconPlaceholder')}
             error={errors.icon?.message}
             {...register('icon')}
           />
 
           <div>
             <Input
-              label="Color (optional)"
+              label={t('categories.color')}
               placeholder="#047857"
               className="mono-num"
               error={errors.color?.message}
@@ -439,7 +445,7 @@ export function CategoryModal({
                 <button
                   key={swatch}
                   type="button"
-                  aria-label={`Select color ${swatch}`}
+                  aria-label={t('accounts.selectColorAria', { color: swatch })}
                   onClick={() =>
                     setValue('color', swatch, {
                       shouldDirty: true,

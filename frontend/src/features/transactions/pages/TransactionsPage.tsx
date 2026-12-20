@@ -11,6 +11,7 @@ import { accountsApi } from '@/features/accounts/api/accountsApi';
 import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
 import { budgetsApi } from '@/features/budgets/api/budgetsApi';
 import { categoriesApi } from '@/features/categories/api/categoriesApi';
+import { useTranslation } from '@/i18n';
 import { useToastStore } from '@/stores/toastStore';
 import type { Transaction } from '@/types/domain';
 import { transactionsApi } from '../api/transactionsApi';
@@ -37,6 +38,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 export function TransactionsPage() {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const showToast = useToastStore((state) => state.showToast);
@@ -197,21 +199,21 @@ export function TransactionsPage() {
         showToast({
           message:
             deletedItems.length === 1
-              ? 'Transaction restored'
-              : `${deletedItems.length} transactions restored`,
+              ? t('transactions.restoredSingular')
+              : t('transactions.restoredPlural', { count: deletedItems.length }),
           variant: 'success',
         });
       } catch (error) {
         showToast({
           message: extractApiErrorMessage(
             error,
-            'Could not restore deleted transaction(s).',
+            t('transactions.restoreError'),
           ),
           variant: 'error',
         });
       }
     },
-    [invalidateAllRelated, showToast],
+    [invalidateAllRelated, showToast, t],
   );
 
   const handleDeleteSingle = useCallback(
@@ -219,11 +221,11 @@ export function TransactionsPage() {
       await transactionsApi.deleteTransaction(tx.id);
       await invalidateAllRelated();
       showUndoToast({
-        message: 'Transaction deleted',
+        message: t('transactions.deletedSingle'),
         onUndo: () => restoreDeletedTransactions([tx]),
       });
     },
-    [invalidateAllRelated, restoreDeletedTransactions, showUndoToast],
+    [invalidateAllRelated, restoreDeletedTransactions, showUndoToast, t],
   );
 
   const handleDeleteSelected = useCallback(async () => {
@@ -240,14 +242,19 @@ export function TransactionsPage() {
       setBulkConfirmOpen(false);
       await invalidateAllRelated();
       showUndoToast({
-        message: `${toDelete.length} ${toDelete.length === 1 ? 'transaction' : 'transactions'} deleted`,
+        message: t(
+          toDelete.length === 1
+            ? 'transactions.deletedMultipleSingular'
+            : 'transactions.deletedMultiplePlural',
+          { count: toDelete.length },
+        ),
         onUndo: () => restoreDeletedTransactions(toDelete),
       });
     } catch (error) {
       showToast({
         message: extractApiErrorMessage(
           error,
-          'Could not delete selected transactions.',
+          t('transactions.deleteSelectedError'),
         ),
         variant: 'error',
       });
@@ -260,6 +267,7 @@ export function TransactionsPage() {
     selectedIds,
     showToast,
     showUndoToast,
+    t,
     transactions,
   ]);
 
@@ -319,10 +327,10 @@ export function TransactionsPage() {
     <div className="min-w-0 space-y-4 pb-16 sm:pb-4">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Transactions
+          {t('transactions.title')}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Search, filter, and manage your income and expense entries.
+          {t('transactions.subtitle')}
         </p>
       </div>
 
@@ -342,7 +350,7 @@ export function TransactionsPage() {
         onExportCsv={() => {
           downloadTransactionsCsv(transactions);
           showToast({
-            message: `Exported ${transactions.length} transactions to CSV`,
+            message: t('transactions.exportedCsv', { count: transactions.length }),
             variant: 'info',
           });
         }}
@@ -430,8 +438,13 @@ export function TransactionsPage() {
             setBulkConfirmOpen(false);
           }
         }}
-        title={`Delete ${selectedIds.size} selected ${selectedIds.size === 1 ? 'transaction' : 'transactions'}?`}
-        description="This will remove the selected entries from your ledger and recalculate affected account balances."
+        title={t(
+          selectedIds.size === 1
+            ? 'transactions.bulkDeleteTitleSingular'
+            : 'transactions.bulkDeleteTitlePlural',
+          { count: selectedIds.size },
+        )}
+        description={t('transactions.bulkDeleteDesc')}
         size="sm"
         footer={
           <div className="flex w-full items-center justify-end gap-2">
@@ -441,7 +454,7 @@ export function TransactionsPage() {
               disabled={isDeletingSelection}
               onClick={() => setBulkConfirmOpen(false)}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               variant="destructive"
@@ -449,15 +462,18 @@ export function TransactionsPage() {
               loading={isDeletingSelection}
               onClick={handleDeleteSelected}
             >
-              Delete {selectedIds.size}{' '}
-              {selectedIds.size === 1 ? 'Transaction' : 'Transactions'}
+              {t(
+                selectedIds.size === 1
+                  ? 'transactions.bulkDeleteBtnSingular'
+                  : 'transactions.bulkDeleteBtnPlural',
+                { count: selectedIds.size },
+              )}
             </Button>
           </div>
         }
       >
         <p className="text-sm text-muted-foreground">
-          You can undo this deletion immediately after confirming via the Undo
-          notification.
+          {t('transactions.bulkDeleteUndoNote')}
         </p>
       </Modal>
     </div>

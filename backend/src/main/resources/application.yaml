@@ -35,6 +35,11 @@ spring:
     servlet:
       load-on-startup: 1
 
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
+
 server:
   port: 8080
   compression:
@@ -75,3 +80,6 @@ app:
     webhook-max-timestamp-skew-seconds: ${SEPAY_WEBHOOK_MAX_SKEW_SECONDS:300}
     api-base-url: ${SEPAY_API_BASE_URL:https://userapi.sepay.vn/v2}
     api-token: ${SEPAY_API_TOKEN:}
+  storage:
+    avatar-dir: ${AVATAR_UPLOAD_DIR:./uploads/avatars}
+    avatar-max-bytes: ${AVATAR_MAX_BYTES:2097152}

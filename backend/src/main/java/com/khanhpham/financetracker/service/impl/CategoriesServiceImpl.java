@@ -5,9 +5,11 @@ import com.khanhpham.financetracker.dto.request.UpdateCategoryRequest;
 import com.khanhpham.financetracker.dto.response.CategoryResponse;
 import com.khanhpham.financetracker.exception.*;
 import com.khanhpham.financetracker.model.Categories;
+import com.khanhpham.financetracker.model.UserHiddenCategories;
 import com.khanhpham.financetracker.model.Users;
 import com.khanhpham.financetracker.model.enums.CategoryType;
 import com.khanhpham.financetracker.repository.CategoriesRepository;
+import com.khanhpham.financetracker.repository.UserHiddenCategoriesRepository;
 import com.khanhpham.financetracker.repository.UsersRepository;
 import com.khanhpham.financetracker.security.SecurityUserContext;
 import com.khanhpham.financetracker.service.CategoriesService;
@@ -28,6 +30,7 @@ public class CategoriesServiceImpl implements CategoriesService {
 
     private final CategoriesRepository categoriesRepository;
     private final UsersRepository usersRepository;
+    private final UserHiddenCategoriesRepository userHiddenCategoriesRepository;
 
     @Override
     @Transactional
@@ -45,6 +48,9 @@ public class CategoriesServiceImpl implements CategoriesService {
             boolean isDefault = Boolean.TRUE.equals(parentCategory.getIsDefault());
 
             if (!isUserOwned && !isDefault) {
+                throw new CategoryNotFoundException("Parent category not found with id: " + request.getParentCategoryId());
+            }
+            if (isDefault && userHiddenCategoriesRepository.existsByUserIdAndCategoryId(user.getId(), parentCategory.getId())) {
                 throw new CategoryNotFoundException("Parent category not found with id: " + request.getParentCategoryId());
             }
 
@@ -148,6 +154,9 @@ public class CategoriesServiceImpl implements CategoriesService {
         if (!isUserOwned && !isDefault) {
             throw new CategoryNotFoundException("Parent category not found with id: " + parentCategoryId);
         }
+        if (isDefault && userHiddenCategoriesRepository.existsByUserIdAndCategoryId(user.getId(), newParent.getId())) {
+            throw new CategoryNotFoundException("Parent category not found with id: " + parentCategoryId);
+        }
 
         if (newParent.getType() != targetType) {
             throw new CategoryTypeMismatchException(
@@ -240,14 +249,50 @@ public class CategoriesServiceImpl implements CategoriesService {
     public void deleteCategory(String username, Long id) {
         Users user = SecurityUserContext.resolveActiveUser(username, usersRepository);
 
-        Categories category = categoriesRepository.findByIdAndUserIdAndDeletedAtIsNull(id, user.getId())
+        Categories category = categoriesRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new CategoryNotFoundException("Category not found with id: " + id));
 
-        if (Boolean.TRUE.equals(category.getIsDefault())) {
-            throw new InvalidCategoryOperationException("Default system categories cannot be deleted");
+        boolean isUserOwned = category.getUser() != null && category.getUser().getId().equals(user.getId());
+        boolean isDefault = Boolean.TRUE.equals(category.getIsDefault());
+
+        if (!isUserOwned && !isDefault) {
+            throw new CategoryNotFoundException("Category not found with id: " + id);
         }
 
         java.time.LocalDateTime now = java.time.LocalDateTime.now();
+
+        if (isDefault) {
+            if (userHiddenCategoriesRepository.existsByUserIdAndCategoryId(user.getId(), category.getId())) {
+                throw new CategoryNotFoundException("Category not found with id: " + id);
+            }
+
+            Users userRef = SecurityUserContext.resolveUserReference(username, user, usersRepository);
+            userHiddenCategoriesRepository.save(UserHiddenCategories.builder()
+                    .user(userRef)
+                    .category(category)
+                    .build());
+
+            List<Categories> subcategories = categoriesRepository.findSubcategories(id);
+            List<Categories> userSubcategoriesToDelete = new java.util.ArrayList<>();
+            for (Categories subcategory : subcategories) {
+                if (Boolean.TRUE.equals(subcategory.getIsDefault())) {
+                    if (!userHiddenCategoriesRepository.existsByUserIdAndCategoryId(user.getId(), subcategory.getId())) {
+                        userHiddenCategoriesRepository.save(UserHiddenCategories.builder()
+                                .user(userRef)
+                                .category(subcategory)
+                                .build());
+                    }
+                } else if (subcategory.getUser() != null && subcategory.getUser().getId().equals(user.getId())) {
+                    subcategory.setDeletedAt(now);
+                    userSubcategoriesToDelete.add(subcategory);
+                }
+            }
+            if (!userSubcategoriesToDelete.isEmpty()) {
+                categoriesRepository.saveAll(userSubcategoriesToDelete);
+            }
+            return;
+        }
+
         category.setDeletedAt(now);
         categoriesRepository.save(category);
 

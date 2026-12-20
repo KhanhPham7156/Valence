@@ -35,6 +35,10 @@ build/
 ### yaml ###
 application-local.yaml
 
+### Uploads ###
+uploads/
+backend/uploads/
+
 ### agents ###
 .worktrees/
 docs/superpowers

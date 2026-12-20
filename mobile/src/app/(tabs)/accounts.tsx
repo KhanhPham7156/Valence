@@ -47,6 +47,7 @@ import {
 } from '@/features/bank-sync';
 import type { InlineSepayValues } from '@/features/accounts/components/InlineSepayLinkFields';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { normalizeApiError } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/authStore';
 import { toast } from '@/stores/toastStore';
@@ -55,6 +56,7 @@ import type { Account } from '@/types/domain';
 export default function AccountsScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
 
@@ -167,14 +169,13 @@ export default function AccountsScreen() {
           } catch (linkError) {
             const normalizedLink = normalizeApiError(linkError);
             toast.error(
-              'SePay link update failed',
-              normalizedLink.message ||
-                'Account was updated, but SePay link could not be saved.',
+              t('accounts.sepayUpdateFailed'),
+              normalizedLink.message || t('accounts.sepayUpdateFailedDesc'),
             );
           }
         }
 
-        toast.success('Account updated');
+        toast.success(t('accounts.updatedToast'));
       } else {
         const created = await createMutation.mutateAsync(
           toCreateAccountRequest(values),
@@ -194,20 +195,19 @@ export default function AccountsScreen() {
           } catch (linkError) {
             const normalizedLink = normalizeApiError(linkError);
             toast.error(
-              'SePay link failed',
-              normalizedLink.message ||
-                'Account was created. Open Edit Account to retry linking SePay.',
+              t('accounts.sepayLinkFailed'),
+              normalizedLink.message || t('accounts.sepayLinkFailedDesc'),
             );
           }
         }
 
-        toast.success('Account created');
+        toast.success(t('accounts.createdToast'));
       }
       setModalOpen(false);
       setEditingAccount(null);
     } catch (error) {
       const normalized = normalizeApiError(error);
-      setApiError(normalized.message || 'Could not save account.');
+      setApiError(normalized.message || t('accounts.saveError'));
     }
   };
 
@@ -223,13 +223,15 @@ export default function AccountsScreen() {
         payload: { autoSyncEnabled: !mapping.autoSyncEnabled },
       });
       toast.info(
-        updated.autoSyncEnabled ? 'Auto-sync enabled' : 'Auto-sync paused',
+        updated.autoSyncEnabled
+          ? t('accounts.autoSyncEnabled')
+          : t('accounts.autoSyncPaused'),
       );
     } catch (error) {
       const normalized = normalizeApiError(error);
       toast.error(
-        'Update failed',
-        normalized.message || 'Could not update auto-sync setting.',
+        t('common.updateFailed'),
+        normalized.message || t('accounts.autoSyncError'),
       );
     } finally {
       setTogglingId(null);
@@ -241,14 +243,18 @@ export default function AccountsScreen() {
     try {
       const result = await syncMappingMutation.mutateAsync(mapping.id);
       toast.success(
-        'Synced',
-        `${result.importedCount} imported, ${result.matchedExistingCount} matched, ${result.skippedCount} skipped.`,
+        t('accounts.syncedToast'),
+        t('accounts.syncedSummary', {
+          imported: result.importedCount,
+          matched: result.matchedExistingCount,
+          skipped: result.skippedCount,
+        }),
       );
     } catch (error) {
       const normalized = normalizeApiError(error);
       toast.error(
-        'Sync failed',
-        normalized.message || 'Manual SePay sync failed.',
+        t('accounts.syncFailed'),
+        normalized.message || t('accounts.syncFailedDesc'),
       );
     } finally {
       setSyncingId(null);
@@ -262,25 +268,26 @@ export default function AccountsScreen() {
     setReconcileError(null);
     try {
       await reconcileMutation.mutateAsync({ id: mapping.id, payload });
-      toast.success('Balance reconciled');
+      toast.success(t('accounts.reconciledToast'));
       setReconcileMapping(null);
     } catch (error) {
       const normalized = normalizeApiError(error);
-      setReconcileError(
-        normalized.message || 'Could not reconcile balance.',
-      );
+      setReconcileError(normalized.message || t('accounts.reconcileError'));
     }
   };
 
   const performDelete = async (account: Account) => {
     try {
       await deleteMutation.mutateAsync(account.id);
-      toast.success('Account deleted', `${account.name} has been removed.`);
+      toast.success(
+        t('accounts.deletedToast'),
+        t('accounts.deletedToastDesc', { name: account.name }),
+      );
     } catch (error) {
       const normalized = normalizeApiError(error);
       toast.error(
-        'Delete failed',
-        normalized.message || 'Could not delete account.',
+        t('common.deleteFailed'),
+        normalized.message || t('accounts.deleteError'),
       );
     }
   };
@@ -292,7 +299,7 @@ export default function AccountsScreen() {
       ).confirm;
       if (
         !confirmFn ||
-        confirmFn(`Delete account "${account.name}"?`)
+        confirmFn(t('accounts.deleteConfirmWeb', { name: account.name }))
       ) {
         void performDelete(account);
       }
@@ -300,12 +307,12 @@ export default function AccountsScreen() {
     }
 
     Alert.alert(
-      'Delete Account',
-      `Are you sure you want to delete "${account.name}"? Existing transaction history will be preserved.`,
+      t('accounts.deleteConfirmTitle'),
+      t('accounts.deleteConfirmMessage', { name: account.name }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('common.delete'),
           style: 'destructive',
           onPress: () => {
             void performDelete(account);
@@ -339,7 +346,7 @@ export default function AccountsScreen() {
           <View style={styles.heroHeader}>
             <View style={styles.heroCopy}>
               <Text style={[styles.heroLabel, { color: theme.textSecondary }]}>
-                Total Net Worth
+                {t('accounts.totalNetWorth')}
               </Text>
               {accountsQuery.isLoading ? (
                 <Skeleton width={180} height={32} />
@@ -353,20 +360,21 @@ export default function AccountsScreen() {
                 />
               )}
               <Text style={[styles.heroSub, { color: theme.mutedForeground }]}>
-                Across {activeCount} active{' '}
-                {activeCount === 1 ? 'account' : 'accounts'}
+                {activeCount === 1
+                  ? t('accounts.acrossActiveSingular', { count: activeCount })
+                  : t('accounts.acrossActivePlural', { count: activeCount })}
               </Text>
             </View>
 
             <Button
-              title="Add"
+              title={t('common.add')}
               size="sm"
               variant="primary"
               onPress={handleOpenCreate}
               leftIcon={
                 <Ionicons name="add" size={18} color={theme.onPrimary} />
               }
-              accessibilityLabel="Add Account"
+              accessibilityLabel={t('accounts.addA11y')}
             />
           </View>
         </Card>
@@ -382,11 +390,11 @@ export default function AccountsScreen() {
           <View style={styles.errorState}>
             <EmptyState
               icon="cloud-offline-outline"
-              title="Could not load accounts"
-              description="Check your connection and try again."
+              title={t('accounts.loadError')}
+              description={t('common.connectionError')}
             />
             <Button
-              title="Retry"
+              title={t('common.retry')}
               variant="secondary"
               onPress={() => {
                 void accountsQuery.refetch();
@@ -396,9 +404,9 @@ export default function AccountsScreen() {
         ) : groups.length === 0 ? (
           <EmptyState
             icon="wallet-outline"
-            title="No accounts yet"
-            description="Add your bank account, e-wallet, cash, or credit card to start tracking balances."
-            actionLabel="Create First Account"
+            title={t('accounts.emptyTitle')}
+            description={t('accounts.emptyDesc')}
+            actionLabel={t('accounts.emptyAction')}
             onAction={handleOpenCreate}
           />
         ) : (

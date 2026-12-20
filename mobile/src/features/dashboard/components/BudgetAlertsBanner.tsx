@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Radii, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import type { BudgetAlert } from '@/types/domain';
 
 export interface BudgetAlertsBannerProps {
@@ -12,6 +13,7 @@ export interface BudgetAlertsBannerProps {
 
 export function BudgetAlertsBanner({ alerts, onPress }: BudgetAlertsBannerProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
 
   if (alerts.length === 0) {
     return null;
@@ -25,12 +27,19 @@ export function BudgetAlertsBanner({ alerts, onPress }: BudgetAlertsBannerProps)
   const backgroundColor = hasExceeded ? theme.expenseSubtle : theme.warningSubtle;
 
   const title = hasExceeded
-    ? `${exceededAlerts.length} budget ${exceededAlerts.length === 1 ? 'limit' : 'limits'} exceeded`
-    : `${alerts.length} budget ${alerts.length === 1 ? 'alert' : 'alerts'} active`;
+    ? exceededAlerts.length === 1
+      ? t('dashboard.limitsExceededSingular', { count: exceededAlerts.length })
+      : t('dashboard.limitsExceededPlural', { count: exceededAlerts.length })
+    : alerts.length === 1
+      ? t('dashboard.budgetAlertsSingular', { count: alerts.length })
+      : t('dashboard.budgetAlertsPlural', { count: alerts.length });
 
   const subtitle =
     primaryAlert.message ||
-    `${primaryAlert.name} is at ${primaryAlert.spentPercentage}% of limit`;
+    t('dashboard.budgetAlertFallback', {
+      name: primaryAlert.name,
+      percent: primaryAlert.spentPercentage,
+    });
 
   return (
     <Pressable

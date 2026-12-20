@@ -68,7 +68,7 @@ describe('profileSchema & mappers', () => {
     }
   });
 
-  it('accepts empty optional fields and http/https avatar URLs', () => {
+  it('accepts empty optional fields, http/https, and relative /api/v1/users/avatars/ URLs', () => {
     assert.equal(
       profileSchema.safeParse({
         fullName: '',
@@ -84,6 +84,13 @@ describe('profileSchema & mappers', () => {
     assert.equal(
       profileSchema.safeParse({
         avatarUrl: 'http://localhost:8080/avatar.jpg',
+      }).success,
+      true,
+    );
+
+    assert.equal(
+      profileSchema.safeParse({
+        avatarUrl: '/api/v1/users/avatars/550e8400-e29b-41d4-a716-446655440000.png',
       }).success,
       true,
     );
@@ -133,7 +140,7 @@ describe('profileSchema & mappers', () => {
     );
   });
 
-  it('maps form values to UpdateProfileRequest with uppercased currency', () => {
+  it('maps form values to UpdateProfileRequest with uppercased currency and omits avatarUrl', () => {
     const request = toUpdateProfileRequest({
       fullName: '  Minh Pham  ',
       phoneNumber: '  ',
@@ -146,7 +153,6 @@ describe('profileSchema & mappers', () => {
     assert.deepEqual(request, {
       fullName: 'Minh Pham',
       phoneNumber: '',
-      avatarUrl: 'https://cdn.example.com/a.png',
       defaultCurrency: 'USD',
       language: 'vi',
     });

@@ -25,6 +25,17 @@ export {
   type MoneyInput,
 } from './money';
 export {
+  AVATAR_ALLOWED_MIME_TYPES,
+  AVATAR_MAX_BYTES,
+  inferMimeTypeFromUri,
+  resolveAvatarUrl,
+  validateAvatarAsset,
+  type AvatarAllowedMimeType,
+  type AvatarAssetLike,
+  type AvatarUploadAsset,
+  type AvatarValidationError,
+} from './avatar';
+export {
   clearTokens,
   getAccessToken,
   getRefreshToken,

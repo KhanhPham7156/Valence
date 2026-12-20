@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Button, Input, Modal, Select } from '@/components/ui';
 import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
+import { useTranslation } from '@/i18n';
 import { useToastStore } from '@/stores/toastStore';
 import type {
   AdminCategory,
@@ -36,6 +37,7 @@ export function AdminCategoryModal({
   deletedCategoryIds,
   onClose,
 }: AdminCategoryModalProps) {
+  const { t } = useTranslation();
   const formId = useId();
   const queryClient = useQueryClient();
   const showToast = useToastStore((state) => state.showToast);
@@ -199,18 +201,15 @@ export function AdminCategoryModal({
       ]);
       showToast({
         message: editingCategory
-          ? `Default category "${saved.name}" updated.`
-          : `Default category "${saved.name}" created.`,
+          ? t('admin.categoryUpdatedToast', { name: saved.name })
+          : t('admin.categoryCreatedToast', { name: saved.name }),
         variant: 'success',
       });
       onClose();
     },
     onError: (error) => {
       setSubmitError(
-        extractApiErrorMessage(
-          error,
-          'Unable to save default category. Please check your input.',
-        ),
+        extractApiErrorMessage(error, t('admin.categorySaveError')),
       );
     },
   });
@@ -218,7 +217,7 @@ export function AdminCategoryModal({
   const handleFormSubmit = handleSubmit((values) => {
     if (isEditingSubcategory && !values.parent_category_id) {
       setError('parent_category_id', {
-        message: 'Select an active parent category of the same type.',
+        message: t('admin.selectParentError'),
       });
       return;
     }
@@ -232,10 +231,10 @@ export function AdminCategoryModal({
     isAddingSubcategory || (isEditing && hasActiveChildren);
 
   const modalTitle = editingCategory
-    ? `Edit Default Category`
+    ? t('admin.editDefaultCategory')
     : initialParent
-      ? `Add Subcategory under "${initialParent.name}"`
-      : 'New Default Category';
+      ? t('categories.modalAddSubTitle', { name: initialParent.name })
+      : t('admin.newDefaultCategory');
 
   return (
     <Modal
@@ -247,7 +246,7 @@ export function AdminCategoryModal({
       isDirty={isDirty}
       size="md"
       title={modalTitle}
-      description="System default categories are shared across all users and support up to 2 hierarchy levels."
+      description={t('admin.defaultCategoryModalDesc')}
       footer={
         <>
           <Button
@@ -255,14 +254,14 @@ export function AdminCategoryModal({
             onClick={onClose}
             disabled={saveMutation.isPending}
           >
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             type="submit"
             form={formId}
             loading={saveMutation.isPending}
           >
-            {editingCategory ? 'Save Changes' : 'Create Category'}
+            {editingCategory ? t('common.saveChanges') : t('categories.createCategory')}
           </Button>
         </>
       }
@@ -283,7 +282,7 @@ export function AdminCategoryModal({
         )}
 
         <Input
-          label="Category Name"
+          label={t('categories.categoryName')}
           required
           placeholder="e.g. Dining & Coffee"
           error={errors.name?.message}
@@ -292,20 +291,20 @@ export function AdminCategoryModal({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
-            label="Type"
+            label={t('common.type')}
             required
             disabled={typeDisabled}
             hint={
               isAddingSubcategory
-                ? 'Subcategory type must match its parent category.'
+                ? t('admin.subTypeMustMatch')
                 : isEditing && hasActiveChildren
-                  ? 'Categories with subcategories cannot change type.'
+                  ? t('admin.hasSubsCannotChangeType')
                   : undefined
             }
             error={errors.type?.message}
             options={[
-              { value: 'EXPENSE', label: 'Expense' },
-              { value: 'INCOME', label: 'Income' },
+              { value: 'EXPENSE', label: t('common.expense') },
+              { value: 'INCOME', label: t('common.income') },
             ]}
             {...register('type')}
           />
@@ -315,7 +314,7 @@ export function AdminCategoryModal({
             name="parent_category_id"
             render={({ field }) => (
               <Select
-                label="Parent Category"
+                label={t('categories.parentCategory')}
                 disabled={parentDisabled}
                 value={field.value === null || field.value === undefined ? '' : String(field.value)}
                 onChange={(event) => {
@@ -326,14 +325,14 @@ export function AdminCategoryModal({
                 error={errors.parent_category_id?.message}
                 hint={
                   isEditingSubcategory
-                    ? 'Subcategories can be moved to another parent category of the same type, but cannot be promoted to root.'
+                    ? t('categories.parentSubMoveHint')
                     : isEditing && hasActiveChildren
-                      ? 'Root categories with active subcategories cannot be nested.'
-                      : 'Leave as root or choose an active root parent.'
+                      ? t('admin.rootHasSubsCannotNest')
+                      : t('admin.parentRootOrActiveHint')
                 }
               >
                 {!isEditingSubcategory && (
-                  <option value="">None (Root Category)</option>
+                  <option value="">{t('categories.noneRoot')}</option>
                 )}
                 {eligibleParents.map((parent) => (
                   <option key={parent.id} value={String(parent.id)}>
@@ -347,17 +346,17 @@ export function AdminCategoryModal({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
-            label="Icon Name (optional)"
+            label={t('categories.iconName')}
             placeholder="e.g. utensils"
-            hint="Lucide icon identifier (max 50 chars)."
+            hint={t('admin.iconHint')}
             error={errors.icon?.message}
             {...register('icon')}
           />
           <Input
-            label="Color Hex (optional)"
+            label={t('admin.colorHexLabel')}
             placeholder="e.g. #2563EB"
             className="mono-num"
-            hint="Optional 3- or 6-digit hex color."
+            hint={t('admin.colorHexHint')}
             error={errors.color?.message}
             {...register('color')}
           />

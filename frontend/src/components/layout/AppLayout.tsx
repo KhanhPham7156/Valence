@@ -21,6 +21,8 @@ import {
 import { prefetchRoute } from '@/app/routePrefetch';
 import { Button, ValenceLogo } from '@/components/ui';
 import { authApi } from '@/features/auth/api/authApi';
+import { useTranslation } from '@/i18n';
+import { resolveAvatarUrl } from '@/lib/avatar';
 import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/stores/authStore';
 import { useThemeStore } from '@/stores/themeStore';
@@ -65,6 +67,7 @@ function SidebarNavItem({
   isMobile = false,
   onNavigate,
 }: SidebarNavItemProps) {
+  const { t } = useTranslation();
   const Icon = NAV_ICON_MAP[item.icon];
   const queryClient = useQueryClient();
   const handlePrefetch = useCallback(() => {
@@ -90,7 +93,7 @@ function SidebarNavItem({
       }
     >
       <Icon className="size-4 shrink-0" aria-hidden="true" />
-      <span className="truncate">{item.label}</span>
+      <span className="truncate">{t(item.labelKey)}</span>
     </NavLink>
   );
 }
@@ -99,6 +102,7 @@ interface SidebarSectionsProps {
   navItems: readonly NavItemConfig[];
   userDisplayName?: string;
   userEmail?: string;
+  userAvatarUrl?: string | null;
   loggingOut: boolean;
   isMobile?: boolean;
   onNavigate?: () => void;
@@ -109,25 +113,33 @@ function SidebarSections({
   navItems,
   userDisplayName,
   userEmail,
+  userAvatarUrl,
   loggingOut,
   isMobile = false,
   onNavigate,
   onLogout,
 }: SidebarSectionsProps) {
+  const { t } = useTranslation();
+  const [avatarError, setAvatarError] = useState(false);
   const overviewItems = navItems.filter((item) => OVERVIEW_PATHS.has(item.to));
   const planningItems = navItems.filter((item) => PLANNING_PATHS.has(item.to));
   const footerItems = navItems.filter((item) => FOOTER_PATHS.has(item.to));
   const initials = getUserInitials(userDisplayName, userEmail);
+  const resolvedAvatar = resolveAvatarUrl(userAvatarUrl);
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [resolvedAvatar]);
 
   return (
     <>
       <nav
-        aria-label={isMobile ? 'Mobile navigation' : 'Sidebar navigation'}
+        aria-label={isMobile ? t('nav.mobileNav') : t('nav.sidebarNav')}
         className="flex-1 space-y-5 overflow-y-auto px-3 py-4"
       >
         <div>
           <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Overview
+            {t('nav.overview')}
           </p>
           <div className="space-y-0.5">
             {overviewItems.map((item) => (
@@ -143,7 +155,7 @@ function SidebarSections({
 
         <div>
           <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Planning
+            {t('nav.planning')}
           </p>
           <div className="space-y-0.5">
             {planningItems.map((item) => (
@@ -176,9 +188,18 @@ function SidebarSections({
           <div className="flex min-w-0 items-center gap-2.5">
             <span
               aria-hidden="true"
-              className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground"
+              className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-xs font-semibold text-foreground"
             >
-              {initials}
+              {resolvedAvatar && !avatarError ? (
+                <img
+                  src={resolvedAvatar}
+                  alt=""
+                  className="size-full object-cover"
+                  onError={() => setAvatarError(true)}
+                />
+              ) : (
+                initials
+              )}
             </span>
             <div className="min-w-0">
               {userDisplayName && (
@@ -199,8 +220,8 @@ function SidebarSections({
             size="icon"
             loading={loggingOut}
             onClick={onLogout}
-            aria-label="Log out"
-            title="Log out"
+            aria-label={t('nav.logout')}
+            title={t('nav.logout')}
             className={cn(
               'shrink-0 text-muted-foreground hover:enabled:bg-expense-subtle hover:enabled:text-expense',
               isMobile
@@ -230,6 +251,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 export function AppLayout() {
+  const { t } = useTranslation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -388,12 +410,12 @@ export function AppLayout() {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-on-accent focus:shadow-lg focus:outline-2 focus:outline-offset-2 focus:outline-ring"
       >
-        Skip to main content
+        {t('nav.skipToMain')}
       </a>
 
       {/* Sticky 228px Desktop Sidebar */}
       <aside
-        aria-label="Primary navigation"
+        aria-label={t('nav.primaryNav')}
         className="hidden shrink-0 border-r border-border bg-card lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[228px] lg:flex-col"
       >
         <div className="flex h-16 items-center gap-2.5 border-b border-border px-5">
@@ -409,6 +431,7 @@ export function AppLayout() {
           navItems={navItems}
           userDisplayName={userDisplayName}
           userEmail={user?.email}
+          userAvatarUrl={user?.avatarUrl}
           loggingOut={loggingOut}
           onLogout={handleLogout}
         />
@@ -425,7 +448,7 @@ export function AppLayout() {
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav-drawer"
-              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-label={mobileMenuOpen ? t('nav.closeMenu') : t('nav.openMenu')}
               className="lg:hidden"
             >
               {mobileMenuOpen ? (
@@ -446,9 +469,9 @@ export function AppLayout() {
               onClick={() => setHelpOpen(true)}
               leftIcon={<HelpCircle />}
               kbd="?"
-              aria-label="Keyboard shortcuts and accounting help"
+              aria-label={t('nav.helpAria')}
             >
-              <span className="hidden sm:inline">Help</span>
+              <span className="hidden sm:inline">{t('nav.help')}</span>
             </Button>
 
             <Button
@@ -457,14 +480,14 @@ export function AppLayout() {
               onClick={toggleTheme}
               aria-label={
                 theme === 'dark'
-                  ? 'Switch to light mode'
-                  : 'Switch to dark mode'
+                  ? t('nav.switchToLight')
+                  : t('nav.switchToDark')
               }
               aria-pressed={theme === 'dark'}
               title={
                 theme === 'dark'
-                  ? 'Switch to light mode'
-                  : 'Switch to dark mode'
+                  ? t('nav.switchToLight')
+                  : t('nav.switchToDark')
               }
             >
               {theme === 'dark' ? (
@@ -498,7 +521,7 @@ export function AppLayout() {
                 id="mobile-nav-drawer"
                 role="dialog"
                 aria-modal="true"
-                aria-label="Navigation menu"
+                aria-label={t('nav.navMenu')}
                 tabIndex={-1}
                 className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-border bg-card shadow-xl outline-none"
               >
@@ -516,7 +539,7 @@ export function AppLayout() {
                   variant="ghost"
                   size="icon"
                   onClick={() => setMobileMenuOpen(false)}
-                  aria-label="Close navigation menu"
+                  aria-label={t('nav.closeMenu')}
                 >
                   <X className="size-5" aria-hidden="true" />
                 </Button>
@@ -526,6 +549,7 @@ export function AppLayout() {
                 navItems={navItems}
                 userDisplayName={userDisplayName}
                 userEmail={user?.email}
+                userAvatarUrl={user?.avatarUrl}
                 loggingOut={loggingOut}
                 isMobile
                 onNavigate={() => setMobileMenuOpen(false)}

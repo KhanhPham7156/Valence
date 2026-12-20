@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
+import { useTranslation } from '@/i18n';
 import { formatMoney, formatSignedMoney } from '@/lib/money';
 import { useToastStore } from '@/stores/toastStore';
 import { bankMappingsApi } from '../api';
@@ -41,6 +42,7 @@ function ReconcileFormBody({
   onError,
   onSuccess,
 }: ReconcileFormBodyProps) {
+  const { t } = useTranslation();
   const currency = mapping.accountCurrencyCode || 'VND';
   const discrepancyInfo = useMemo(
     () =>
@@ -73,10 +75,7 @@ function ReconcileFormBody({
     onSuccess,
     onError: (error) => {
       onError(
-        extractApiErrorMessage(
-          error,
-          'Could not reconcile balance using SePay reported balance.',
-        ),
+        extractApiErrorMessage(error, t('bankSync.reconcileSepayError')),
       );
     },
   });
@@ -87,10 +86,7 @@ function ReconcileFormBody({
     onSuccess,
     onError: (error) => {
       onError(
-        extractApiErrorMessage(
-          error,
-          'Could not apply manual balance reconciliation.',
-        ),
+        extractApiErrorMessage(error, t('bankSync.reconcileManualError')),
       );
     },
   });
@@ -107,23 +103,24 @@ function ReconcileFormBody({
           {discrepancyInfo ? (
             discrepancyInfo.hasDiscrepancy ? (
               <Badge variant="warning" icon={<AlertTriangle />}>
-                Delta:{' '}
-                {formatSignedMoney(discrepancyInfo.discrepancy, currency)}
+                {t('accounts.deltaBadge', {
+                  amount: formatSignedMoney(discrepancyInfo.discrepancy, currency),
+                })}
               </Badge>
             ) : (
               <Badge variant="income" icon={<CheckCircle2 />}>
-                In Sync
+                {t('accounts.inSync')}
               </Badge>
             )
           ) : (
-            <Badge variant="muted">No SePay balance</Badge>
+            <Badge variant="muted">{t('accounts.noSepayBalance')}</Badge>
           )}
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <p className="text-xs font-medium text-muted-foreground">
-              Valence Current Balance
+              {t('bankSync.valenceCurrentBalance')}
             </p>
             <p className="mono-num mt-0.5 text-lg font-bold text-foreground">
               {formatMoney(mapping.accountCurrentBalance, currency)}
@@ -131,7 +128,7 @@ function ReconcileFormBody({
           </div>
           <div>
             <p className="text-xs font-medium text-muted-foreground">
-              SePay Reported Balance
+              {t('bankSync.sepayReportedBalance')}
             </p>
             {mapping.lastReportedBalance !== null ? (
               <>
@@ -140,13 +137,15 @@ function ReconcileFormBody({
                 </p>
                 {mapping.lastReportedBalanceAt && (
                   <p className="text-[11px] text-muted-foreground">
-                    As of {formatSyncTimestamp(mapping.lastReportedBalanceAt)}
+                    {t('bankSync.asOf', {
+                      time: formatSyncTimestamp(mapping.lastReportedBalanceAt),
+                    })}
                   </p>
                 )}
               </>
             ) : (
               <p className="mt-0.5 text-sm text-muted-foreground">
-                Not reported by bank (e.g. MBBank)
+                {t('bankSync.notReportedByBank')}
               </p>
             )}
           </div>
@@ -154,17 +153,19 @@ function ReconcileFormBody({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Reconciling adjusts this account&apos;s initial balance so its current balance matches the target amount. Existing transactions and reports stay untouched.
+        {t('bankSync.reconcileExplain')}
       </p>
 
       {mapping.lastReportedBalance !== null && (
         <div className="rounded-lg border border-border bg-card p-3.5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="text-sm font-medium text-foreground">
-              Use SePay reported balance
+              {t('bankSync.useSepayTitle')}
             </p>
             <p className="mono-num text-xs text-muted-foreground">
-              Target: {formatMoney(mapping.lastReportedBalance, currency)}
+              {t('bankSync.targetLabel', {
+                amount: formatMoney(mapping.lastReportedBalance, currency),
+              })}
             </p>
           </div>
           <Button
@@ -179,7 +180,7 @@ function ReconcileFormBody({
               sepayMutation.mutate();
             }}
           >
-            Use SePay Balance
+            {t('bankSync.useSepayBtn')}
           </Button>
         </div>
       )}
@@ -194,12 +195,12 @@ function ReconcileFormBody({
         className="space-y-3 rounded-lg border border-border bg-card p-3.5"
       >
         <Input
-          label={`Or enter actual bank balance (${currency})`}
+          label={t('bankSync.manualBalanceLabel', { currency })}
           type="text"
           inputMode="decimal"
-          placeholder="e.g. 10500000"
+          placeholder={t('bankSync.manualBalancePlaceholder')}
           className="mono-num"
-          hint="Useful when your bank does not report accumulated balance or after missed transfers."
+          hint={t('bankSync.manualBalanceHint')}
           error={errors.actualBalance?.message}
           disabled={busy}
           {...register('actualBalance')}
@@ -213,7 +214,7 @@ function ReconcileFormBody({
             loading={manualMutation.isPending}
             disabled={busy}
           >
-            Apply Manual Balance
+            {t('bankSync.applyManualBalance')}
           </Button>
         </div>
       </form>
@@ -226,6 +227,7 @@ export function ReconcileBalanceModal({
   mapping,
   onClose,
 }: ReconcileBalanceModalProps) {
+  const { t } = useTranslation();
   const formId = useId();
   const queryClient = useQueryClient();
   const showToast = useToastStore((state) => state.showToast);
@@ -244,7 +246,10 @@ export function ReconcileBalanceModal({
     await invalidateBankSyncQueries(queryClient);
     const currency = updated.accountCurrencyCode || 'VND';
     showToast({
-      message: `Reconciled "${updated.accountName}" to ${formatMoney(updated.accountCurrentBalance, currency)}`,
+      message: t('bankSync.reconcileSuccess', {
+        name: updated.accountName,
+        amount: formatMoney(updated.accountCurrentBalance, currency),
+      }),
       variant: 'success',
     });
     onClose();
@@ -254,13 +259,13 @@ export function ReconcileBalanceModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Reconcile Account Balance"
-      description="Align your Valence account balance with your real bank statement."
+      title={t('bankSync.reconcileTitle')}
+      description={t('bankSync.reconcileDesc')}
       isDirty={isDirty}
       size="md"
       footer={({ requestClose }) => (
         <Button variant="secondary" size="md" onClick={requestClose}>
-          Close
+          {t('common.close')}
         </Button>
       )}
     >

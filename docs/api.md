@@ -25,6 +25,9 @@ Base URL: `/api/v1` — Organized by phase to align 1:1 with [`docs/roadmap.md`]
 | GET | `/api/v1/users/me` | Get current authenticated user profile | ✅ Implemented |
 | PATCH | `/api/v1/users/me` | Update profile (full name, phone, avatar, currency, language, timezone) | ✅ Implemented |
 | PATCH | `/api/v1/users/me/change-password` | Change password (requires current password verification) | ✅ Implemented |
+| POST | `/api/v1/users/me/avatar` | Upload & validate avatar image (`multipart/form-data`, `file` field; JPEG/PNG/WebP, max 2 MB, magic-byte verified) | ✅ Implemented |
+| DELETE | `/api/v1/users/me/avatar` | Remove current user avatar and delete stored local file | ✅ Implemented |
+| GET | `/api/v1/users/avatars/{filename}` | *(Public)* Serve uploaded avatar image with `nosniff` & cache headers | ✅ Implemented |
 
 ### Admin Users (`/api/v1/admin/users`) — Requires `ROLE_ADMIN`
 | Method | Endpoint | Description | Status |
@@ -68,7 +71,7 @@ Base URL: `/api/v1` — Organized by phase to align 1:1 with [`docs/roadmap.md`]
 | GET | `/api/v1/categories` | `type` (`INCOME`/`EXPENSE`), `tree` (`true`/`false`) | List user & default categories (flat or tree hierarchy) | ✅ Implemented |
 | POST | `/api/v1/categories` | - | Create custom category or subcategory (`parent_category_id`) | ✅ Implemented |
 | PATCH | `/api/v1/categories/{id}` | - | Update custom category properties | ✅ Implemented |
-| DELETE | `/api/v1/categories/{id}` | - | Soft delete custom category (cascades subcategories; protects defaults) | ✅ Implemented |
+| DELETE | `/api/v1/categories/{id}` | - | Soft delete custom category (cascades subcategories) or hide default system category for the current user's account | ✅ Implemented |
 | POST | `/api/v1/admin/categories` | - | *(Admin)* Create system default category (`isDefault = true`) | ✅ Implemented |
 | GET | `/api/v1/admin/categories` | `type`, `tree`, `includeDeleted` | *(Admin)* List system default categories | ✅ Implemented |
 | PATCH | `/api/v1/admin/categories/{id}` | - | *(Admin)* Update system default category | ✅ Implemented |

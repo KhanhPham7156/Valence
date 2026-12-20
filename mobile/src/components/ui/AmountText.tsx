@@ -53,6 +53,9 @@ export function AmountText({
     if (!transactionType) {
       return rawDecimal;
     }
+    if (rawDecimal.isZero()) {
+      return rawDecimal.abs();
+    }
     if (transactionType === 'EXPENSE') {
       return rawDecimal.abs().neg();
     }

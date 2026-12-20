@@ -11,16 +11,20 @@ import {
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Badge, Button, Card } from '@/components/ui';
+import { ENV } from '@/constants/env';
 import { Radii, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation, type TranslationKey } from '@/i18n';
+import { resolveAvatarUrl } from '@/lib/avatar';
 import { useAuthStore } from '@/stores/authStore';
 import { useThemeStore, type ThemePreference } from '@/stores/themeStore';
 
 interface NavRowConfig {
-  label: string;
-  subtitle: string;
+  labelKey: TranslationKey;
+  subtitleKey: TranslationKey;
   icon: keyof typeof Ionicons.glyphMap;
   route:
     | '/settings/profile'
@@ -32,20 +36,20 @@ interface NavRowConfig {
 
 const ACCOUNT_SECURITY_ROWS: readonly NavRowConfig[] = [
   {
-    label: 'Profile',
-    subtitle: 'Personal info, currency, language & timezone',
+    labelKey: 'settings.row.profile',
+    subtitleKey: 'settings.row.profileSub',
     icon: 'person-outline',
     route: '/settings/profile',
   },
   {
-    label: 'Change Password',
-    subtitle: 'Update your account password',
+    labelKey: 'settings.row.changePassword',
+    subtitleKey: 'settings.row.changePasswordSub',
     icon: 'key-outline',
     route: '/settings/change-password',
   },
   {
-    label: 'Active Sessions',
-    subtitle: 'View and revoke signed-in devices',
+    labelKey: 'settings.row.activeSessions',
+    subtitleKey: 'settings.row.activeSessionsSub',
     icon: 'phone-portrait-outline',
     route: '/settings/sessions',
   },
@@ -53,14 +57,14 @@ const ACCOUNT_SECURITY_ROWS: readonly NavRowConfig[] = [
 
 const WORKSPACE_ROWS: readonly NavRowConfig[] = [
   {
-    label: 'Categories',
-    subtitle: 'Manage expense & income categories and subcategories',
+    labelKey: 'settings.row.categories',
+    subtitleKey: 'settings.row.categoriesSub',
     icon: 'pricetags-outline',
     route: '/categories',
   },
   {
-    label: 'Recurring Transactions',
-    subtitle: 'Manage weekly & monthly scheduled transactions',
+    labelKey: 'settings.row.recurring',
+    subtitleKey: 'settings.row.recurringSub',
     icon: 'repeat-outline',
     route: '/recurring',
   },
@@ -68,12 +72,12 @@ const WORKSPACE_ROWS: readonly NavRowConfig[] = [
 
 const THEME_OPTIONS: readonly {
   value: ThemePreference;
-  label: string;
+  labelKey: TranslationKey;
   icon: keyof typeof Ionicons.glyphMap;
 }[] = [
-  { value: 'system', label: 'System', icon: 'contrast-outline' },
-  { value: 'light', label: 'Light', icon: 'sunny-outline' },
-  { value: 'dark', label: 'Dark', icon: 'moon-outline' },
+  { value: 'system', labelKey: 'settings.theme.system', icon: 'contrast-outline' },
+  { value: 'light', labelKey: 'settings.theme.light', icon: 'sunny-outline' },
+  { value: 'dark', labelKey: 'settings.theme.dark', icon: 'moon-outline' },
 ];
 
 function getInitials(fullName: string | null | undefined, username?: string): string {
@@ -89,19 +93,19 @@ function getInitials(fullName: string | null | undefined, username?: string): st
 export default function SettingsScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const themePreference = useThemeStore((state) => state.preference);
   const setThemePreference = useThemeStore((state) => state.setPreference);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  const trimmedAvatar = user?.avatarUrl?.trim() || '';
+  const resolvedAvatar = resolveAvatarUrl(user?.avatarUrl, ENV.apiBaseUrl);
   const canRenderAvatar =
-    failedAvatarUrl !== trimmedAvatar &&
-    (trimmedAvatar.startsWith('https://') ||
-      trimmedAvatar.startsWith('http://'));
+    Boolean(resolvedAvatar) && failedAvatarUrl !== resolvedAvatar;
 
-  const displayName = user?.fullName?.trim() || user?.username || 'Valence User';
+  const displayName =
+    user?.fullName?.trim() || user?.username || t('settings.defaultUserName');
   const email = user?.email || '';
   const defaultCurrency = user?.defaultCurrency || 'VND';
 
@@ -115,8 +119,7 @@ export default function SettingsScreen() {
   };
 
   const handleConfirmSignOut = () => {
-    const message =
-      'Are you sure you want to sign out of Valence on this device?';
+    const message = t('settings.signOutConfirmMessage');
 
     if (Platform.OS === 'web') {
       const confirmFn = (
@@ -128,10 +131,10 @@ export default function SettingsScreen() {
       return;
     }
 
-    Alert.alert('Sign Out', message, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('settings.signOut'), message, [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Sign Out',
+        text: t('settings.signOut'),
         style: 'destructive',
         onPress: () => {
           void performSignOut();
@@ -149,7 +152,7 @@ export default function SettingsScreen() {
         <Pressable
           onPress={() => router.push(row.route)}
           accessibilityRole="button"
-          accessibilityLabel={row.label}
+          accessibilityLabel={t(row.labelKey)}
           style={({ pressed }) => [
             styles.navRow,
             pressed && { backgroundColor: theme.backgroundElement },
@@ -162,10 +165,10 @@ export default function SettingsScreen() {
           </View>
           <View style={styles.rowCopy}>
             <Text style={[styles.rowTitle, { color: theme.text }]}>
-              {row.label}
+              {t(row.labelKey)}
             </Text>
             <Text style={[styles.rowSub, { color: theme.textSecondary }]}>
-              {row.subtitle}
+              {t(row.subtitleKey)}
             </Text>
           </View>
           <Ionicons
@@ -178,11 +181,35 @@ export default function SettingsScreen() {
     ));
 
   return (
-    <ScrollView
+    <SafeAreaView
+      edges={['top', 'bottom']}
       style={[styles.screen, { backgroundColor: theme.background }]}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
     >
+      <View style={[styles.header, { borderBottomColor: theme.border }]}>
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back')}
+          style={({ pressed }) => [
+            styles.iconButton,
+            pressed && { backgroundColor: theme.backgroundElement },
+          ]}
+        >
+          <Ionicons name="arrow-back" size={22} color={theme.text} />
+        </Pressable>
+
+        <Text style={[styles.headerTitle, { color: theme.text }]}>
+          {t('tabs.settings')}
+        </Text>
+
+        <View style={styles.headerSpacer} />
+      </View>
+
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
       {/* Profile Summary Header */}
       <Card style={styles.profileCard}>
         <View style={styles.profileRow}>
@@ -195,11 +222,11 @@ export default function SettingsScreen() {
               },
             ]}
           >
-            {canRenderAvatar ? (
+            {canRenderAvatar && resolvedAvatar ? (
               <Image
-                source={{ uri: trimmedAvatar }}
+                source={{ uri: resolvedAvatar }}
                 style={styles.avatarImage}
-                onError={() => setFailedAvatarUrl(trimmedAvatar)}
+                onError={() => setFailedAvatarUrl(resolvedAvatar)}
                 accessibilityLabel={`${displayName} avatar`}
               />
             ) : (
@@ -234,7 +261,7 @@ export default function SettingsScreen() {
       {/* Account & Security */}
       <View style={styles.section}>
         <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>
-          ACCOUNT & SECURITY
+          {t('settings.section.accountSecurity')}
         </Text>
         <Card style={styles.card}>{renderNavRows(ACCOUNT_SECURITY_ROWS)}</Card>
       </View>
@@ -242,7 +269,7 @@ export default function SettingsScreen() {
       {/* Organization & Automation */}
       <View style={styles.section}>
         <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>
-          MANAGEMENT
+          {t('settings.section.management')}
         </Text>
         <Card style={styles.card}>{renderNavRows(WORKSPACE_ROWS)}</Card>
       </View>
@@ -250,15 +277,15 @@ export default function SettingsScreen() {
       {/* Appearance / Theme Preference */}
       <View style={styles.section}>
         <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>
-          APPEARANCE
+          {t('settings.section.appearance')}
         </Text>
         <Card style={styles.themeCard}>
           <Text style={[styles.themeTitle, { color: theme.text }]}>
-            Theme Preference
+            {t('settings.theme.title')}
           </Text>
           <View
             accessibilityRole="radiogroup"
-            accessibilityLabel="Theme preference"
+            accessibilityLabel={t('settings.theme.title')}
             style={[
               styles.themeSegmented,
               {
@@ -269,6 +296,7 @@ export default function SettingsScreen() {
           >
             {THEME_OPTIONS.map((option) => {
               const isSelected = themePreference === option.value;
+              const optionLabel = t(option.labelKey);
               return (
                 <Pressable
                   key={option.value}
@@ -276,7 +304,7 @@ export default function SettingsScreen() {
                     void setThemePreference(option.value);
                   }}
                   accessibilityRole="radio"
-                  accessibilityLabel={option.label}
+                  accessibilityLabel={optionLabel}
                   accessibilityState={{ selected: isSelected }}
                   style={[
                     styles.themeOption,
@@ -302,7 +330,7 @@ export default function SettingsScreen() {
                       },
                     ]}
                   >
-                    {option.label}
+                    {optionLabel}
                   </Text>
                 </Pressable>
               );
@@ -314,8 +342,8 @@ export default function SettingsScreen() {
       {/* Sign Out */}
       <View style={styles.signOutWrapper}>
         <Button
-          title="Sign Out"
-          loadingTitle="Signing out..."
+          title={t('settings.signOut')}
+          loadingTitle={t('settings.signingOut')}
           variant="destructive"
           fullWidth
           loading={isLoggingOut}
@@ -329,13 +357,37 @@ export default function SettingsScreen() {
           onPress={handleConfirmSignOut}
         />
       </View>
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs + 2,
+    borderBottomWidth: 1,
+  },
+  iconButton: {
+    minWidth: 44,
+    minHeight: 44,
+    borderRadius: Radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    fontSize: Typography.scale.lg.fontSize,
+    lineHeight: Typography.scale.lg.lineHeight,
+    fontWeight: Typography.weights.semibold,
+  },
+  headerSpacer: {
+    width: 44,
   },
   content: {
     padding: Spacing.md,

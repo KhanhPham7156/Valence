@@ -24,12 +24,14 @@ import {
   type ChangePasswordFormValues,
 } from '@/features/settings';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { normalizeApiError } from '@/lib/api-client';
 import { toast } from '@/stores/toastStore';
 
 export default function ChangePasswordScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation();
   const changePasswordMutation = useChangePasswordMutation();
 
   const [apiError, setApiError] = useState<string | null>(null);
@@ -59,14 +61,14 @@ export default function ChangePasswordScreen() {
         toChangePasswordRequest(values),
       );
       reset();
-      toast.success('Password updated');
+      toast.success(t('settings.password.updatedToast'));
       router.back();
     } catch (error) {
       const normalized = normalizeApiError(error);
       if (normalized.status === 401) {
-        setApiError('Current password is incorrect.');
+        setApiError(t('settings.password.incorrectCurrent'));
       } else {
-        setApiError(normalized.message || 'Could not update password.');
+        setApiError(normalized.message || t('settings.password.updateError'));
       }
     }
   });
@@ -82,7 +84,7 @@ export default function ChangePasswordScreen() {
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t('common.back')}
           style={({ pressed }) => [
             styles.iconButton,
             pressed && { backgroundColor: theme.backgroundElement },
@@ -92,7 +94,7 @@ export default function ChangePasswordScreen() {
         </Pressable>
 
         <Text style={[styles.title, { color: theme.text }]}>
-          Change Password
+          {t('settings.password.title')}
         </Text>
 
         <View style={styles.headerSpacer} />
@@ -123,12 +125,12 @@ export default function ChangePasswordScreen() {
               </View>
               <View style={styles.cardHeaderText}>
                 <Text style={[styles.cardTitle, { color: theme.text }]}>
-                  Update your password
+                  {t('settings.password.cardTitle')}
                 </Text>
                 <Text
                   style={[styles.cardSubtitle, { color: theme.textSecondary }]}
                 >
-                  Choose a strong password between 6 and 128 characters.
+                  {t('settings.password.cardSubtitle')}
                 </Text>
               </View>
             </View>
@@ -157,9 +159,9 @@ export default function ChangePasswordScreen() {
                 name="currentPassword"
                 render={({ field: { value, onChange, onBlur } }) => (
                   <Input
-                    label="Current Password"
+                    label={t('settings.password.currentLabel')}
                     required
-                    placeholder="Enter current password"
+                    placeholder={t('settings.password.currentPlaceholder')}
                     secureToggle
                     autoCapitalize="none"
                     autoCorrect={false}
@@ -191,9 +193,9 @@ export default function ChangePasswordScreen() {
                 render={({ field: { value, onChange, onBlur } }) => (
                   <Input
                     ref={newPasswordRef}
-                    label="New Password"
+                    label={t('settings.password.newLabel')}
                     required
-                    placeholder="At least 6 characters"
+                    placeholder={t('settings.password.newPlaceholder')}
                     secureToggle
                     autoCapitalize="none"
                     autoCorrect={false}
@@ -225,9 +227,9 @@ export default function ChangePasswordScreen() {
                 render={({ field: { value, onChange, onBlur } }) => (
                   <Input
                     ref={confirmPasswordRef}
-                    label="Confirm New Password"
+                    label={t('settings.password.confirmLabel')}
                     required
-                    placeholder="Re-enter new password"
+                    placeholder={t('settings.password.confirmPlaceholder')}
                     secureToggle
                     autoCapitalize="none"
                     autoCorrect={false}
@@ -257,8 +259,8 @@ export default function ChangePasswordScreen() {
             </View>
 
             <Button
-              title="Update Password"
-              loadingTitle="Updating..."
+              title={t('settings.password.submit')}
+              loadingTitle={t('settings.password.submitting')}
               variant="primary"
               fullWidth
               loading={isPending}

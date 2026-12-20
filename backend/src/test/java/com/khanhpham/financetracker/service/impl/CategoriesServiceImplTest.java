@@ -10,9 +10,11 @@ import com.khanhpham.financetracker.exception.InvalidCategoryHierarchyException;
 import com.khanhpham.financetracker.exception.InvalidCategoryOperationException;
 import com.khanhpham.financetracker.exception.UsernameNotFoundException;
 import com.khanhpham.financetracker.model.Categories;
+import com.khanhpham.financetracker.model.UserHiddenCategories;
 import com.khanhpham.financetracker.model.Users;
 import com.khanhpham.financetracker.model.enums.CategoryType;
 import com.khanhpham.financetracker.repository.CategoriesRepository;
+import com.khanhpham.financetracker.repository.UserHiddenCategoriesRepository;
 import com.khanhpham.financetracker.repository.UsersRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,6 +42,9 @@ class CategoriesServiceImplTest {
 
     @Mock
     private UsersRepository usersRepository;
+
+    @Mock
+    private UserHiddenCategoriesRepository userHiddenCategoriesRepository;
 
     @InjectMocks
     private CategoriesServiceImpl categoriesService;
@@ -362,7 +367,7 @@ class CategoriesServiceImplTest {
         Categories sub2 = Categories.builder().id(12L).user(user).parentCategory(rootExpense).name("Lunch").build();
 
         when(usersRepository.findByUsernameAndDeletedAtIsNull("alice")).thenReturn(Optional.of(user));
-        when(categoriesRepository.findByIdAndUserIdAndDeletedAtIsNull(10L, 1L)).thenReturn(Optional.of(rootExpense));
+        when(categoriesRepository.findByIdAndDeletedAtIsNull(10L)).thenReturn(Optional.of(rootExpense));
         when(categoriesRepository.findSubcategories(10L)).thenReturn(List.of(sub1, sub2));
 
         categoriesService.deleteCategory("alice", 10L);
@@ -377,7 +382,7 @@ class CategoriesServiceImplTest {
     @Test
     void deleteCategory_whenNoSubcategories_softDeletesOnlyCategory() {
         when(usersRepository.findByUsernameAndDeletedAtIsNull("alice")).thenReturn(Optional.of(user));
-        when(categoriesRepository.findByIdAndUserIdAndDeletedAtIsNull(10L, 1L)).thenReturn(Optional.of(rootExpense));
+        when(categoriesRepository.findByIdAndDeletedAtIsNull(10L)).thenReturn(Optional.of(rootExpense));
         when(categoriesRepository.findSubcategories(10L)).thenReturn(List.of());
 
         categoriesService.deleteCategory("alice", 10L);
@@ -388,28 +393,65 @@ class CategoriesServiceImplTest {
     }
 
     @Test
-    void deleteCategory_whenDefaultCategory_throwsInvalidCategoryOperationException() {
-        Categories flaggedDefault = Categories.builder()
-                .id(20L)
-                .user(user)
-                .name("System Default")
+    void deleteCategory_whenDefaultCategory_hidesForCurrentUserAndCascadesSafely() {
+        Users otherUser = Users.builder().id(2L).username("bob").build();
+        Categories defaultSub = Categories.builder()
+                .id(21L)
+                .parentCategory(defaultExpense)
+                .name("Taxi")
+                .type(CategoryType.EXPENSE)
                 .isDefault(true)
+                .build();
+        Categories aliceCustomSub = Categories.builder()
+                .id(22L)
+                .user(user)
+                .parentCategory(defaultExpense)
+                .name("Grab")
+                .type(CategoryType.EXPENSE)
+                .isDefault(false)
+                .build();
+        Categories bobCustomSub = Categories.builder()
+                .id(23L)
+                .user(otherUser)
+                .parentCategory(defaultExpense)
+                .name("Bob Uber")
+                .type(CategoryType.EXPENSE)
+                .isDefault(false)
                 .build();
 
         when(usersRepository.findByUsernameAndDeletedAtIsNull("alice")).thenReturn(Optional.of(user));
-        when(categoriesRepository.findByIdAndUserIdAndDeletedAtIsNull(20L, 1L)).thenReturn(Optional.of(flaggedDefault));
+        when(categoriesRepository.findByIdAndDeletedAtIsNull(20L)).thenReturn(Optional.of(defaultExpense));
+        when(userHiddenCategoriesRepository.existsByUserIdAndCategoryId(1L, 20L)).thenReturn(false);
+        when(userHiddenCategoriesRepository.existsByUserIdAndCategoryId(1L, 21L)).thenReturn(false);
+        when(categoriesRepository.findSubcategories(20L)).thenReturn(List.of(defaultSub, aliceCustomSub, bobCustomSub));
+
+        categoriesService.deleteCategory("alice", 20L);
+
+        assertThat(defaultExpense.getDeletedAt()).isNull();
+        assertThat(defaultSub.getDeletedAt()).isNull();
+        assertThat(aliceCustomSub.getDeletedAt()).isNotNull();
+        assertThat(bobCustomSub.getDeletedAt()).isNull();
+        verify(userHiddenCategoriesRepository).save(UserHiddenCategories.builder().user(user).category(defaultExpense).build());
+        verify(userHiddenCategoriesRepository).save(UserHiddenCategories.builder().user(user).category(defaultSub).build());
+        verify(categoriesRepository).saveAll(List.of(aliceCustomSub));
+        verify(categoriesRepository, never()).save(defaultExpense);
+    }
+
+    @Test
+    void deleteCategory_whenDefaultCategoryAlreadyHidden_throwsCategoryNotFoundException() {
+        when(usersRepository.findByUsernameAndDeletedAtIsNull("alice")).thenReturn(Optional.of(user));
+        when(categoriesRepository.findByIdAndDeletedAtIsNull(20L)).thenReturn(Optional.of(defaultExpense));
+        when(userHiddenCategoriesRepository.existsByUserIdAndCategoryId(1L, 20L)).thenReturn(true);
 
         assertThatThrownBy(() -> categoriesService.deleteCategory("alice", 20L))
-                .isInstanceOf(InvalidCategoryOperationException.class)
-                .hasMessage("Default system categories cannot be deleted");
-
-        verify(categoriesRepository, never()).save(any());
+                .isInstanceOf(CategoryNotFoundException.class);
+        verify(userHiddenCategoriesRepository, never()).save(any());
     }
 
     @Test
     void deleteCategory_whenNotFound_throwsCategoryNotFoundException() {
         when(usersRepository.findByUsernameAndDeletedAtIsNull("alice")).thenReturn(Optional.of(user));
-        when(categoriesRepository.findByIdAndUserIdAndDeletedAtIsNull(999L, 1L)).thenReturn(Optional.empty());
+        when(categoriesRepository.findByIdAndDeletedAtIsNull(999L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> categoriesService.deleteCategory("alice", 999L))
                 .isInstanceOf(CategoryNotFoundException.class);

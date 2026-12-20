@@ -22,6 +22,7 @@ import {
   type LoginFormValues,
 } from '@/features/auth/schemas/authSchemas';
 import { useResolvedTheme, useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { isApiError, normalizeApiError } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/authStore';
 import { useThemeStore } from '@/stores/themeStore';
@@ -29,6 +30,7 @@ import { useThemeStore } from '@/stores/themeStore';
 export default function LoginScreen() {
   const theme = useTheme();
   const resolvedTheme = useResolvedTheme();
+  const { t } = useTranslation();
   const setThemePreference = useThemeStore((state) => state.setPreference);
   const login = useAuthStore((state) => state.login);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -72,7 +74,9 @@ export default function LoginScreen() {
           onPress={toggleTheme}
           accessibilityRole="button"
           accessibilityLabel={
-            resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+            resolvedTheme === 'dark'
+              ? t('auth.switchToLight')
+              : t('auth.switchToDark')
           }
           style={({ pressed }) => [
             styles.themeToggle,
@@ -101,11 +105,11 @@ export default function LoginScreen() {
               <View style={styles.brandRow}>
                 <ValenceLogo size={36} />
                 <Text style={[styles.brandTitle, { color: theme.text }]}>
-                  Sign in to Valence
+                  {t('auth.login.title')}
                 </Text>
               </View>
               <Text style={[styles.brandSubtitle, { color: theme.mutedForeground }]}>
-                Access your accounts, budgets, and spending analytics.
+                {t('auth.login.subtitle')}
               </Text>
             </View>
 
@@ -138,9 +142,9 @@ export default function LoginScreen() {
                   name="usernameOrEmail"
                   render={({ field: { onChange, onBlur, value } }) => (
                     <Input
-                      label="Email or username"
+                      label={t('auth.login.identifierLabel')}
                       required
-                      placeholder="name@example.com or username"
+                      placeholder={t('auth.login.identifierPlaceholder')}
                       autoCapitalize="none"
                       autoCorrect={false}
                       autoComplete="username"
@@ -171,9 +175,9 @@ export default function LoginScreen() {
                   render={({ field: { onChange, onBlur, value } }) => (
                     <Input
                       ref={passwordRef}
-                      label="Password"
+                      label={t('auth.login.passwordLabel')}
                       required
-                      placeholder="Enter your password"
+                      placeholder={t('auth.login.passwordPlaceholder')}
                       secureToggle
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -203,8 +207,8 @@ export default function LoginScreen() {
               </View>
 
               <Button
-                title="Sign in"
-                loadingTitle="Signing in..."
+                title={t('auth.login.submit')}
+                loadingTitle={t('auth.login.submitting')}
                 variant="primary"
                 fullWidth
                 loading={isSubmitting}
@@ -216,17 +220,17 @@ export default function LoginScreen() {
 
               <View style={styles.footer}>
                 <Text style={[styles.footerText, { color: theme.mutedForeground }]}>
-                  Don&apos;t have an account?
+                  {t('auth.login.noAccount')}
                 </Text>
                 <Link href="/(auth)/register" asChild>
                   <Pressable
                     accessibilityRole="link"
-                    accessibilityLabel="Create an account"
+                    accessibilityLabel={t('auth.login.createAccountLink')}
                     hitSlop={8}
                     style={styles.footerLinkButton}
                   >
                     <Text style={[styles.footerLink, { color: theme.transfer }]}>
-                      Create an account
+                      {t('auth.login.createAccountLink')}
                     </Text>
                   </Pressable>
                 </Link>

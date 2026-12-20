@@ -22,6 +22,7 @@ import {
   SkeletonTableRows,
 } from '@/components/ui';
 import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
+import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { useToastStore } from '@/stores/toastStore';
 import type { AdminCategory, CategoryType } from '@/types/domain';
@@ -36,6 +37,7 @@ type CategoryTypeFilter = 'ALL' | CategoryType;
 type CategoryViewMode = 'tree' | 'flat';
 
 export function AdminCategoriesTab() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const showToast = useToastStore((state) => state.showToast);
 
@@ -152,13 +154,13 @@ export function AdminCategoriesTab() {
       setDeleteTarget(null);
       setDeleteError(null);
       showToast({
-        message: `Default category "${name}" soft-deleted.`,
+        message: t('admin.categoryDeletedToast', { name }),
         variant: 'success',
       });
     },
     onError: (error) => {
       setDeleteError(
-        extractApiErrorMessage(error, 'Failed to delete default category.'),
+        extractApiErrorMessage(error, t('admin.categoryDeleteError')),
       );
     },
   });
@@ -173,13 +175,13 @@ export function AdminCategoriesTab() {
       setRestoreTarget(null);
       setRestoreError(null);
       showToast({
-        message: `Default category "${name}" restored.`,
+        message: t('admin.categoryRestoredToast', { name }),
         variant: 'success',
       });
     },
     onError: (error) => {
       setRestoreError(
-        extractApiErrorMessage(error, 'Failed to restore default category.'),
+        extractApiErrorMessage(error, t('admin.categoryRestoreError')),
       );
     },
   });
@@ -192,13 +194,16 @@ export function AdminCategoriesTab() {
       setSeedOverride(false);
       setSeedError(null);
       showToast({
-        message: `${result.message} (${result.count} categories seeded/updated).`,
+        message: t('admin.seedSuccessToast', {
+          message: result.message,
+          count: result.count,
+        }),
         variant: 'success',
       });
     },
     onError: (error) => {
       setSeedError(
-        extractApiErrorMessage(error, 'Failed to seed default categories.'),
+        extractApiErrorMessage(error, t('admin.seedError')),
       );
     },
   });
@@ -227,29 +232,29 @@ export function AdminCategoriesTab() {
         <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
             <Select
-              label="Type"
+              label={t('common.type')}
               wrapperClassName="sm:w-44"
               value={typeFilter}
               onChange={(event) =>
                 setTypeFilter(event.target.value as CategoryTypeFilter)
               }
               options={[
-                { value: 'ALL', label: 'All types' },
-                { value: 'EXPENSE', label: 'Expense' },
-                { value: 'INCOME', label: 'Income' },
+                { value: 'ALL', label: t('transactions.allTypes') },
+                { value: 'EXPENSE', label: t('common.expense') },
+                { value: 'INCOME', label: t('common.income') },
               ]}
             />
 
             <Select
-              label="Layout"
+              label={t('admin.layout')}
               wrapperClassName="sm:w-40"
               value={viewMode}
               onChange={(event) =>
                 setViewMode(event.target.value as CategoryViewMode)
               }
               options={[
-                { value: 'tree', label: 'Tree view' },
-                { value: 'flat', label: 'Flat list' },
+                { value: 'tree', label: t('admin.treeView') },
+                { value: 'flat', label: t('admin.flatList') },
               ]}
             />
 
@@ -260,7 +265,7 @@ export function AdminCategoriesTab() {
                 onChange={(event) => setIncludeDeleted(event.target.checked)}
                 className="size-4 accent-accent cursor-pointer"
               />
-              <span>Include deleted</span>
+              <span>{t('admin.includeDeleted')}</span>
             </label>
           </div>
 
@@ -274,13 +279,13 @@ export function AdminCategoriesTab() {
                 setSeedModalOpen(true);
               }}
             >
-              Seed Defaults
+              {t('admin.seedDefaults')}
             </Button>
             <Button
               leftIcon={<Plus className="size-4" />}
               onClick={openCreateRoot}
             >
-              New Default Category
+              {t('admin.newDefaultCategory')}
             </Button>
           </div>
         </div>
@@ -292,20 +297,22 @@ export function AdminCategoriesTab() {
       ) : categoriesQuery.isError ? (
         <EmptyState
           variant="error"
-          title="Unable to load default categories"
+          title={t('admin.categoriesErrorTitle')}
           description={extractApiErrorMessage(
             categoriesQuery.error,
-            'An error occurred while fetching system default categories.',
+            t('admin.categoriesErrorDesc'),
           )}
           action={
-            <Button onClick={() => void categoriesQuery.refetch()}>Retry</Button>
+            <Button onClick={() => void categoriesQuery.refetch()}>
+              {t('common.retry')}
+            </Button>
           }
         />
       ) : rows.length === 0 ? (
         <EmptyState
           icon={<Tags className="size-6" />}
-          title="No default categories found"
-          description="Seed the built-in system defaults or create a new default category."
+          title={t('admin.noCategoriesFound')}
+          description={t('admin.noCategoriesDesc')}
           action={
             <Button
               leftIcon={<Sparkles className="size-4" />}
@@ -315,12 +322,12 @@ export function AdminCategoriesTab() {
                 setSeedModalOpen(true);
               }}
             >
-              Seed Defaults
+              {t('admin.seedDefaults')}
             </Button>
           }
           secondaryAction={
             <Button variant="secondary" onClick={openCreateRoot}>
-              New Default Category
+              {t('admin.newDefaultCategory')}
             </Button>
           }
         />
@@ -330,7 +337,7 @@ export function AdminCategoriesTab() {
           <div className="hidden overflow-x-auto rounded-md border border-border bg-card sm:block">
             <table className="w-full border-collapse text-left text-sm">
               <caption className="sr-only">
-                System default categories administration table
+                {t('admin.tabCategories')}
               </caption>
               <thead className="border-b border-border bg-muted/50 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 <tr>
@@ -338,16 +345,16 @@ export function AdminCategoriesTab() {
                     ID
                   </th>
                   <th scope="col" className="px-4 py-3">
-                    Category
+                    {t('common.category')}
                   </th>
                   <th scope="col" className="px-4 py-3">
-                    Type
+                    {t('common.type')}
                   </th>
                   <th scope="col" className="px-4 py-3">
-                    Hierarchy &amp; Status
+                    {t('admin.hierarchyStatusCol')}
                   </th>
                   <th scope="col" className="px-4 py-3 text-right">
-                    Actions
+                    {t('common.actions')}
                   </th>
                 </tr>
               </thead>
@@ -411,7 +418,7 @@ export function AdminCategoriesTab() {
                         </div>
                         {viewMode === 'flat' && resolvedParentName && (
                           <div className="mt-0.5 text-xs text-muted-foreground">
-                            Parent: {resolvedParentName}
+                            {t('categories.parentLabel', { name: resolvedParentName })}
                           </div>
                         )}
                       </td>
@@ -421,20 +428,22 @@ export function AdminCategoriesTab() {
                             category.type === 'INCOME' ? 'income' : 'expense'
                           }
                         >
-                          {category.type === 'INCOME' ? 'Income' : 'Expense'}
+                          {category.type === 'INCOME'
+                            ? t('common.income')
+                            : t('common.expense')}
                         </Badge>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <Badge variant="transfer" icon={<Shield />}>
-                            Default
+                            {t('common.default')}
                           </Badge>
                           <Badge variant="muted">
-                            {isSubcategory ? 'Subcategory' : 'Root'}
+                            {isSubcategory ? t('admin.subcategory') : t('admin.root')}
                           </Badge>
                           {isDeleted && (
                             <Badge variant="expense" icon={<Trash2 />}>
-                              Deleted
+                              {t('common.deleted')}
                             </Badge>
                           )}
                         </div>
@@ -451,7 +460,7 @@ export function AdminCategoriesTab() {
                                 setRestoreTarget(category);
                               }}
                             >
-                              Restore
+                              {t('common.restore')}
                             </Button>
                           ) : (
                             <>
@@ -462,7 +471,7 @@ export function AdminCategoriesTab() {
                                   leftIcon={<FolderPlus className="size-3.5" />}
                                   onClick={() => openAddSubcategory(category)}
                                 >
-                                  Add Subcategory
+                                  {t('categories.addSubcategory')}
                                 </Button>
                               )}
                               <Button
@@ -471,7 +480,7 @@ export function AdminCategoriesTab() {
                                 leftIcon={<Pencil className="size-3.5" />}
                                 onClick={() => openEdit(category)}
                               >
-                                Edit
+                                {t('common.edit')}
                               </Button>
                               <Button
                                 variant="destructive"
@@ -482,7 +491,7 @@ export function AdminCategoriesTab() {
                                   setDeleteTarget({ category, childCount });
                                 }}
                               >
-                                Delete
+                                {t('common.delete')}
                               </Button>
                             </>
                           )}
@@ -542,7 +551,7 @@ export function AdminCategoriesTab() {
                       </div>
                       {resolvedParentName && (
                         <p className="mt-0.5 text-xs text-muted-foreground">
-                          Parent: {resolvedParentName}
+                          {t('categories.parentLabel', { name: resolvedParentName })}
                         </p>
                       )}
                     </div>
@@ -551,20 +560,22 @@ export function AdminCategoriesTab() {
                         category.type === 'INCOME' ? 'income' : 'expense'
                       }
                     >
-                      {category.type === 'INCOME' ? 'Income' : 'Expense'}
+                      {category.type === 'INCOME'
+                        ? t('common.income')
+                        : t('common.expense')}
                     </Badge>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="transfer" icon={<Shield />}>
-                      Default
+                      {t('common.default')}
                     </Badge>
                     <Badge variant="muted">
-                      {isSubcategory ? 'Subcategory' : 'Root'}
+                      {isSubcategory ? t('admin.subcategory') : t('admin.root')}
                     </Badge>
                     {isDeleted && (
                       <Badge variant="expense" icon={<Trash2 />}>
-                        Deleted
+                        {t('common.deleted')}
                       </Badge>
                     )}
                   </div>
@@ -581,7 +592,7 @@ export function AdminCategoriesTab() {
                           setRestoreTarget(category);
                         }}
                       >
-                        Restore
+                        {t('common.restore')}
                       </Button>
                     ) : (
                       <>
@@ -593,7 +604,7 @@ export function AdminCategoriesTab() {
                             leftIcon={<FolderPlus className="size-3.5" />}
                             onClick={() => openAddSubcategory(category)}
                           >
-                            Subcategory
+                            {t('admin.subcategory')}
                           </Button>
                         )}
                         <Button
@@ -603,7 +614,7 @@ export function AdminCategoriesTab() {
                           leftIcon={<Pencil className="size-3.5" />}
                           onClick={() => openEdit(category)}
                         >
-                          Edit
+                          {t('common.edit')}
                         </Button>
                         <Button
                           variant="destructive"
@@ -615,7 +626,7 @@ export function AdminCategoriesTab() {
                             setDeleteTarget({ category, childCount });
                           }}
                         >
-                          Delete
+                          {t('common.delete')}
                         </Button>
                       </>
                     )}
@@ -648,12 +659,12 @@ export function AdminCategoriesTab() {
         size="sm"
         title={
           deleteTarget
-            ? `Delete default category "${deleteTarget.category.name}"?`
-            : 'Delete default category'
+            ? t('admin.deleteCategoryTitle', { name: deleteTarget.category.name })
+            : t('admin.deleteCategoryDefaultTitle')
         }
         description={
           deleteTarget
-            ? `Category #${deleteTarget.category.id} · ${deleteTarget.category.type}`
+            ? `#${deleteTarget.category.id} · ${deleteTarget.category.type}`
             : undefined
         }
         footer={
@@ -667,7 +678,7 @@ export function AdminCategoriesTab() {
                 }}
                 disabled={deleteMutation.isPending}
               >
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button
                 variant="destructive"
@@ -675,7 +686,7 @@ export function AdminCategoriesTab() {
                 leftIcon={<Trash2 className="size-4" />}
                 onClick={() => deleteMutation.mutate(deleteTarget.category.id)}
               >
-                Delete Category
+                {t('admin.deleteCategoryBtn')}
               </Button>
             </>
           )
@@ -698,27 +709,23 @@ export function AdminCategoriesTab() {
                 aria-hidden="true"
               />
               <p>
-                Soft-deleting{' '}
-                <span className="font-semibold">
-                  {deleteTarget.category.name}
-                </span>{' '}
-                {deleteTarget.childCount > 0 ? (
-                  <>
-                    will also cascade and soft-delete{' '}
-                    <span className="font-semibold mono-num">
-                      {deleteTarget.childCount}
-                    </span>{' '}
-                    active{' '}
-                    {deleteTarget.childCount === 1
-                      ? 'subcategory'
-                      : 'subcategories'}
-                    .
-                  </>
-                ) : deleteTarget.category.parentId === null ? (
-                  'will cascade and soft-delete any subcategories belonging to it.'
-                ) : (
-                  'hides this default subcategory from users until restored.'
-                )}
+                {deleteTarget.childCount > 0
+                  ? t(
+                      deleteTarget.childCount === 1
+                        ? 'admin.deleteCategoryCascadeSingular'
+                        : 'admin.deleteCategoryCascadePlural',
+                      {
+                        name: deleteTarget.category.name,
+                        count: deleteTarget.childCount,
+                      },
+                    )
+                  : deleteTarget.category.parentId === null
+                    ? t('admin.deleteCategoryRootDesc', {
+                        name: deleteTarget.category.name,
+                      })
+                    : t('admin.deleteCategorySubDesc', {
+                        name: deleteTarget.category.name,
+                      })}
               </p>
             </div>
           </div>
@@ -736,12 +743,12 @@ export function AdminCategoriesTab() {
         size="sm"
         title={
           restoreTarget
-            ? `Restore default category "${restoreTarget.name}"?`
-            : 'Restore default category'
+            ? t('admin.restoreCategoryTitle', { name: restoreTarget.name })
+            : t('admin.restoreCategoryDefaultTitle')
         }
         description={
           restoreTarget
-            ? `Category #${restoreTarget.id} · ${restoreTarget.type}`
+            ? `#${restoreTarget.id} · ${restoreTarget.type}`
             : undefined
         }
         footer={
@@ -755,14 +762,14 @@ export function AdminCategoriesTab() {
                 }}
                 disabled={restoreMutation.isPending}
               >
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button
                 loading={restoreMutation.isPending}
                 leftIcon={<RotateCcw className="size-4" />}
                 onClick={() => restoreMutation.mutate(restoreTarget.id)}
               >
-                Restore Category
+                {t('admin.restoreCategoryBtn')}
               </Button>
             </>
           )
@@ -779,14 +786,9 @@ export function AdminCategoriesTab() {
               </div>
             )}
             <p>
-              Restoring{' '}
-              <span className="font-semibold text-foreground">
-                {restoreTarget.name}
-              </span>{' '}
-              makes this default category active again
               {restoreTarget.parentId === null
-                ? ' and also restores its subcategories.'
-                : '.'}
+                ? t('admin.restoreCategoryRootDesc', { name: restoreTarget.name })
+                : t('admin.restoreCategorySubDesc', { name: restoreTarget.name })}
             </p>
           </div>
         )}
@@ -801,8 +803,8 @@ export function AdminCategoriesTab() {
           setSeedModalOpen(false);
         }}
         size="sm"
-        title="Seed Default Categories"
-        description="Populate built-in system income and expense categories."
+        title={t('admin.seedModalTitle')}
+        description={t('admin.seedModalDesc')}
         footer={
           <>
             <Button
@@ -813,14 +815,14 @@ export function AdminCategoriesTab() {
               }}
               disabled={seedMutation.isPending}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               loading={seedMutation.isPending}
               leftIcon={<Sparkles className="size-4" />}
               onClick={() => seedMutation.mutate(seedOverride)}
             >
-              Run Seed
+              {t('admin.runSeed')}
             </Button>
           </>
         }
@@ -835,10 +837,7 @@ export function AdminCategoriesTab() {
             </div>
           )}
 
-          <p className="text-muted-foreground">
-            Missing system default categories and subcategories will be created
-            automatically.
-          </p>
+          <p className="text-muted-foreground">{t('admin.seedBody')}</p>
 
           <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-md border border-border bg-background p-3 text-foreground select-none">
             <input
@@ -849,11 +848,10 @@ export function AdminCategoriesTab() {
             />
             <span>
               <span className="block font-medium">
-                Overwrite existing default category icons and colors
+                {t('admin.seedOverrideLabel')}
               </span>
               <span className="mt-0.5 block text-xs text-muted-foreground">
-                When enabled, existing default categories also update their icon
-                and color to seed defaults.
+                {t('admin.seedOverrideHint')}
               </span>
             </span>
           </label>

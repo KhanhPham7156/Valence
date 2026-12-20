@@ -56,11 +56,19 @@ describe('profileSchema', () => {
     assert.equal(malformed.success, false);
   });
 
-  it('accepts http:// avatar URLs', () => {
-    const result = profileSchema.safeParse({
-      avatarUrl: 'http://localhost:8080/avatar.jpg',
-    });
-    assert.equal(result.success, true);
+  it('accepts http:// and relative /api/v1/users/avatars/ avatar URLs', () => {
+    assert.equal(
+      profileSchema.safeParse({
+        avatarUrl: 'http://localhost:8080/avatar.jpg',
+      }).success,
+      true,
+    );
+    assert.equal(
+      profileSchema.safeParse({
+        avatarUrl: '/api/v1/users/avatars/550e8400-e29b-41d4-a716-446655440000.png',
+      }).success,
+      true,
+    );
   });
 
   it('enforces backend max lengths on profile fields', () => {

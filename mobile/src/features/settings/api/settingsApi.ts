@@ -4,6 +4,7 @@ import { createSettingsApi } from './settingsApiCore';
 
 export {
   createSettingsApi,
+  type AvatarUploadPayload,
   type SettingsApi,
   type SettingsHttpClient,
 } from './settingsApiCore';

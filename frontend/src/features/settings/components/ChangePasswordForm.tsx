@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
+import { useTranslation } from '@/i18n';
 import { useToastStore } from '@/stores/toastStore';
 import type { ChangePasswordRequest } from '@/types/domain';
 import { usersApi } from '../api/usersApi';
@@ -34,6 +35,7 @@ function getHttpStatus(error: unknown): number | undefined {
 }
 
 export function ChangePasswordForm() {
+  const { t } = useTranslation();
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -64,19 +66,19 @@ export function ChangePasswordForm() {
       setServerError(null);
       reset();
       showToast({
-        message: 'Password updated successfully.',
+        message: t('settings.passwordUpdated'),
         variant: 'success',
       });
     },
     onError: (error) => {
       if (getHttpStatus(error) === 401) {
-        setServerError('Current password is incorrect');
+        setServerError(t('settings.currentPasswordIncorrect'));
         return;
       }
       setServerError(
         extractApiErrorMessage(
           error,
-          'Unable to update password. Please check your inputs and try again.',
+          t('settings.passwordUpdateError'),
         ),
       );
     },
@@ -103,10 +105,10 @@ export function ChangePasswordForm() {
         <div>
           <CardTitle className="flex items-center gap-2">
             <KeyRound className="size-5 text-muted-foreground" aria-hidden="true" />
-            Change Password
+            {t('settings.changePasswordTitle')}
           </CardTitle>
           <CardDescription className="mt-1">
-            Use a strong password between 6 and 128 characters.
+            {t('settings.changePasswordDesc')}
           </CardDescription>
         </div>
       </CardHeader>
@@ -123,10 +125,10 @@ export function ChangePasswordForm() {
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <Input
-          label="Current password"
+          label={t('settings.currentPassword')}
           type={showCurrent ? 'text' : 'password'}
           autoComplete="current-password"
-          placeholder="Enter current password"
+          placeholder={t('settings.currentPasswordPlaceholder')}
           required
           leftSlot={<Lock />}
           error={errors.currentPassword?.message}
@@ -135,7 +137,7 @@ export function ChangePasswordForm() {
               type="button"
               onClick={() => setShowCurrent((prev) => !prev)}
               aria-label={
-                showCurrent ? 'Hide current password' : 'Show current password'
+                showCurrent ? t('auth.hidePassword') : t('auth.showPassword')
               }
               aria-pressed={showCurrent}
               className="inline-flex size-8 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer"
@@ -151,10 +153,10 @@ export function ChangePasswordForm() {
         />
 
         <Input
-          label="New password"
+          label={t('settings.newPassword')}
           type={showNew ? 'text' : 'password'}
           autoComplete="new-password"
-          placeholder="At least 6 characters"
+          placeholder={t('settings.newPasswordPlaceholder')}
           required
           leftSlot={<Lock />}
           error={errors.newPassword?.message}
@@ -163,7 +165,7 @@ export function ChangePasswordForm() {
               type="button"
               onClick={() => setShowNew((prev) => !prev)}
               aria-label={
-                showNew ? 'Hide new password' : 'Show new password'
+                showNew ? t('auth.hidePassword') : t('auth.showPassword')
               }
               aria-pressed={showNew}
               className="inline-flex size-8 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer"
@@ -179,10 +181,10 @@ export function ChangePasswordForm() {
         />
 
         <Input
-          label="Confirm new password"
+          label={t('settings.confirmNewPassword')}
           type={showConfirm ? 'text' : 'password'}
           autoComplete="new-password"
-          placeholder="Re-enter new password"
+          placeholder={t('settings.confirmNewPasswordPlaceholder')}
           required
           leftSlot={<Lock />}
           error={errors.confirmPassword?.message}
@@ -191,7 +193,7 @@ export function ChangePasswordForm() {
               type="button"
               onClick={() => setShowConfirm((prev) => !prev)}
               aria-label={
-                showConfirm ? 'Hide confirm password' : 'Show confirm password'
+                showConfirm ? t('auth.hideConfirmPassword') : t('auth.showConfirmPassword')
               }
               aria-pressed={showConfirm}
               className="inline-flex size-8 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer"
@@ -213,7 +215,7 @@ export function ChangePasswordForm() {
             leftIcon={<KeyRound />}
             loading={isPending}
           >
-            Update password
+            {t('settings.updatePassword')}
           </Button>
         </div>
       </form>

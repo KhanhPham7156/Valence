@@ -10,6 +10,7 @@ import {
   type BankAccountMappingResponse,
 } from '@/features/bank-sync';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { formatMoney } from '@/lib/money';
 import type { Account, AccountType } from '@/types/domain';
 
@@ -66,6 +67,7 @@ export function AccountCard({
   onReconcile,
 }: AccountCardProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const accentColor =
     account.color && HEX_COLOR_RE.test(account.color)
       ? account.color
@@ -113,7 +115,7 @@ export function AccountCard({
               {account.name}
             </Text>
             {!account.isActive ? (
-              <Badge label="Inactive" variant="muted" size="sm" />
+              <Badge label={t('common.inactive')} variant="muted" size="sm" />
             ) : null}
           </View>
           <View style={styles.badgeRow}>
@@ -196,7 +198,7 @@ export function AccountCard({
               <Text
                 style={[styles.autoSyncLabel, { color: theme.textSecondary }]}
               >
-                Auto-sync
+                {t('accounts.card.autoSync')}
               </Text>
               <Switch
                 value={mapping.autoSyncEnabled}
@@ -230,7 +232,7 @@ export function AccountCard({
           <View style={styles.sepayActions}>
             {mapping.apiSyncConfigured ? (
               <Button
-                title="Sync Now"
+                title={t('accounts.card.sync')}
                 size="sm"
                 variant="primary"
                 loading={isSyncing}
@@ -244,7 +246,7 @@ export function AccountCard({
               <Badge label="Webhook mode" variant="muted" size="sm" />
             )}
             <Button
-              title="Reconcile"
+              title={t('accounts.card.reconcile')}
               size="sm"
               variant="secondary"
               leftIcon={
@@ -269,7 +271,7 @@ export function AccountCard({
         >
           <Ionicons name="create-outline" size={16} color={theme.textSecondary} />
           <Text style={[styles.footerLabel, { color: theme.textSecondary }]}>
-            Edit
+            {t('common.edit')}
           </Text>
         </Pressable>
 
@@ -286,7 +288,7 @@ export function AccountCard({
         >
           <Ionicons name="trash-outline" size={16} color={theme.danger} />
           <Text style={[styles.footerLabel, { color: theme.danger }]}>
-            Delete
+            {t('common.delete')}
           </Text>
         </Pressable>
       </View>

@@ -25,4 +25,24 @@ export const usersApi = {
     );
     return data;
   },
+
+  uploadAvatar: async (file: File): Promise<UserProfile> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const { data } = await apiClient.post<UserProfile>(
+      '/users/me/avatar',
+      formData,
+      {
+        headers: {
+          'Content-Type': undefined,
+        },
+      },
+    );
+    return data;
+  },
+
+  deleteAvatar: async (): Promise<UserProfile> => {
+    const { data } = await apiClient.delete<UserProfile>('/users/me/avatar');
+    return data;
+  },
 };
