@@ -19,6 +19,14 @@
         "EXPO_PUBLIC_API_BASE_URL": "https://api.valenceapp.dev/api/v1"
       },
       "channel": "production"
+    },
+    "production-apk": {
+      "extends": "production",
+      "distribution": "internal",
+      "autoIncrement": false,
+      "android": {
+        "buildType": "apk"
+      }
     }
   }
 }
