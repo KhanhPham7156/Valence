@@ -112,6 +112,73 @@ class SepayApiClientTest {
     }
 
     @Test
+    void getBankAccounts_parsesV2IntegerAndStringActiveFlags() {
+        String responseJson = """
+                {
+                  "status": "success",
+                  "data": [
+                    {
+                      "id": "f9e8d7c6-b5a4-3210-fedc-ba0987654321",
+                      "account_holder_name": "CONG TY CP VINA TECH",
+                      "account_number": "19033256789",
+                      "accumulated": 23500000,
+                      "active": 1,
+                      "bank_short_name": "ACB"
+                    },
+                    {
+                      "id": "ba-uuid-inactive",
+                      "account_holder_name": "NGUYEN VAN B",
+                      "account_number": "0123456789",
+                      "accumulated": 0,
+                      "active": 0,
+                      "bank_short_name": "Vietcombank"
+                    },
+                    {
+                      "id": "ba-uuid-str-1",
+                      "account_holder_name": "NGUYEN VAN C",
+                      "account_number": "111222333",
+                      "accumulated": 1000,
+                      "active": "1",
+                      "bank_short_name": "MBBank"
+                    },
+                    {
+                      "id": "ba-uuid-str-0",
+                      "account_holder_name": "NGUYEN VAN D",
+                      "account_number": "444555666",
+                      "accumulated": 0,
+                      "active": "0",
+                      "bank_short_name": "BIDV"
+                    }
+                  ],
+                  "meta": {
+                    "pagination": {
+                      "total": 4,
+                      "per_page": 20,
+                      "current_page": 1,
+                      "last_page": 1,
+                      "has_more": false
+                    }
+                  }
+                }
+                """;
+
+        mockServer.expect(requestTo("https://userapi.sepay.vn/v2/bank-accounts"))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer test-sepay-token"))
+                .andRespond(withSuccess(responseJson, MediaType.APPLICATION_JSON));
+
+        List<RemoteSepayAccountResponse> accounts = client.getBankAccounts();
+
+        mockServer.verify();
+        assertThat(accounts).hasSize(4);
+        assertThat(accounts.get(0).getActive()).isTrue();
+        assertThat(accounts.get(0).getBankBrandName()).isEqualTo("ACB");
+        assertThat(accounts.get(1).getActive()).isFalse();
+        assertThat(accounts.get(2).getActive()).isTrue();
+        assertThat(accounts.get(3).getActive()).isFalse();
+    }
+
+    @Test
     void fetchTransactions_paginatesAllPagesWithSinceIdBankAccountIdAndRateLimitPause() {
         String page1Json = """
                 {

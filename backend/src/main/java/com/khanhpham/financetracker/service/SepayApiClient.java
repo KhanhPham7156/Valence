@@ -95,7 +95,7 @@ public class SepayApiClient {
                         .accountNumber(trimToNull(item.accountNumber()))
                         .accountHolderName(trimToNull(item.accountHolderName()))
                         .accumulated(item.accumulated())
-                        .active(item.active())
+                        .active(parseActive(item.active()))
                         .build())
                 .toList();
     }
@@ -198,6 +198,7 @@ public class SepayApiClient {
         try {
             return objectMapper.readValue(rawBody, targetType);
         } catch (IOException ex) {
+            log.warn("Failed to parse SePay API response into {}: {}", targetType.getSimpleName(), ex.getMessage());
             throw new SepayIntegrationException("Invalid JSON response from SePay API", ex);
         }
     }
@@ -250,6 +251,28 @@ public class SepayApiClient {
         return trimmed;
     }
 
+    private Boolean parseActive(Object raw) {
+        if (raw == null) {
+            return null;
+        }
+        if (raw instanceof Boolean value) {
+            return value;
+        }
+        if (raw instanceof Number number) {
+            return number.intValue() != 0;
+        }
+        if (raw instanceof String text) {
+            String trimmed = text.trim();
+            if ("1".equals(trimmed) || "true".equalsIgnoreCase(trimmed)) {
+                return Boolean.TRUE;
+            }
+            if ("0".equals(trimmed) || "false".equalsIgnoreCase(trimmed)) {
+                return Boolean.FALSE;
+            }
+        }
+        return null;
+    }
+
     private String trimToNull(String value) {
         return StringUtils.hasText(value) ? value.trim() : null;
     }
@@ -264,7 +287,7 @@ public class SepayApiClient {
             @JsonProperty("account_number") String accountNumber,
             @JsonProperty("account_holder_name") String accountHolderName,
             BigDecimal accumulated,
-            Boolean active
+            Object active
     ) {
     }
 
