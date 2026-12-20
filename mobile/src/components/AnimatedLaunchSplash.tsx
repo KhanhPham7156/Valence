@@ -11,8 +11,8 @@ import Animated, {
 } from 'react-native-reanimated';
 
 const BRAND_BLUE = '#1D4ED8';
-const INTRO_HOLD_MS = 1050;
-const EXIT_DURATION_MS = 380;
+const INTRO_HOLD_MS = 2200;
+const EXIT_DURATION_MS = 520;
 
 interface AnimatedLaunchSplashProps {
   /** Whether app state (theme + auth) has finished hydrating. */
@@ -40,45 +40,45 @@ export function AnimatedLaunchSplash({ isReady }: AnimatedLaunchSplashProps) {
   useEffect(() => {
     if (!reducedMotion) {
       logoOpacity.value = withTiming(1, {
-        duration: 360,
+        duration: 500,
         easing: Easing.out(Easing.cubic),
       });
       logoScale.value = withSpring(1, {
-        damping: 13,
-        stiffness: 150,
-        mass: 0.9,
+        damping: 14,
+        stiffness: 120,
+        mass: 0.95,
       });
       logoTranslateY.value = withSpring(0, {
-        damping: 14,
-        stiffness: 140,
+        damping: 15,
+        stiffness: 115,
       });
 
       ringScale.value = withDelay(
-        100,
-        withTiming(1.65, {
-          duration: 850,
+        180,
+        withTiming(1.7, {
+          duration: 1200,
           easing: Easing.out(Easing.cubic),
         }),
       );
       ringOpacity.value = withDelay(
-        100,
+        180,
         withTiming(0, {
-          duration: 850,
+          duration: 1200,
           easing: Easing.out(Easing.quad),
         }),
       );
 
       wordmarkOpacity.value = withDelay(
-        240,
+        380,
         withTiming(1, {
-          duration: 380,
+          duration: 520,
           easing: Easing.out(Easing.cubic),
         }),
       );
       wordmarkTranslateY.value = withDelay(
-        240,
+        380,
         withTiming(0, {
-          duration: 380,
+          duration: 520,
           easing: Easing.out(Easing.cubic),
         }),
       );
