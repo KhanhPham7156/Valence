@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
@@ -32,6 +33,10 @@ import {
   useUpdateAccountMutation,
   type AccountFormValues,
 } from '@/features/accounts';
+import {
+  SepayMappingsSection,
+  bankMappingKeys,
+} from '@/features/bank-sync';
 import { useTheme } from '@/hooks/use-theme';
 import { normalizeApiError } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/authStore';
@@ -41,6 +46,7 @@ import type { Account } from '@/types/domain';
 export default function AccountsScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
 
   const accountsQuery = useAccountsQuery();
@@ -162,6 +168,9 @@ export default function AccountsScreen() {
             refreshing={accountsQuery.isRefetching}
             onRefresh={() => {
               void accountsQuery.refetch();
+              void queryClient.invalidateQueries({
+                queryKey: bankMappingKeys.all,
+              });
             }}
             tintColor={theme.accent}
             colors={[theme.accent]}
@@ -267,6 +276,8 @@ export default function AccountsScreen() {
             </View>
           ))
         )}
+
+        <SepayMappingsSection accounts={accounts} />
       </ScrollView>
 
       <AccountFormModal
