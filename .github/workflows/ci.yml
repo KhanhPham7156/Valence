@@ -405,6 +405,8 @@ jobs:
 
       - name: Scan built image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
+        env:
+          TRIVY_PLATFORM: linux/arm64
         with:
           image-ref: ${{ env.GHCR_IMAGE }}:${{ github.sha }}
           format: sarif
@@ -413,8 +415,8 @@ jobs:
           exit-code: '0'
 
       - name: Upload Trivy image scan to GitHub Security
-        uses: github/codeql-action/upload-sarif@v3
-        if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        if: always() && hashFiles('trivy-backend-image.sarif') != ''
         with:
           sarif_file: trivy-backend-image.sarif
           category: trivy-backend-image
