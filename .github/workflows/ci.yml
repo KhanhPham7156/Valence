@@ -412,6 +412,7 @@ jobs:
           format: sarif
           output: trivy-backend-image.sarif
           severity: HIGH,CRITICAL
+          ignore-unfixed: true
           exit-code: '0'
 
       - name: Upload Trivy image scan to GitHub Security

@@ -83,7 +83,10 @@ export function resolveAvatarUrl(
   }
 
   if (trimmed.startsWith('/api/v1/')) {
-    const base = (apiBaseUrl ?? '').trim().replace(/\/+$/, '');
+    let base = (apiBaseUrl ?? '').trim();
+    while (base.endsWith('/')) {
+      base = base.slice(0, -1);
+    }
     if (!base) {
       return trimmed;
     }
