@@ -22,6 +22,7 @@ import type { Account, AccountType } from '@/types/domain';
 import { accountsApi } from '../api/accountsApi';
 import { AccountDetailDrawer } from '../components/AccountDetailDrawer';
 import { AccountModal } from '../components/AccountModal';
+import { SepayMappingsSection } from '@/features/bank-sync/components/SepayMappingsSection';
 import {
   ACCOUNT_TYPES,
   ACCOUNT_TYPE_LABELS,
@@ -384,6 +385,9 @@ export function AccountsPage() {
           })}
         </div>
       )}
+
+      {/* SePay Bank Sync Mappings */}
+      <SepayMappingsSection accounts={accounts} />
 
       {/* Detail Drawer */}
       <AccountDetailDrawer
