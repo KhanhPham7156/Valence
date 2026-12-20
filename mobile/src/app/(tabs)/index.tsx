@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -10,7 +9,6 @@ import {
   View,
 } from 'react-native';
 
-import { Button } from '@/components/ui';
 import { Radii, Spacing, Typography } from '@/constants/theme';
 import {
   BalanceHistoryCard,
@@ -67,10 +65,6 @@ export default function OverviewScreen() {
     router.push('/(tabs)/transactions');
   };
 
-  const handleOpenNewTransaction = () => {
-    router.push('/transactions/new');
-  };
-
   const handleOpenTransactionDetail = (id: number) => {
     router.push({
       pathname: '/transactions/[id]',
@@ -98,7 +92,7 @@ export default function OverviewScreen() {
         />
       }
     >
-      {/* Greeting & Quick Add Header */}
+      {/* Greeting Header */}
       <View style={styles.headerRow}>
         <View style={styles.headerCopy}>
           <Text
@@ -111,15 +105,6 @@ export default function OverviewScreen() {
             {rangeLabel}
           </Text>
         </View>
-
-        <Button
-          title={t('common.add')}
-          size="sm"
-          variant="primary"
-          leftIcon={<Ionicons name="add" size={18} color={theme.onPrimary} />}
-          onPress={handleOpenNewTransaction}
-          accessibilityLabel={t('dashboard.addTransactionA11y')}
-        />
       </View>
 
       {/* Segmented Period Selector */}

@@ -37,7 +37,8 @@ export function formatCurrency(
   currency = 'VND',
   locale = 'vi-VN',
 ): string {
-  const numeric = toDecimal(value).toNumber();
+  const amount = toDecimal(value);
+  const numeric = amount.isZero() ? 0 : amount.toNumber();
   return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,

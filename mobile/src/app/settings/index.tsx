@@ -11,6 +11,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Badge, Button, Card } from '@/components/ui';
 import { ENV } from '@/constants/env';
@@ -180,11 +181,35 @@ export default function SettingsScreen() {
     ));
 
   return (
-    <ScrollView
+    <SafeAreaView
+      edges={['top', 'bottom']}
       style={[styles.screen, { backgroundColor: theme.background }]}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
     >
+      <View style={[styles.header, { borderBottomColor: theme.border }]}>
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back')}
+          style={({ pressed }) => [
+            styles.iconButton,
+            pressed && { backgroundColor: theme.backgroundElement },
+          ]}
+        >
+          <Ionicons name="arrow-back" size={22} color={theme.text} />
+        </Pressable>
+
+        <Text style={[styles.headerTitle, { color: theme.text }]}>
+          {t('tabs.settings')}
+        </Text>
+
+        <View style={styles.headerSpacer} />
+      </View>
+
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
       {/* Profile Summary Header */}
       <Card style={styles.profileCard}>
         <View style={styles.profileRow}>
@@ -332,13 +357,37 @@ export default function SettingsScreen() {
           onPress={handleConfirmSignOut}
         />
       </View>
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs + 2,
+    borderBottomWidth: 1,
+  },
+  iconButton: {
+    minWidth: 44,
+    minHeight: 44,
+    borderRadius: Radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    fontSize: Typography.scale.lg.fontSize,
+    lineHeight: Typography.scale.lg.lineHeight,
+    fontWeight: Typography.weights.semibold,
+  },
+  headerSpacer: {
+    width: 44,
   },
   content: {
     padding: Spacing.md,

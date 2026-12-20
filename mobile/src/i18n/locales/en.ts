@@ -129,7 +129,7 @@ export const en = {
   'transactions.emptyFilteredDesc': 'Try adjusting your search or filter criteria.',
   'transactions.emptyFilteredAction': 'Clear Filters',
   'transactions.emptyTitle': 'No transactions yet',
-  'transactions.emptyDesc': 'Tap the + Add button below to record your first income or expense.',
+  'transactions.emptyDesc': 'Tap the + button below to record your first income or expense.',
   'transactions.emptyAction': 'Add Transaction',
   'transactions.newTitle': 'New Transaction',
   'transactions.saveButton': 'Save Transaction',

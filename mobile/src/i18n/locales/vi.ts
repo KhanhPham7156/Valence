@@ -131,7 +131,7 @@ export const vi: Record<TranslationKey, string> = {
   'transactions.emptyFilteredDesc': 'Hãy thử thay đổi từ khóa tìm kiếm hoặc bộ lọc.',
   'transactions.emptyFilteredAction': 'Xóa bộ lọc',
   'transactions.emptyTitle': 'Chưa có giao dịch nào',
-  'transactions.emptyDesc': 'Nhấn nút + Thêm bên dưới để ghi lại khoản thu hoặc chi đầu tiên.',
+  'transactions.emptyDesc': 'Nhấn nút + bên dưới để ghi lại khoản thu hoặc chi đầu tiên.',
   'transactions.emptyAction': 'Thêm giao dịch',
   'transactions.newTitle': 'Giao dịch mới',
   'transactions.saveButton': 'Lưu giao dịch',

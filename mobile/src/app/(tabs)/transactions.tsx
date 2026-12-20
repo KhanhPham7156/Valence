@@ -390,25 +390,6 @@ export default function TransactionsScreen() {
         />
       )}
 
-      {/* Floating + Add Button */}
-      <Pressable
-        onPress={handleOpenNew}
-        accessibilityRole="button"
-        accessibilityLabel={t('dashboard.addTransactionA11y')}
-        style={({ pressed }) => [
-          styles.fab,
-          {
-            backgroundColor: theme.accent,
-            opacity: pressed ? 0.9 : 1,
-          },
-        ]}
-      >
-        <Ionicons name="add" size={22} color={theme.onAccent} />
-        <Text style={[styles.fabLabel, { color: theme.onAccent }]}>
-          {t('common.add')}
-        </Text>
-      </Pressable>
-
       <TransactionFiltersSheet
         visible={filtersOpen}
         onClose={() => setFiltersOpen(false)}
@@ -510,7 +491,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: Spacing.md,
-    paddingBottom: 96,
+    paddingBottom: Spacing.xl,
     gap: Spacing.sm,
   },
   emptyListContent: {
@@ -536,26 +517,5 @@ const styles = StyleSheet.create({
   footerLoader: {
     paddingVertical: Spacing.md,
     alignItems: 'center',
-  },
-  fab: {
-    position: 'absolute',
-    right: Spacing.md,
-    bottom: Spacing.md,
-    minHeight: 50,
-    borderRadius: Radii.full,
-    paddingHorizontal: Spacing.md + 4,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-  },
-  fabLabel: {
-    fontSize: Typography.scale.base.fontSize,
-    fontWeight: Typography.weights.semibold,
   },
 });
