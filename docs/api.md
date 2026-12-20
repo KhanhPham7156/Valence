@@ -50,6 +50,18 @@ Base URL: `/api/v1` — Organized by phase to align 1:1 with [`docs/roadmap.md`]
 | GET | `/api/v1/admin/accounts` | `userId`, `includeDeleted` | *(Admin)* List all financial accounts across system | ✅ Implemented |
 | PUT | `/api/v1/admin/accounts/{id}/restore` | - | *(Admin)* Restore soft-deleted financial account | ✅ Implemented |
 
+### SePay Bank Sync & Webhooks (`/api/v1/bank-mappings`, `/api/v1/webhooks/sepay`)
+| Method | Endpoint | Query Parameters | Description | Status |
+|---|---|---|---|---|
+| POST | `/api/v1/webhooks/sepay` | - | *(Public — HMAC-SHA256 / Apikey)* Receive realtime SePay bank balance changes, verify raw body constant-time, deduplicate by webhook `id`, create `Transactions`, and recalculate wallet balance | ✅ Implemented |
+| GET | `/api/v1/bank-mappings` | - | List active SePay bank account mappings for current user (with `lastReportedBalance` and `balanceDiscrepancy`) | ✅ Implemented |
+| POST | `/api/v1/bank-mappings` | - | Map a Valence `Accounts` wallet to a SePay bank `accountNumber` (+ `gateway`, optional `subAccount`) | ✅ Implemented |
+| PATCH | `/api/v1/bank-mappings/{id}` | - | Update mapping `gateway`, `accountNumber`, `subAccount`, `sepayBankAccountId`, or `autoSyncEnabled` | ✅ Implemented |
+| DELETE | `/api/v1/bank-mappings/{id}` | - | Soft delete bank account mapping (preserves imported transactions) | ✅ Implemented |
+| POST | `/api/v1/bank-mappings/{id}/reconcile-balance` | - | Adjust `initialBalance` so wallet `currentBalance` matches `actualBalance` (optional body) or `lastReportedBalance` without altering transactions | ✅ Implemented |
+| GET | `/api/v1/bank-mappings/remote-accounts` | - | *(Requires `SEPAY_API_TOKEN`)* Fetch linked bank accounts from SePay API v2 (`GET /v2/bank-accounts`) | ✅ Implemented |
+| POST | `/api/v1/bank-mappings/{id}/sync` | - | *(Requires `SEPAY_API_TOKEN`)* Manually backfill transactions via SePay API v2 (`GET /v2/transactions`) with pagination, rate-limit backoff, and soft-match dedup | ✅ Implemented |
+
 ### Categories (`/api/v1/categories`)
 | Method | Endpoint | Query Parameters | Description | Status |
 |---|---|---|---|---|

@@ -198,7 +198,7 @@ app:
 ## 6. Lộ Trình Triển Khai Theo Task
 
 ### Task 1: Cấu Hình & Schema Database (Backend)
-- [ ] **Task 1 Complete**
+- [x] **Task 1 Complete**
 - **Files:**
   - Modify: `backend/src/main/resources/application.yaml`, `.env.example`
   - Create: `backend/src/main/java/com/khanhpham/financetracker/config/SepayProperties.java`
@@ -207,7 +207,7 @@ app:
   - Modify: `TransactionsRepository.java` (thêm `existsByAccountIdAndExternalProviderAndExternalWebhookId`, `existsByAccountIdAndExternalProviderAndExternalApiId`, và query soft-match khi sync API v2)
 
 ### Task 2: Webhook Controller & Transaction Ingestion Service (Backend)
-- [ ] **Task 2 Complete**
+- [x] **Task 2 Complete**
 - **Files:**
   - Create: `SepayWebhookPayload.java`, `SepayWebhookResponse.java` (`{"success": true}`)
   - Create: `SepayWebhookService.java`, `SepayWebhookServiceImpl.java`
@@ -217,7 +217,7 @@ app:
   - Create: Unit tests & MockMvc tests (sai chữ ký HMAC / API Key → `401`, timestamp quá hạn > 5 phút → `401`, secret/key rỗng → fail-closed, đúng xác thực + `in`/`out` → tạo transaction đúng `Other Income`/`Other Expense` + lưu `external_reference_code` + cập nhật số dư + lưu `last_reported_balance`, webhook cũ đến trễ không ghi đè `last_reported_balance` mới hơn, bắn trùng 2 lần → idempotent không tạo trùng, tài khoản chưa map → bỏ qua an toàn trả `200`).
 
 ### Task 3: CRUD Ánh Xạ Tài Khoản, Khớp Số Dư & Đồng Bộ Thủ Công API v2 (Backend)
-- [ ] **Task 3 Complete**
+- [x] **Task 3 Complete**
 - **Files:**
   - Create: `CreateBankAccountMappingRequest.java`, `UpdateBankAccountMappingRequest.java`, `ReconcileBalanceRequest.java` (optional `actualBalance`), `BankAccountMappingResponse.java`, `RemoteSepayAccountResponse.java`, `BankSyncResponse.java`
   - Create: `BankAccountMappingService.java`, `BankAccountMappingServiceImpl.java`
@@ -226,7 +226,7 @@ app:
   - Create: Unit tests & MockMvc tests cho CRUD ánh xạ, `reconcile-balance` (khớp `initialBalance` đúng bằng `BigDecimal`), và sync thủ công (gồm case soft-match giao dịch đã vào từ Webhook không bị tạo trùng).
 
 ### Task 4: Frontend UI Tích Hợp Trên Trang Accounts (`frontend/`)
-- [ ] **Task 4 Complete**
+- [x] **Task 4 Complete**
 - **Files:**
   - Create: `frontend/src/features/bank-sync/api.ts`, `frontend/src/features/bank-sync/types.ts`
   - Create: `frontend/src/features/bank-sync/components/SepayMappingsSection.tsx`
@@ -235,7 +235,7 @@ app:
   - Create: Frontend unit tests cho API hooks, đối chiếu lệch số dư (`decimal.js`) & mapping modal.
 
 ### Task 5: Mobile UI Tích Hợp Trên App Expo (`mobile/`)
-- [ ] **Task 5 Complete**
+- [x] **Task 5 Complete**
 - **Files:**
   - Create: `mobile/src/features/bank-sync/api.ts`, `mobile/src/features/bank-sync/types.ts` (dùng chung API client & `decimal.js` của `mobile/`)
   - Create: `mobile/src/features/bank-sync/components/SepayMappingsSection.tsx`, `mobile/src/features/bank-sync/components/BankMappingModal.tsx`, `mobile/src/features/bank-sync/components/ReconcileBalanceModal.tsx`
@@ -243,7 +243,7 @@ app:
   - Create: Mobile unit tests cho API hooks & logic đối chiếu lệch số dư (`decimal.js`).
 
 ### Task 6: Kiểm Thử Thực Tế & Cập Nhật Tài Liệu
-- [ ] **Task 6 Complete**
+- [x] **Task 6 Complete** *(Automated backend/frontend/mobile suites & documentation updates complete; live `my.sepay.vn` Test-mode & 2.000đ production transfer check to be executed by user after deploying env secrets.)*
 - **Kiểm thử:**
   - Chạy `mvn -f backend/pom.xml test`, `npm --prefix frontend run lint`, `npm --prefix frontend run build`, frontend tests, `npm --prefix mobile run typecheck`, `npm --prefix mobile run lint`, `npm --prefix mobile test`.
   - Test trước trên **Test mode** (`my.sepay.vn` → **Mô phỏng giao dịch**, API `https://userapi-sandbox.sepay.vn/v2` với token riêng; local có thể dùng `sepay webhook listen` hoặc Cloudflare Tunnel).

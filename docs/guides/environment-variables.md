@@ -13,6 +13,15 @@ Verified against `backend/src/main/resources/application.yaml`, `docker-compose.
 | `DB_PASSWORD` | Yes | *(none — must be set)* | `postgres` | PostgreSQL password |
 | `JWT_SECRET` | Yes | *(none — must be set)* | `change-this-to-a-secure-256-bit-secret-key-in-production` | HMAC-SHA signing key for JWTs (must be at least 256 bits / 32+ characters; **always override in production**) |
 | `JWT_EXPIRATION` | No | `900000` (15 min) | `900000` | Access token lifetime in milliseconds |
+| `SEPAY_ENABLED` | No | `false` | `false` | Master switch for SePay webhook ingestion (`POST /api/v1/webhooks/sepay` returns `503` when `false`) |
+| `SEPAY_WEBHOOK_AUTH_MODE` | No | `HMAC` | `HMAC` | Webhook verification mode: `HMAC` (`X-SePay-Signature` + `X-SePay-Timestamp`, recommended) or `API_KEY` (`Authorization: Apikey <KEY>`) |
+| `SEPAY_WEBHOOK_SECRET` | No | `""` | `""` | HMAC-SHA256 signing secret configured on `my.sepay.vn` (required when `SEPAY_ENABLED=true` and mode is `HMAC`) |
+| `SEPAY_WEBHOOK_API_KEY` | No | `""` | `""` | Webhook API Key (required when `SEPAY_ENABLED=true` and mode is `API_KEY`) |
+| `SEPAY_WEBHOOK_MAX_SKEW_SECONDS` | No | `300` | `300` | Maximum allowed timestamp drift in seconds for HMAC replay protection |
+| `SEPAY_API_BASE_URL` | No | `https://userapi.sepay.vn/v2` | `https://userapi.sepay.vn/v2` | SePay API v2 base URL (use `https://userapi-sandbox.sepay.vn/v2` for Test mode / sandbox) |
+| `SEPAY_API_TOKEN` | No | `""` | `""` | Optional SePay Company API Token for manual sync (`POST /api/v1/bank-mappings/{id}/sync`) and remote account lookup (`GET /api/v1/bank-mappings/remote-accounts`) |
+
+> **Local webhook testing:** Do not use `localhost` or private IPs in `my.sepay.vn`. Forward local callbacks using `sepay webhook listen` (from SePay CLI) or a Cloudflare Tunnel / ngrok URL, and keep secrets strictly in `.env` (never committed).
 
 ### Docker Compose Port & Database Overrides
 `docker-compose.yml` also reads:

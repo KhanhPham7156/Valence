@@ -11,9 +11,9 @@ All schema details below are derived directly from the JPA entities in `backend/
 - **Naming:** Plural `snake_case` table names; `snake_case` column names.
 - **Primary Keys:** `BIGINT` with `GenerationType.IDENTITY`.
 - **Timestamps:** Every table includes `created_at` (`updatable = false`) and `updated_at` (`@CreationTimestamp` / `@UpdateTimestamp`, non-null `LocalDateTime`).
-- **Soft Delete:** `users`, `accounts`, `categories`, `transactions`, `recurring_transactions`, `budgets`, and `receipts` have a nullable `deleted_at` column. Active queries filter by `deleted_at IS NULL` in repositories. `refresh_tokens` does not use `deleted_at` (uses `is_revoked` and physical deletion on rotation/expiry).
+- **Soft Delete:** `users`, `accounts`, `bank_account_mappings`, `categories`, `transactions`, `recurring_transactions`, `budgets`, and `receipts` have a nullable `deleted_at` column. Active queries filter by `deleted_at IS NULL` in repositories. `refresh_tokens` does not use `deleted_at` (uses `is_revoked` and physical deletion on rotation/expiry).
 - **Monetary Columns:** Mapped to `BigDecimal` in Java:
-  - `accounts.initial_balance`, `accounts.current_balance`, `transactions.amount`, `recurring_transactions.amount`, `budgets.limit_amount`: `NUMERIC(18, 2)` (`precision = 18, scale = 2`).
+  - `accounts.initial_balance`, `accounts.current_balance`, `bank_account_mappings.last_reported_balance`, `transactions.amount`, `recurring_transactions.amount`, `budgets.limit_amount`: `NUMERIC(18, 2)` (`precision = 18, scale = 2`).
   - `receipts.ocr_amount`: `NUMERIC(19, 4)` (`precision = 19, scale = 4`).
 - **JPA Cascade Behavior:** All `@ManyToOne` associations use `fetch = FetchType.LAZY` with **no** JPA `cascade` attributes. Cascading soft-deletes (such as soft-deleting child categories when a parent category is deleted) are performed explicitly in the service layer.
 
@@ -25,6 +25,8 @@ All schema details below are derived directly from the JPA entities in `backend/
 erDiagram
     users ||--o{ refresh_tokens : "has sessions"
     users ||--o{ accounts : "owns"
+    users ||--o{ bank_account_mappings : "configures"
+    accounts ||--o{ bank_account_mappings : "synced via"
     users ||--o{ categories : "owns custom (nullable for defaults)"
     users ||--o{ transactions : "owns"
     users ||--o{ recurring_transactions : "owns"
@@ -91,6 +93,27 @@ erDiagram
         numeric amount
         varchar currency_code
         date transaction_date
+        varchar external_provider
+        varchar external_webhook_id
+        varchar external_api_id
+        varchar external_reference_code
+        timestamp deleted_at
+    }
+
+    bank_account_mappings {
+        bigint id PK
+        bigint user_id FK
+        bigint account_id FK
+        varchar provider
+        varchar gateway
+        varchar account_number
+        varchar sub_account
+        boolean auto_sync_enabled
+        varchar sepay_bank_account_id
+        timestamp last_synced_at
+        varchar last_api_transaction_id
+        numeric last_reported_balance
+        timestamp last_reported_balance_at
         timestamp deleted_at
     }
 
@@ -176,7 +199,13 @@ erDiagram
 
 ### 5. `transactions` (`Transactions.java`)
 - **FKs:** `user_id` → `users.id` (`nullable = false`), `account_id` → `accounts.id` (`nullable = false`), `category_id` → `categories.id` (`nullable = false`), `receipt_id` → `receipts.id` (**nullable**).
-- **Columns:** `amount` (`NUMERIC(18, 2)`, `nullable = false`), `currency_code` (`VARCHAR(3)`, `nullable = false`, default `"VND"`), `merchant` (`VARCHAR(255)`), `location` (`VARCHAR(255)`), `description` (`TEXT`), `transaction_date` (`DATE`, `nullable = false`), `deleted_at`.
+- **Columns:** `amount` (`NUMERIC(18, 2)`, `nullable = false`), `currency_code` (`VARCHAR(3)`, `nullable = false`, default `"VND"`), `merchant` (`VARCHAR(255)`), `location` (`VARCHAR(255)`), `description` (`TEXT`), `transaction_date` (`DATE`, `nullable = false`), `external_provider` (`BankProvider`: `SEPAY`, `VARCHAR(30)`, nullable), `external_webhook_id` (`VARCHAR(64)`, nullable), `external_api_id` (`VARCHAR(64)`, nullable), `external_reference_code` (`VARCHAR(128)`, nullable), `deleted_at`.
+- **Unique Constraints:** `uq_transactions_external_webhook_id (account_id, external_provider, external_webhook_id)` and `uq_transactions_external_api_id (account_id, external_provider, external_api_id)` keep Webhook integer IDs and API v2 UUIDs separate while allowing multiple `NULL` rows for manual transactions.
+
+### 5a. `bank_account_mappings` (`BankAccountMappings.java`)
+- **FKs:** `user_id` → `users.id` (`nullable = false`), `account_id` → `accounts.id` (`nullable = false`).
+- **Columns:** `provider` (`BankProvider`, `VARCHAR(30)`, `nullable = false`, default `SEPAY`), `gateway` (`VARCHAR(60)`), `account_number` (`VARCHAR(50)`, `nullable = false`), `sub_account` (`VARCHAR(50)`), `auto_sync_enabled` (`BOOLEAN`, `nullable = false`, default `true`), `sepay_bank_account_id` (`VARCHAR(64)`), `last_synced_at` (`TIMESTAMP`), `last_api_transaction_id` (`VARCHAR(64)`), `last_reported_balance` (`NUMERIC(18, 2)`), `last_reported_balance_at` (`TIMESTAMP`), `deleted_at`.
+- **Indexes:** `idx_bank_mappings_account_num (provider, account_number, deleted_at)`, `idx_bank_mappings_user_deleted (user_id, deleted_at)`, `idx_bank_mappings_account_id_deleted (account_id, deleted_at)`.
 
 ### 6. `recurring_transactions` (`RecurringTransactions.java`)
 - **FKs:** `user_id` → `users.id` (`nullable = false`), `account_id` → `accounts.id` (`nullable = false`), `category_id` → `categories.id` (`nullable = false`).
@@ -192,4 +221,4 @@ erDiagram
 - **Implementation Status:** `Receipts` entity, `OCRStatus` enum, `ReceiptsRepository`, and `transactions.receipt_id` exist in the codebase, **but** no `ReceiptsService`, `ReceiptsController`, file storage integration (S3/MinIO), or OCR pipeline is implemented.
 
 ### Indexes Note
-No explicit `@Index` annotations are declared on `@Table` definitions in any JPA entity. Only primary-key indexes, unique constraints (`users.email`, `users.username`, `refresh_tokens.token`), and Hibernate-generated foreign keys exist by default. Adding composite indexes on high-volume query paths (e.g., `transactions(user_id, deleted_at, transaction_date)`) should be evaluated before production scale-up.
+Explicit `@Index` definitions are declared on `bank_account_mappings` (`idx_bank_mappings_account_num`, `idx_bank_mappings_user_deleted`, `idx_bank_mappings_account_id_deleted`), alongside unique constraints on `users.email`, `users.username`, `refresh_tokens.token`, and `transactions` (`uq_transactions_external_webhook_id`, `uq_transactions_external_api_id`). Adding composite indexes on additional high-volume query paths (e.g., `transactions(user_id, deleted_at, transaction_date)`) should be evaluated before production scale-up.
