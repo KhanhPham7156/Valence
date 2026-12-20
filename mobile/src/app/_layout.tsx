@@ -16,6 +16,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastViewport } from '@/components/ui/Toast';
 import { getNavigationTheme } from '@/constants/theme';
 import { useResolvedTheme } from '@/hooks/use-theme';
+import { useAppUpdate } from '@/hooks/useAppUpdate';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/authStore';
 import { useThemeStore } from '@/stores/themeStore';
@@ -31,6 +32,8 @@ function onAppStateChange(status: AppStateStatus) {
 }
 
 export default function RootLayout() {
+  useAppUpdate();
+
   const hydrateTheme = useThemeStore((state) => state.hydrate);
   const themeHydrated = useThemeStore((state) => state.hydrated);
   const hydrateAuth = useAuthStore((state) => state.hydrate);

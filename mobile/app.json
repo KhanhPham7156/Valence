@@ -1,7 +1,8 @@
 {
   "expo": {
     "name": "Valence",
-    "slug": "valence-mobile",
+    "slug": "valence",
+    "owner": "khanhpham7156s-team",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -38,6 +39,25 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "e52c1a0b-c1ef-498a-84b1-aa3042ad2877"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0,
+      "url": "https://u.expo.dev/e52c1a0b-c1ef-498a-84b1-aa3042ad2877"
     }
   }
 }

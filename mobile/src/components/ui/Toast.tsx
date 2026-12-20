@@ -39,11 +39,10 @@ function ToastRow({
     }
   })();
 
+  const action = item.action;
+
   return (
     <View
-      accessible
-      accessibilityRole="alert"
-      accessibilityLiveRegion={item.variant === 'error' ? 'assertive' : 'polite'}
       style={[
         styles.toast,
         {
@@ -62,11 +61,43 @@ function ToastRow({
       />
 
       <View style={styles.body}>
-        <Text style={[styles.title, { color: theme.text }]}>{item.title}</Text>
-        {item.message ? (
-          <Text style={[styles.message, { color: theme.textSecondary }]}>
-            {item.message}
-          </Text>
+        <View
+          accessible
+          accessibilityRole="alert"
+          accessibilityLiveRegion={
+            item.variant === 'error' ? 'assertive' : 'polite'
+          }
+          style={styles.textRegion}
+        >
+          <Text style={[styles.title, { color: theme.text }]}>{item.title}</Text>
+          {item.message ? (
+            <Text style={[styles.message, { color: theme.textSecondary }]}>
+              {item.message}
+            </Text>
+          ) : null}
+        </View>
+
+        {action ? (
+          <Pressable
+            onPress={() => {
+              onDismiss(item.id);
+              void Promise.resolve(action.onPress()).catch(() => {});
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={action.label}
+            hitSlop={6}
+            style={({ pressed }) => [
+              styles.actionButton,
+              {
+                backgroundColor: theme.accent,
+                opacity: pressed ? 0.85 : 1,
+              },
+            ]}
+          >
+            <Text style={[styles.actionLabel, { color: theme.onAccent }]}>
+              {action.label}
+            </Text>
+          </Pressable>
         ) : null}
       </View>
 
@@ -135,6 +166,9 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
+    gap: Spacing.xs,
+  },
+  textRegion: {
     gap: 2,
   },
   title: {
@@ -145,6 +179,20 @@ const styles = StyleSheet.create({
   message: {
     fontSize: Typography.scale.xs.fontSize,
     lineHeight: Typography.scale.xs.lineHeight,
+  },
+  actionButton: {
+    alignSelf: 'flex-start',
+    minHeight: 32,
+    paddingHorizontal: Spacing.sm + 2,
+    paddingVertical: Spacing.xs + 2,
+    borderRadius: Radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionLabel: {
+    fontSize: Typography.scale.xs.fontSize,
+    lineHeight: Typography.scale.xs.lineHeight,
+    fontWeight: Typography.weights.semibold,
   },
   dismissButton: {
     minWidth: 44,
