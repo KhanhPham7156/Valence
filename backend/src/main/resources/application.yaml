@@ -21,7 +21,7 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: update
+      ddl-auto: ${JPA_DDL_AUTO:validate}
     show-sql: ${JPA_SHOW_SQL:false}
     properties:
       hibernate:
@@ -30,6 +30,12 @@ spring:
           batch_size: 25
         order_inserts: true
         order_updates: true
+
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    baseline-on-migrate: true
+    baseline-version: 1
+    locations: classpath:db/migration
 
   mvc:
     servlet:
@@ -46,6 +52,17 @@ server:
     enabled: true
     min-response-size: 1024
     mime-types: application/json,text/plain,text/html
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  endpoints:
+    web:
+      exposure:
+        include: health
 
 app:
   jwt:

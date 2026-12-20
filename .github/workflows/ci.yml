@@ -6,19 +6,36 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      mobile_channel:
+        description: 'EAS Update channel for mobile OTA deploy'
+        required: false
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - preview
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GHCR_IMAGE: ghcr.io/khanhpham7156/valence-backend
+
 jobs:
   changes:
     name: Detect Changes
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
       mobile: ${{ steps.filter.outputs.mobile }}
+      mobile_native: ${{ steps.filter.outputs.mobile_native }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,51 +46,93 @@ jobs:
         id: filter
         env:
           EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
           BEFORE_SHA: ${{ github.event.before }}
           AFTER_SHA: ${{ github.sha }}
         run: |
+          set -euo pipefail
+
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             echo "backend=true" >> "$GITHUB_OUTPUT"
             echo "frontend=true" >> "$GITHUB_OUTPUT"
             echo "mobile=true" >> "$GITHUB_OUTPUT"
+            echo "mobile_native=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          if [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
+          DIFF_RANGE=""
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git fetch origin "$BASE_REF" --depth=1 || true
+            DIFF_RANGE="origin/${BASE_REF}...HEAD"
+          else
+            if [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+              echo "backend=true" >> "$GITHUB_OUTPUT"
+              echo "frontend=true" >> "$GITHUB_OUTPUT"
+              echo "mobile=true" >> "$GITHUB_OUTPUT"
+              echo "mobile_native=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            DIFF_RANGE="${BEFORE_SHA}..${AFTER_SHA}"
+          fi
+
+          CHANGED_FILES="$(git diff --name-only "$DIFF_RANGE" || true)"
+          echo "Changed files:"
+          echo "$CHANGED_FILES"
+
+          # If CI workflow itself changed on a PR, run all CI checks
+          if [ "$EVENT_NAME" = "pull_request" ] && echo "$CHANGED_FILES" | grep -qE '^\.github/workflows/ci\.yml$'; then
             echo "backend=true" >> "$GITHUB_OUTPUT"
             echo "frontend=true" >> "$GITHUB_OUTPUT"
             echo "mobile=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            echo "backend=true" >> "$GITHUB_OUTPUT"
-            echo "frontend=true" >> "$GITHUB_OUTPUT"
-            echo "mobile=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          if git diff --name-only "$BEFORE_SHA" "$AFTER_SHA" -- 'backend/' 'docker-compose.yml' | grep -q .; then
-            echo "backend=true" >> "$GITHUB_OUTPUT"
           else
-            echo "backend=false" >> "$GITHUB_OUTPUT"
+            if echo "$CHANGED_FILES" | grep -qE '^(backend/|docker-compose\.yml$)'; then
+              echo "backend=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "backend=false" >> "$GITHUB_OUTPUT"
+            fi
+
+            if echo "$CHANGED_FILES" | grep -qE '^frontend/'; then
+              echo "frontend=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "frontend=false" >> "$GITHUB_OUTPUT"
+            fi
+
+            if echo "$CHANGED_FILES" | grep -qE '^mobile/'; then
+              echo "mobile=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "mobile=false" >> "$GITHUB_OUTPUT"
+            fi
           fi
 
-          if git diff --name-only "$BEFORE_SHA" "$AFTER_SHA" -- 'frontend/' | grep -q .; then
-            echo "frontend=true" >> "$GITHUB_OUTPUT"
+          if echo "$CHANGED_FILES" | grep -qE '^mobile/(app\.json|app\.config\.|eas\.json|package\.json|ios/|android/)'; then
+            echo "mobile_native=true" >> "$GITHUB_OUTPUT"
           else
-            echo "frontend=false" >> "$GITHUB_OUTPUT"
-          fi
-
-          if git diff --name-only "$BEFORE_SHA" "$AFTER_SHA" -- 'mobile/' | grep -q .; then
-            echo "mobile=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "mobile=false" >> "$GITHUB_OUTPUT"
+            echo "mobile_native=false" >> "$GITHUB_OUTPUT"
           fi
 
   backend:
-    name: Backend (Maven Test)
+    name: Backend (Maven Test & Coverage)
+    needs: [changes]
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      checks: write
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: finance_tracker_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d finance_tracker_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
     defaults:
       run:
         working-directory: backend
@@ -88,12 +147,38 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Run tests
+      - name: Run tests & generate JaCoCo report
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/finance_tracker_test
+          DB_USERNAME: postgres
+          DB_PASSWORD: postgres
+          JWT_SECRET: ci-test-secret-key-with-at-least-32-characters-length
         run: mvn -B test
+
+      - name: Publish JUnit test report
+        uses: dorny/test-reporter@v2
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        with:
+          name: Backend JUnit Tests
+          path: backend/target/surefire-reports/TEST-*.xml
+          reporter: java-junit
+          fail-on-error: false
+
+      - name: Upload JaCoCo coverage report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-jacoco-report
+          path: backend/target/site/jacoco/jacoco.xml
+          if-no-files-found: ignore
+          retention-days: 7
 
   frontend:
     name: Frontend (Lint, Test & Build)
+    needs: [changes]
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
@@ -122,7 +207,10 @@ jobs:
 
   mobile:
     name: Mobile (Typecheck, Lint & Test)
+    needs: [changes]
+    if: needs.changes.outputs.mobile == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: mobile
@@ -134,7 +222,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
+          cache: npm
           cache-dependency-path: mobile/package-lock.json
 
       - name: Install dependencies
@@ -149,13 +237,193 @@ jobs:
       - name: Run unit tests
         run: npm run test
 
-  deploy-backend:
-    name: Deploy Backend (Oracle ARM)
+      - name: Warn if native mobile config changed
+        if: needs.changes.outputs.mobile_native == 'true'
+        run: |
+          echo "::warning title=Native mobile files changed::Detected changes in mobile native config/dependencies (app.json, eas.json, package.json, ios/, or android/). EAS OTA updates only apply to JS/asset changes — trigger an EAS Build if native modules changed."
+
+  ci-gate:
+    name: CI Gate
+    needs: [changes, backend, frontend, mobile]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify all required CI jobs passed or were skipped
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          BACKEND_RESULT: ${{ needs.backend.result }}
+          FRONTEND_RESULT: ${{ needs.frontend.result }}
+          MOBILE_RESULT: ${{ needs.mobile.result }}
+        run: |
+          echo "changes=$CHANGES_RESULT, backend=$BACKEND_RESULT, frontend=$FRONTEND_RESULT, mobile=$MOBILE_RESULT"
+          for res in "$CHANGES_RESULT" "$BACKEND_RESULT" "$FRONTEND_RESULT" "$MOBILE_RESULT"; do
+            if [ "$res" != "success" ] && [ "$res" != "skipped" ]; then
+              echo "ERROR: One or more CI jobs failed or were cancelled." >&2
+              exit 1
+            fi
+          done
+
+  preview-frontend:
+    name: Preview Frontend (Cloudflare Workers)
+    needs: [changes, frontend]
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      needs.frontend.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check Cloudflare secrets availability
+        id: cf_check
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping PR preview: repository-level CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID not configured (may be scoped to production environment only)."
+          fi
+
+      - name: Checkout
+        if: steps.cf_check.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        if: steps.cf_check.outputs.enabled == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install & Build Preview
+        if: steps.cf_check.outputs.enabled == 'true'
+        working-directory: frontend
+        env:
+          VITE_API_BASE_URL: https://api.valenceapp.dev/api/v1
+        run: |
+          npm ci
+          npm run build
+
+      - name: Upload Cloudflare Workers Preview
+        if: steps.cf_check.outputs.enabled == 'true'
+        id: upload
+        working-directory: frontend
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PR_NUMBER: ${{ github.event.number }}
+        run: |
+          set -euo pipefail
+          OUTPUT="$(npx wrangler@4 versions upload --preview-alias "pr-${PR_NUMBER}" 2>&1)"
+          echo "$OUTPUT"
+          PREVIEW_URL="$(echo "$OUTPUT" | grep -oE 'https://[^ ]+\.workers\.dev' | head -n 1 || true)"
+          echo "preview_url=${PREVIEW_URL}" >> "$GITHUB_OUTPUT"
+
+      - name: Comment Preview URL on PR
+        if: steps.cf_check.outputs.enabled == 'true' && steps.upload.outputs.preview_url != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const url = '${{ steps.upload.outputs.preview_url }}';
+            const body = `### Frontend PR Preview\nCloudflare Workers preview deployed: ${url}\n\nCommit: \`${context.sha.slice(0, 7)}\``;
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find(c => c.body && c.body.startsWith('### Frontend PR Preview'));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+  build-backend-image:
+    name: Build & Push Backend Image (GHCR ARM64)
     needs: [changes, backend]
     if: >-
-      always() &&
-      !cancelled() &&
       needs.backend.result == 'success' &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        (
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          needs.changes.outputs.backend == 'true'
+        )
+      )
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    outputs:
+      image_ref: ${{ env.GHCR_IMAGE }}:${{ github.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push ARM64 image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ${{ env.GHCR_IMAGE }}:${{ github.sha }}
+            ${{ env.GHCR_IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Scan built image with Trivy
+        uses: aquasecurity/trivy-action@0.30.0
+        with:
+          image-ref: ${{ env.GHCR_IMAGE }}:${{ github.sha }}
+          format: sarif
+          output: trivy-backend-image.sarif
+          severity: HIGH,CRITICAL
+          exit-code: '0'
+
+      - name: Upload Trivy image scan to GitHub Security
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: trivy-backend-image.sarif
+          category: trivy-backend-image
+
+  deploy-backend:
+    name: Deploy Backend (Oracle ARM)
+    needs: [changes, backend, build-backend-image]
+    if: >-
+      needs.build-backend-image.result == 'success' &&
       (
         github.event_name == 'workflow_dispatch' ||
         (
@@ -166,6 +434,9 @@ jobs:
       )
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
     environment:
       name: production
       url: https://api.valenceapp.dev
@@ -178,9 +449,10 @@ jobs:
           ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
           ORACLE_USER: ${{ secrets.ORACLE_USER }}
           ORACLE_SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
+          ORACLE_KNOWN_HOSTS: ${{ secrets.ORACLE_KNOWN_HOSTS }}
         run: |
           missing=0
-          for var in ORACLE_HOST ORACLE_USER ORACLE_SSH_KEY; do
+          for var in ORACLE_HOST ORACLE_USER ORACLE_SSH_KEY ORACLE_KNOWN_HOSTS; do
             if [ -z "${!var}" ]; then
               echo "ERROR: Missing required GitHub Secret '$var'." >&2
               missing=1
@@ -188,28 +460,45 @@ jobs:
           done
           exit $missing
 
-      - name: Deploy via SSH to Oracle Cloud ARM
+      - name: Deploy via SSH to Oracle Cloud ARM (GHCR + Backup + Auto-Rollback)
         env:
           ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
           ORACLE_USER: ${{ secrets.ORACLE_USER }}
           ORACLE_SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
+          ORACLE_KNOWN_HOSTS: ${{ secrets.ORACLE_KNOWN_HOSTS }}
+          NEW_IMAGE: ${{ needs.build-backend-image.outputs.image_ref }}
+          DEPLOY_SHA: ${{ github.sha }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           install -d -m 700 ~/.ssh
           printf '%s\n' "$ORACLE_SSH_KEY" | tr -d '\r' > ~/.ssh/oracle_deploy_key
-          chmod 600 ~/.ssh/oracle_deploy_key
+          printf '%s\n' "$ORACLE_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/oracle_deploy_key ~/.ssh/known_hosts
           trap 'rm -f ~/.ssh/oracle_deploy_key' EXIT
 
-          ssh -i ~/.ssh/oracle_deploy_key \
-            -p 22 \
-            -o BatchMode=yes \
-            -o ConnectTimeout=15 \
-            -o ServerAliveInterval=15 \
-            -o ServerAliveCountMax=12 \
-            -o StrictHostKeyChecking=accept-new \
-            "${ORACLE_USER}@${ORACLE_HOST}" \
-            bash -s <<'EOF'
+          SSH_OPTS=(
+            -i ~/.ssh/oracle_deploy_key
+            -p 22
+            -o BatchMode=yes
+            -o ConnectTimeout=15
+            -o ServerAliveInterval=15
+            -o ServerAliveCountMax=12
+            -o StrictHostKeyChecking=yes
+            -o UserKnownHostsFile=~/.ssh/known_hosts
+          )
+
+          # Authenticate Docker to GHCR over stdin (avoids exposing token in process args)
+          printf '%s\n' "$GHCR_TOKEN" | ssh "${SSH_OPTS[@]}" "${ORACLE_USER}@${ORACLE_HOST}" \
+            "docker login ghcr.io -u '${GHCR_USER}' --password-stdin >/dev/null"
+
+          ssh "${SSH_OPTS[@]}" "${ORACLE_USER}@${ORACLE_HOST}" \
+            bash -s -- "$NEW_IMAGE" "${DEPLOY_SHA:0:12}" <<'EOF'
           set -euo pipefail
+
+          NEW_IMAGE="$1"
+          SHORT_SHA="$2"
 
           APP_DIR=""
           for candidate in "$HOME/Valence" "$HOME/Finance-Tracker"; do
@@ -224,40 +513,83 @@ jobs:
             exit 1
           fi
 
-          echo "Deploying from $APP_DIR..."
+          echo "Deploying ${NEW_IMAGE} from ${APP_DIR}..."
           cd "$APP_DIR"
           git fetch origin main
           git checkout main
           git pull --ff-only origin main
 
-          docker compose up -d --build --remove-orphans
-          docker image prune -f
-
           APP_PORT="$(grep -E '^APP_PORT=' .env 2>/dev/null | tail -n 1 | cut -d '=' -f2- | tr -d "\"'\r " || true)"
           APP_PORT="${APP_PORT:-8080}"
+          DB_USER="$(grep -E '^DB_USERNAME=' .env 2>/dev/null | tail -n 1 | cut -d '=' -f2- | tr -d "\"'\r " || true)"
+          DB_USER="${DB_USER:-postgres}"
+          DB_NAME="$(grep -E '^POSTGRES_DB=' .env 2>/dev/null | tail -n 1 | cut -d '=' -f2- | tr -d "\"'\r " || true)"
+          DB_NAME="${DB_NAME:-finance_tracker}"
 
-          echo "Waiting for backend readiness on 127.0.0.1:${APP_PORT}..."
-          for i in $(seq 1 45); do
-            if curl -fsS --max-time 2 "http://127.0.0.1:${APP_PORT}/v3/api-docs" >/dev/null 2>&1; then
-              echo "Backend is ready (check $i/45)."
-              docker compose ps
-              exit 0
-            fi
-            sleep 2
-          done
+          PREV_IMAGE="$(docker inspect --format='{{.Config.Image}}' finance-tracker-app 2>/dev/null || true)"
+          echo "Previous running image: ${PREV_IMAGE:-<none>}"
 
-          echo "ERROR: Backend did not respond within 90s." >&2
+          # Pre-deploy PostgreSQL backup (keep last 10)
+          if docker ps --format '{{.Names}}' | grep -qx 'finance-tracker-db'; then
+            BACKUP_DIR="$HOME/backups/valence"
+            mkdir -p "$BACKUP_DIR"
+            BACKUP_FILE="${BACKUP_DIR}/pre-deploy-$(date -u +%Y%m%dT%H%M%SZ)-${SHORT_SHA}.sql.gz"
+            echo "Creating pre-deploy DB backup: ${BACKUP_FILE}"
+            docker exec finance-tracker-db pg_dump -U "$DB_USER" "$DB_NAME" | gzip > "$BACKUP_FILE"
+            ls -1t "${BACKUP_DIR}"/pre-deploy-*.sql.gz 2>/dev/null | tail -n +11 | xargs -r rm -f
+          else
+            echo "WARNING: finance-tracker-db container not running yet; skipping pre-deploy backup."
+          fi
+
+          wait_for_readiness() {
+            local max_attempts="$1"
+            for i in $(seq 1 "$max_attempts"); do
+              if curl -fsS --max-time 2 "http://127.0.0.1:${APP_PORT}/actuator/health/readiness" >/dev/null 2>&1; then
+                echo "Backend readiness probe UP (check ${i}/${max_attempts})."
+                return 0
+              fi
+              sleep 2
+            done
+            return 1
+          }
+
+          BACKEND_IMAGE="$NEW_IMAGE" docker compose pull app
+          BACKEND_IMAGE="$NEW_IMAGE" docker compose up -d --no-build --remove-orphans
+
+          echo "Waiting for backend readiness on 127.0.0.1:${APP_PORT}/actuator/health/readiness..."
+          if wait_for_readiness 45; then
+            docker image prune -f >/dev/null 2>&1 || true
+            docker compose ps
+            exit 0
+          fi
+
+          echo "ERROR: New backend image failed readiness probe within 90s." >&2
           docker compose ps
           docker compose logs --tail=80 app
+
+          if [ -n "$PREV_IMAGE" ] && [ "$PREV_IMAGE" != "$NEW_IMAGE" ]; then
+            echo "Rolling back to previous image: ${PREV_IMAGE}..." >&2
+            BACKEND_IMAGE="$PREV_IMAGE" docker compose up -d --no-build app
+            if wait_for_readiness 30; then
+              echo "Rollback to ${PREV_IMAGE} succeeded." >&2
+            else
+              echo "CRITICAL: Rollback to ${PREV_IMAGE} also failed readiness probe!" >&2
+            fi
+          fi
           exit 1
           EOF
+
+      - name: Public domain smoke test
+        run: |
+          set -euo pipefail
+          echo "Verifying public endpoint https://api.valenceapp.dev/actuator/health/readiness..."
+          curl -fsS --retry 3 --retry-delay 2 --max-time 10 "https://api.valenceapp.dev/actuator/health/readiness"
+          echo ""
 
   deploy-frontend:
     name: Deploy Frontend (Cloudflare Workers)
     needs: [changes, frontend]
     if: >-
-      always() &&
-      !cancelled() &&
       needs.frontend.result == 'success' &&
       (
         github.event_name == 'workflow_dispatch' ||
@@ -316,12 +648,17 @@ jobs:
           workingDirectory: frontend
           wranglerVersion: '4'
 
+      - name: Public domain smoke test
+        run: |
+          set -euo pipefail
+          echo "Verifying public endpoint https://valenceapp.dev..."
+          curl -fsS --retry 3 --retry-delay 2 --max-time 10 "https://valenceapp.dev" >/dev/null
+          echo "Frontend is reachable."
+
   deploy-mobile-ota:
     name: Deploy Mobile OTA (EAS Update)
     needs: [changes, mobile]
     if: >-
-      always() &&
-      !cancelled() &&
       needs.mobile.result == 'success' &&
       (
         github.event_name == 'workflow_dispatch' ||
@@ -334,9 +671,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
-      name: production
+      name: ${{ inputs.mobile_channel || 'production' }}
     concurrency:
-      group: deploy-mobile-ota-production
+      group: deploy-mobile-ota-${{ inputs.mobile_channel || 'production' }}
       cancel-in-progress: false
     defaults:
       run:
@@ -359,7 +696,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
+          cache: npm
           cache-dependency-path: mobile/package-lock.json
 
       - name: Install dependencies
@@ -369,4 +706,104 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           EXPO_PUBLIC_API_BASE_URL: https://api.valenceapp.dev/api/v1
-        run: npx eas-cli update --branch production --environment production --auto --non-interactive
+          CHANNEL: ${{ inputs.mobile_channel || 'production' }}
+        run: npx eas-cli update --branch "$CHANNEL" --environment "$CHANNEL" --auto --non-interactive
+
+  notify-deploy:
+    name: Notify Deployment Status
+    needs: [deploy-backend, deploy-frontend, deploy-mobile-ota]
+    if: >-
+      always() &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main')
+      ) &&
+      (
+        needs.deploy-backend.result != 'skipped' ||
+        needs.deploy-frontend.result != 'skipped' ||
+        needs.deploy-mobile-ota.result != 'skipped'
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send Discord deployment notification (if configured)
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          BACKEND_STATUS: ${{ needs.deploy-backend.result }}
+          FRONTEND_STATUS: ${{ needs.deploy-frontend.result }}
+          MOBILE_STATUS: ${{ needs.deploy-mobile-ota.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_SHA: ${{ github.sha }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_URL" ]; then
+            echo "DISCORD_WEBHOOK_URL secret not configured; skipping notification."
+            exit 0
+          fi
+
+          COLOR=3066993
+          TITLE="Valence Production Deploy Succeeded"
+          for s in "$BACKEND_STATUS" "$FRONTEND_STATUS" "$MOBILE_STATUS"; do
+            if [ "$s" = "failure" ] || [ "$s" = "cancelled" ]; then
+              COLOR=15158332
+              TITLE="Valence Production Deploy Failed"
+              break
+            fi
+          done
+
+          PAYLOAD=$(cat <<JSON
+          {
+            "embeds": [{
+              "title": "${TITLE}",
+              "url": "${RUN_URL}",
+              "color": ${COLOR},
+              "fields": [
+                {"name": "Backend", "value": "${BACKEND_STATUS}", "inline": true},
+                {"name": "Frontend", "value": "${FRONTEND_STATUS}", "inline": true},
+                {"name": "Mobile OTA", "value": "${MOBILE_STATUS}", "inline": true},
+                {"name": "Commit", "value": "\`${COMMIT_SHA:0:7}\` by ${ACTOR}", "inline": false}
+              ]
+            }]
+          }
+          JSON
+          )
+          curl -fsS -H "Content-Type: application/json" -d "$PAYLOAD" "$DISCORD_WEBHOOK_URL" >/dev/null
+
+      - name: Send Telegram deployment notification (if configured)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BACKEND_STATUS: ${{ needs.deploy-backend.result }}
+          FRONTEND_STATUS: ${{ needs.deploy-frontend.result }}
+          MOBILE_STATUS: ${{ needs.deploy-mobile-ota.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_SHA: ${{ github.sha }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID not configured; skipping Telegram notification."
+            exit 0
+          fi
+
+          ICON="✅"
+          TITLE="Valence Production Deploy Succeeded"
+          for s in "$BACKEND_STATUS" "$FRONTEND_STATUS" "$MOBILE_STATUS"; do
+            if [ "$s" = "failure" ] || [ "$s" = "cancelled" ]; then
+              ICON="❌"
+              TITLE="Valence Production Deploy Failed"
+              break
+            fi
+          done
+
+          MESSAGE="${ICON} <b>${TITLE}</b>
+          • <b>Backend:</b> ${BACKEND_STATUS}
+          • <b>Frontend:</b> ${FRONTEND_STATUS}
+          • <b>Mobile OTA:</b> ${MOBILE_STATUS}
+          • <b>Commit:</b> <code>${COMMIT_SHA:0:7}</code> by ${ACTOR}
+          • <a href=\"${RUN_URL}\">View Workflow Run</a>"
+
+          curl -fsS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            -d "chat_id=${TELEGRAM_CHAT_ID}" \
+            -d "parse_mode=HTML" \
+            -d "disable_web_page_preview=true" \
+            --data-urlencode "text=${MESSAGE}" >/dev/null
