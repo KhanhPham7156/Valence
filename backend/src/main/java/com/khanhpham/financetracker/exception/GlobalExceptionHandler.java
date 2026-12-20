@@ -49,7 +49,7 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(apiException, HttpStatus.NOT_FOUND);
     }
 
-    @ExceptionHandler({UserAlreadyExistsException.class, AccountAlreadyExistsException.class, CategoryAlreadyExistsException.class, BudgetAlreadyExistsException.class})
+    @ExceptionHandler({UserAlreadyExistsException.class, AccountAlreadyExistsException.class, CategoryAlreadyExistsException.class, BudgetAlreadyExistsException.class, BankAccountMappingAlreadyExistsException.class})
     public ResponseEntity<ApiException> handleAlreadyExistsException(RuntimeException ex, WebRequest request) {
         log.warn("Resource conflict: {}", ex.getMessage());
         ApiException apiException = ApiException.builder()
@@ -186,6 +186,45 @@ public class GlobalExceptionHandler {
                 .path(request.getDescription(false).replace("uri=", ""))
                 .build();
         return new ResponseEntity<>(apiException, HttpStatus.METHOD_NOT_ALLOWED);
+    }
+
+    @ExceptionHandler(SepayWebhookAuthException.class)
+    public ResponseEntity<ApiException> handleSepayWebhookAuthException(SepayWebhookAuthException ex, WebRequest request) {
+        log.warn("SePay webhook authentication failed: {}", ex.getMessage());
+        ApiException apiException = ApiException.builder()
+                .timestamp(LocalDateTime.now())
+                .status(HttpStatus.UNAUTHORIZED.value())
+                .error(HttpStatus.UNAUTHORIZED.getReasonPhrase())
+                .message(ex.getMessage())
+                .path(request.getDescription(false).replace("uri=", ""))
+                .build();
+        return new ResponseEntity<>(apiException, HttpStatus.UNAUTHORIZED);
+    }
+
+    @ExceptionHandler(SepayNotConfiguredException.class)
+    public ResponseEntity<ApiException> handleSepayNotConfiguredException(SepayNotConfiguredException ex, WebRequest request) {
+        log.warn("SePay integration not configured: {}", ex.getMessage());
+        ApiException apiException = ApiException.builder()
+                .timestamp(LocalDateTime.now())
+                .status(HttpStatus.SERVICE_UNAVAILABLE.value())
+                .error(HttpStatus.SERVICE_UNAVAILABLE.getReasonPhrase())
+                .message(ex.getMessage())
+                .path(request.getDescription(false).replace("uri=", ""))
+                .build();
+        return new ResponseEntity<>(apiException, HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    @ExceptionHandler(SepayIntegrationException.class)
+    public ResponseEntity<ApiException> handleSepayIntegrationException(SepayIntegrationException ex, WebRequest request) {
+        log.warn("SePay upstream integration error: {}", ex.getMessage());
+        ApiException apiException = ApiException.builder()
+                .timestamp(LocalDateTime.now())
+                .status(HttpStatus.BAD_GATEWAY.value())
+                .error(HttpStatus.BAD_GATEWAY.getReasonPhrase())
+                .message(ex.getMessage())
+                .path(request.getDescription(false).replace("uri=", ""))
+                .build();
+        return new ResponseEntity<>(apiException, HttpStatus.BAD_GATEWAY);
     }
 
     @ExceptionHandler(Exception.class)

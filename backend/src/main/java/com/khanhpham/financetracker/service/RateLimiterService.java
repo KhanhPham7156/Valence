@@ -7,7 +7,8 @@ public interface RateLimiterService {
         REGISTER,
         AUTH,
         API,
-        ADMIN
+        ADMIN,
+        WEBHOOK
     }
 
     record RateLimitResult(

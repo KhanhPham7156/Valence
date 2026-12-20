@@ -20,6 +20,7 @@ public class RateLimiterServiceImpl implements RateLimiterService {
     private final Map<String, Bucket> authBuckets = new ConcurrentHashMap<>();
     private final Map<String, Bucket> apiBuckets = new ConcurrentHashMap<>();
     private final Map<String, Bucket> adminBuckets = new ConcurrentHashMap<>();
+    private final Map<String, Bucket> webhookBuckets = new ConcurrentHashMap<>();
 
     public RateLimiterServiceImpl(RateLimitConfig rateLimitConfig) {
         this.rateLimitConfig = rateLimitConfig;
@@ -38,6 +39,7 @@ public class RateLimiterServiceImpl implements RateLimiterService {
             case AUTH -> rateLimitConfig.getAuth();
             case ADMIN -> rateLimitConfig.getAdmin();
             case API -> rateLimitConfig.getApi();
+            case WEBHOOK -> rateLimitConfig.getWebhook();
         };
 
         Map<String, Bucket> bucketMap = switch (type) {
@@ -46,6 +48,7 @@ public class RateLimiterServiceImpl implements RateLimiterService {
             case AUTH -> authBuckets;
             case ADMIN -> adminBuckets;
             case API -> apiBuckets;
+            case WEBHOOK -> webhookBuckets;
         };
 
         Bucket bucket = bucketMap.computeIfAbsent(key, k -> createNewBucket(limitProps));
@@ -77,5 +80,6 @@ public class RateLimiterServiceImpl implements RateLimiterService {
         authBuckets.clear();
         apiBuckets.clear();
         adminBuckets.clear();
+        webhookBuckets.clear();
     }
 }

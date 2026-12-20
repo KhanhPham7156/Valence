@@ -17,6 +17,7 @@ public class RateLimitConfig {
     private LimitProperties auth = new LimitProperties(10, 60);
     private LimitProperties api = new LimitProperties(60, 60);
     private LimitProperties admin = new LimitProperties(20, 60);
+    private LimitProperties webhook = new LimitProperties(120, 60);
 
 
     @Getter

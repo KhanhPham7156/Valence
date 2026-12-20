@@ -64,3 +64,14 @@ app:
     admin:
       capacity: 20
       duration-seconds: 60
+    webhook:
+      capacity: 120
+      duration-seconds: 60
+  sepay:
+    enabled: ${SEPAY_ENABLED:false}
+    webhook-auth-mode: ${SEPAY_WEBHOOK_AUTH_MODE:HMAC}
+    webhook-secret: ${SEPAY_WEBHOOK_SECRET:}
+    webhook-api-key: ${SEPAY_WEBHOOK_API_KEY:}
+    webhook-max-timestamp-skew-seconds: ${SEPAY_WEBHOOK_MAX_SKEW_SECONDS:300}
+    api-base-url: ${SEPAY_API_BASE_URL:https://userapi.sepay.vn/v2}
+    api-token: ${SEPAY_API_TOKEN:}

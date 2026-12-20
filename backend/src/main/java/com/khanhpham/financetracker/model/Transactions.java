@@ -1,5 +1,6 @@
 package com.khanhpham.financetracker.model;
 
+import com.khanhpham.financetracker.model.enums.BankProvider;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
@@ -18,6 +19,10 @@ import java.math.BigDecimal;
                 @Index(name = "idx_transactions_user_deleted_date", columnList = "user_id, deleted_at, transaction_date"),
                 @Index(name = "idx_transactions_account_deleted", columnList = "account_id, deleted_at"),
                 @Index(name = "idx_transactions_category_deleted", columnList = "category_id, deleted_at")
+        },
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uq_transactions_external_webhook_id", columnNames = {"account_id", "external_provider", "external_webhook_id"}),
+                @UniqueConstraint(name = "uq_transactions_external_api_id", columnNames = {"account_id", "external_provider", "external_api_id"})
         }
 )
 @Data
@@ -63,6 +68,19 @@ public class Transactions {
 
     @Column(name = "transaction_date", nullable = false)
     private LocalDate transactionDate;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "external_provider", length = 30)
+    private BankProvider externalProvider;
+
+    @Column(name = "external_webhook_id", length = 64)
+    private String externalWebhookId;
+
+    @Column(name = "external_api_id", length = 64)
+    private String externalApiId;
+
+    @Column(name = "external_reference_code", length = 128)
+    private String externalReferenceCode;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

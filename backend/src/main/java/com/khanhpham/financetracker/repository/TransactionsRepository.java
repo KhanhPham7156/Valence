@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import com.khanhpham.financetracker.model.enums.BankProvider;
 import com.khanhpham.financetracker.model.enums.CategoryType;
 import com.khanhpham.financetracker.model.Transactions;
 import java.math.BigDecimal;
@@ -35,6 +36,36 @@ public interface TransactionsRepository extends JpaRepository<Transactions, Long
 
     @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transactions t WHERE t.account.id = :accountId AND t.category.type = :categoryType AND t.deletedAt IS NULL")
     BigDecimal sumAmountByAccountIdAndCategoryType(@Param("accountId") Long accountId, @Param("categoryType") CategoryType categoryType);
+
+    boolean existsByAccountIdAndExternalProviderAndExternalWebhookId(
+            Long accountId,
+            BankProvider externalProvider,
+            String externalWebhookId);
+
+    boolean existsByAccountIdAndExternalProviderAndExternalApiId(
+            Long accountId,
+            BankProvider externalProvider,
+            String externalApiId);
+
+    @Query("""
+            SELECT t FROM Transactions t
+            JOIN FETCH t.category c
+            WHERE t.account.id = :accountId
+              AND t.externalProvider = :provider
+              AND t.externalWebhookId IS NOT NULL
+              AND t.externalApiId IS NULL
+              AND t.deletedAt IS NULL
+              AND t.transactionDate = :transactionDate
+              AND t.amount = :amount
+              AND c.type = :categoryType
+            ORDER BY t.id ASC
+            """)
+    List<Transactions> findSoftMatchCandidates(
+            @Param("accountId") Long accountId,
+            @Param("provider") BankProvider provider,
+            @Param("transactionDate") LocalDate transactionDate,
+            @Param("amount") BigDecimal amount,
+            @Param("categoryType") CategoryType categoryType);
 
     @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transactions t WHERE t.user.id = :userId AND (:categoryId IS NULL OR t.category.id = :categoryId) AND t.category.type = :categoryType AND t.transactionDate BETWEEN :startDate AND :endDate AND t.deletedAt IS NULL")
     BigDecimal sumAmountByUserAndOptionalCategoryAndDateBetween(
