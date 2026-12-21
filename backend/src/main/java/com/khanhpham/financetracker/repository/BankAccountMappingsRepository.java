@@ -18,6 +18,8 @@ public interface BankAccountMappingsRepository extends JpaRepository<BankAccount
     @EntityGraph(attributePaths = {"account", "user"})
     Optional<BankAccountMappings> findByIdAndUserIdAndDeletedAtIsNull(Long id, Long userId);
 
+    List<BankAccountMappings> findByAccountIdAndDeletedAtIsNull(Long accountId);
+
     boolean existsByAccountIdAndDeletedAtIsNull(Long accountId);
 
     boolean existsByAccountIdAndIdNotAndDeletedAtIsNull(Long accountId, Long id);
@@ -29,6 +31,7 @@ public interface BankAccountMappingsRepository extends JpaRepository<BankAccount
               AND m.accountNumber = :accountNumber
               AND LOWER(COALESCE(m.subAccount, '')) = LOWER(:normalizedSubAccount)
               AND m.deletedAt IS NULL
+              AND m.account.deletedAt IS NULL
             """)
     boolean existsActiveByProviderAndAccountNumberAndSubAccount(
             @Param("provider") BankProvider provider,
@@ -43,6 +46,7 @@ public interface BankAccountMappingsRepository extends JpaRepository<BankAccount
               AND LOWER(COALESCE(m.subAccount, '')) = LOWER(:normalizedSubAccount)
               AND m.id <> :excludeId
               AND m.deletedAt IS NULL
+              AND m.account.deletedAt IS NULL
             """)
     boolean existsActiveByProviderAndAccountNumberAndSubAccountExcludingId(
             @Param("provider") BankProvider provider,
