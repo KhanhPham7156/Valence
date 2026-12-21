@@ -1,6 +1,6 @@
 # API Documentation
 
-Base URL: `/api/v1` — Organized by phase to align 1:1 with [`docs/roadmap.md`](./roadmap.md).
+Base URL: `/api/v1` — Organized by phase to align 1:1 with [`docs/reference/roadmap.md`](./roadmap.md).
 
 ---
 
@@ -131,7 +131,7 @@ Base URL: `/api/v1` — Organized by phase to align 1:1 with [`docs/roadmap.md`]
 
 | Method | Endpoint | Description | Status |
 |---|---|---|---|
-| GET | `/actuator/health` | Application & database health check | ⏳ Planned |
+| GET | `/actuator/health` | Application & database health check (incl. `/actuator/health/liveness` & `/actuator/health/readiness` probes) | ✅ Implemented |
 | GET | `/actuator/prometheus` | Prometheus metrics scrape endpoint | ⏳ Planned |
 
 ---

@@ -27,5 +27,5 @@ These conventions reflect the rules in `AGENTS.md` and patterns observed across 
 ## Database & API Stability
 
 - Do not alter the `/api/v1` prefix or break existing endpoint contracts.
-- If Flyway/Liquibase migrations are introduced in the future, never modify an already-applied migration—always add a new one.
+- Database schema changes are managed with **Flyway** (`backend/src/main/resources/db/migration/`). Never modify an already-applied migration—always add a new versioned migration (`V<N>__<description>.sql`).
 - Do not add new dependencies without explicit confirmation.

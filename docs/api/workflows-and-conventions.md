@@ -16,7 +16,7 @@ Rather than manually duplicating every request/response schema in Markdown, use 
 - **Swagger UI (Local):** `http://localhost:8080/swagger-ui.html` (Production: `https://api.valenceapp.dev/swagger-ui.html`)
 - **OpenAPI JSON (Local):** `http://localhost:8080/v3/api-docs` (Production: `https://api.valenceapp.dev/v3/api-docs`)
 - **Authentication in Swagger UI:** Click **Authorize** and provide a JWT access token (`bearerAuth` HTTP Bearer scheme).
-- **Endpoint Summary & Status:** See [`docs/api.md`](../api.md) for the phase-by-phase endpoint index (Implemented vs. Planned).
+- **Endpoint Summary & Status:** See [`docs/reference/api.md`](../reference/api.md) for the phase-by-phase endpoint index (Implemented vs. Planned).
 
 ---
 

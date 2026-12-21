@@ -1,26 +1,27 @@
 # Architecture
 
-> For the complete architectural overview, Mermaid diagrams, and package-level component breakdown, see [`docs/architecture/system-overview.md`](./architecture/system-overview.md) and [`docs/architecture/component-diagram.md`](./architecture/component-diagram.md).
+> For the complete architectural overview, Mermaid diagrams, and package-level component breakdown, see [`docs/architecture/system-overview.md`](../architecture/system-overview.md) and [`docs/architecture/component-diagram.md`](../architecture/component-diagram.md).
 
 ## Repository Layout (Monorepo)
 
 ```text
 Finance-Tracker/
-├── .github/workflows/  # GitHub Actions CI (ci.yml)
-├── backend/            # Spring Boot REST API (/api/v1) + Dockerfile
-├── frontend/           # React + TypeScript + Vite SPA + wrangler.jsonc
+├── .github/workflows/  # GitHub Actions CI/CD (ci.yml, security.yml, release-please.yml)
+├── backend/            # Spring Boot 4.2 REST API (/api/v1) + Flyway + Dockerfile
+├── frontend/           # React 19 + TypeScript + Vite SPA + wrangler.jsonc
+├── mobile/             # React Native + Expo SDK 58 mobile app + eas.json
 ├── docs/               # Architecture, API, database, deployment, roadmap docs
-└── docker-compose.yml  # Stack orchestration (PostgreSQL + Backend)
+└── docker-compose.yml  # Stack orchestration (PostgreSQL 16 + Backend)
 ```
 
 ## High-Level System Flow
 
 ```text
-Browser (React SPA)
+Browser (React SPA) / Mobile (Expo App)
   ↓  HTTP / JSON (/api/v1, JWT Bearer + Refresh Rotation)
-Spring Boot Backend (backend/)
-  ↓  Spring Data JPA
-PostgreSQL
+Spring Boot 4.2 Backend (backend/)  ◀── SePay Webhooks & API v2
+  ↓  Spring Data JPA + Flyway
+PostgreSQL 16
 ```
 
 ---
@@ -59,7 +60,7 @@ Database
 - Custom queries and dynamic filters (e.g. JPA `Specification`) go here, not in the service layer.
 
 **Database**
-- PostgreSQL. Schema managed via migrations (see `docs/database.md`).
+- PostgreSQL. Schema managed via migrations (see `docs/reference/database.md`).
 
 ---
 
@@ -73,9 +74,10 @@ Feature-based Single Page Application (SPA) built with React 19, TypeScript, Vit
 frontend/src/
 ├── app/          # Root App, TanStack Query provider, React Router config
 ├── components/   # Shared layout (AppLayout, ProtectedRoute) & UI primitives
-├── features/     # Domain modules (auth, dashboard, transactions, accounts, budgets, categories, settings, admin)
-├── lib/          # Axios API client (JWT + 401 refresh), decimal.js money utils, cn()
-├── stores/       # Lightweight client state (Zustand authStore, themeStore, toastStore)
+├── features/     # Domain modules (auth, dashboard, transactions, accounts, bank-sync, budgets, categories, settings, admin)
+├── i18n/         # English & Vietnamese localization dictionaries
+├── lib/          # Axios API client (JWT + 401 refresh), decimal.js money utils, avatar utils, cn()
+├── stores/       # Lightweight client state (Zustand authStore, themeStore, languageStore, toastStore)
 └── types/        # Shared API error, pagination, and money types
 ```
 

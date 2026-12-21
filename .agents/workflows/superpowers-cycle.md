@@ -371,7 +371,7 @@ Objective: Update project progress docs, commit and push the completed feature b
 Steps:
 
 1. Run final build and test suite.
-2. Update project progress documentation in `docs/` (`docs/api.md`, `docs/roadmap.md`, and `README.md` when applicable) to reflect the newly implemented feature and updated test counts.
+2. Update project progress documentation in `docs/` (`docs/reference/api.md`, `docs/reference/roadmap.md`, and `README.md` when applicable) to reflect the newly implemented feature and updated test counts.
 3. Review the complete Git diff.
 4. Confirm no temporary development or test artifacts remain.
 5. Verify design and implementation plan are saved.

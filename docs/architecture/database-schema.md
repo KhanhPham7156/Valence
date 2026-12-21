@@ -1,13 +1,13 @@
 # Database Schema
 
-All schema details below are derived directly from the JPA entities in `backend/src/main/java/com/khanhpham/financetracker/model/` and `backend/src/main/resources/application.yaml`.
+All schema details below are derived directly from the JPA entities in `backend/src/main/java/com/khanhpham/financetracker/model/`, `backend/src/main/resources/db/migration/V1__baseline.sql`, and `backend/src/main/resources/application.yaml`.
 
 ---
 
 ## Schema Management & Conventions
 
 - **Engine:** PostgreSQL 16 (`postgres:16-alpine` in `docker-compose.yml`).
-- **Schema Generation:** Currently managed by Hibernate (`spring.jpa.hibernate.ddl-auto: update` in `application.yaml`). There are **no** Flyway or Liquibase SQL migration files in the repository yet.
+- **Schema Generation & Migrations:** Managed by **Flyway** (`spring.flyway.enabled: ${FLYWAY_ENABLED:true}`, `baseline-on-migrate: true`, `baseline-version: 1`, `locations: classpath:db/migration`, starting with `V1__baseline.sql`), verified at startup via Hibernate `spring.jpa.hibernate.ddl-auto: ${JPA_DDL_AUTO:validate}`. Never modify an already-applied migration — always add a new versioned SQL file.
 - **Naming:** Plural `snake_case` table names; `snake_case` column names.
 - **Primary Keys:** `BIGINT` with `GenerationType.IDENTITY`.
 - **Timestamps:** Every table includes `created_at` (`updatable = false`) and `updated_at` (`@CreationTimestamp` / `@UpdateTimestamp`, non-null `LocalDateTime`).
@@ -28,6 +28,8 @@ erDiagram
     users ||--o{ bank_account_mappings : "configures"
     accounts ||--o{ bank_account_mappings : "synced via"
     users ||--o{ categories : "owns custom (nullable for defaults)"
+    users ||--o{ user_hidden_categories : "hides defaults"
+    categories ||--o{ user_hidden_categories : "hidden by"
     users ||--o{ transactions : "owns"
     users ||--o{ recurring_transactions : "owns"
     users ||--o{ budgets : "owns"
@@ -82,6 +84,13 @@ erDiagram
         varchar type
         boolean is_default
         timestamp deleted_at
+    }
+
+    user_hidden_categories {
+        bigint id PK
+        bigint user_id FK
+        bigint category_id FK
+        timestamp hidden_at
     }
 
     transactions {
@@ -197,6 +206,11 @@ erDiagram
 - **FKs:** `user_id` → `users.id` (**nullable** — `NULL` for system default categories where `is_default = true`), `parent_category_id` → `categories.id` (**nullable** self-reference for 2-level hierarchy).
 - **Columns:** `name` (`VARCHAR(100)`, `nullable = false`), `type` (`CategoryType`: `INCOME`, `EXPENSE`, `VARCHAR(10)`, `nullable = false`), `icon` (`VARCHAR(50)`), `color` (`VARCHAR(7)`), `is_default` (`BOOLEAN`, `nullable = false`, default `false`), `deleted_at`.
 
+### 4a. `user_hidden_categories` (`UserHiddenCategories.java`)
+- **FKs:** `user_id` → `users.id` (`nullable = false`), `category_id` → `categories.id` (`nullable = false`).
+- **Columns:** `hidden_at` (`TIMESTAMP`, `nullable = false`).
+- **Constraints & Indexes:** Unique constraint `uk_user_hidden_categories_user_category (user_id, category_id)` and index `idx_user_hidden_categories_user (user_id)`. Allows users to hide default system categories from their own view without deleting shared system rows.
+
 ### 5. `transactions` (`Transactions.java`)
 - **FKs:** `user_id` → `users.id` (`nullable = false`), `account_id` → `accounts.id` (`nullable = false`), `category_id` → `categories.id` (`nullable = false`), `receipt_id` → `receipts.id` (**nullable**).
 - **Columns:** `amount` (`NUMERIC(18, 2)`, `nullable = false`), `currency_code` (`VARCHAR(3)`, `nullable = false`, default `"VND"`), `merchant` (`VARCHAR(255)`), `location` (`VARCHAR(255)`), `description` (`TEXT`), `transaction_date` (`DATE`, `nullable = false`), `external_provider` (`BankProvider`: `SEPAY`, `VARCHAR(30)`, nullable), `external_webhook_id` (`VARCHAR(64)`, nullable), `external_api_id` (`VARCHAR(64)`, nullable), `external_reference_code` (`VARCHAR(128)`, nullable), `deleted_at`.
@@ -221,4 +235,14 @@ erDiagram
 - **Implementation Status:** `Receipts` entity, `OCRStatus` enum, `ReceiptsRepository`, and `transactions.receipt_id` exist in the codebase, **but** no `ReceiptsService`, `ReceiptsController`, file storage integration (S3/MinIO), or OCR pipeline is implemented.
 
 ### Indexes Note
-Explicit `@Index` definitions are declared on `bank_account_mappings` (`idx_bank_mappings_account_num`, `idx_bank_mappings_user_deleted`, `idx_bank_mappings_account_id_deleted`), alongside unique constraints on `users.email`, `users.username`, `refresh_tokens.token`, and `transactions` (`uq_transactions_external_webhook_id`, `uq_transactions_external_api_id`). Adding composite indexes on additional high-volume query paths (e.g., `transactions(user_id, deleted_at, transaction_date)`) should be evaluated before production scale-up.
+Composite indexes are defined across hot query paths in `V1__baseline.sql` and JPA `@Index` annotations, including:
+- `accounts`: `idx_accounts_user_deleted (user_id, deleted_at)`
+- `bank_account_mappings`: `idx_bank_mappings_account_num (provider, account_number, deleted_at)`, `idx_bank_mappings_user_deleted (user_id, deleted_at)`, `idx_bank_mappings_account_id_deleted (account_id, deleted_at)`
+- `budgets`: `idx_budgets_user_deleted_active (user_id, deleted_at, is_active)`
+- `categories`: `idx_categories_default_deleted (is_default, deleted_at)`, `idx_categories_user_deleted (user_id, deleted_at)`
+- `user_hidden_categories`: `idx_user_hidden_categories_user (user_id)`
+- `recurring_transactions`: `idx_recurring_due_active (is_active, deleted_at, next_execution_date)`, `idx_recurring_user_deleted (user_id, deleted_at)`
+- `refresh_tokens`: `idx_refresh_tokens_user_revoked (user_id, is_revoked)`
+- `transactions`: `idx_transactions_account_deleted (account_id, deleted_at)`, `idx_transactions_category_deleted (category_id, deleted_at)`, `idx_transactions_user_deleted_date (user_id, deleted_at, transaction_date)`
+
+Unique constraints enforce uniqueness on `users.email`, `users.username`, `refresh_tokens.token`, `user_hidden_categories (user_id, category_id)`, and `transactions` (`uq_transactions_external_webhook_id`, `uq_transactions_external_api_id`).
