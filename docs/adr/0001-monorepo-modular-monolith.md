@@ -1,6 +1,6 @@
 # ADR 0001: Monorepo and Modular Monolith Architecture
 
-- **Status:** Accepted *(Reconstructed decision based on current implementation and `docs/architecture.md`)*
+- **Status:** Accepted *(Reconstructed decision based on current implementation and `docs/reference/architecture.md`)*
 - **Date:** 2026-12-04 *(documented)*
 
 ---
@@ -26,5 +26,5 @@ Organize the repository as a **single monorepo** (`backend/`, `frontend/`, `docs
 ## References
 
 - [System Overview](../architecture/system-overview.md)
-- [docs/architecture.md](../architecture.md)
+- [docs/reference/architecture.md](../reference/architecture.md)
 - [docker-compose.yml](../../docker-compose.yml)

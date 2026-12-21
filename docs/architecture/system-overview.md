@@ -2,10 +2,11 @@
 
 ## Architectural Style
 
-Valence is structured as a **monorepo** containing a **modular monolithic REST API** (`backend/`) and a **feature-based Single Page Application** (`frontend/`), backed by a single **PostgreSQL 16** database.
+Valence is structured as a **monorepo** containing a **modular monolithic REST API** (`backend/`), a **feature-based Single Page Application** (`frontend/`), and a **React Native / Expo mobile app** (`mobile/`), backed by a single **PostgreSQL 16** database.
 
-- **Backend (`backend/`):** Layered architecture (`Controller → Service → Repository → Database`) augmented with Spring application domain events (`TransactionChangedEvent` → `AccountBalanceEventListener`) for decoupled side effects.
-- **Frontend (`frontend/`):** React 19 SPA with Vite 6, TypeScript, TanStack Query for server state, Zustand for auth state, and Axios interceptors for JWT attachment and `401` refresh-token rotation.
+- **Backend (`backend/`):** Layered architecture (`Controller → Service → Repository → Database`) augmented with Spring application domain events (`TransactionChangedEvent` → `AccountBalanceEventListener`), Flyway SQL migrations, Spring Boot Actuator health probes, and Caffeine user-details caching.
+- **Frontend (`frontend/`):** React 19 SPA with Vite 6, TypeScript, TanStack Query for server state, Zustand for client state (`authStore`, `themeStore`, `languageStore`, `toastStore`), EN/VI i18n, and Axios interceptors for JWT attachment and `401` refresh-token rotation.
+- **Mobile (`mobile/`):** React Native `0.88` + Expo SDK `58` app using Expo Router, `expo-secure-store`, TanStack Query, Zustand, EN/VI i18n, `decimal.js`, and EAS OTA updates (`expo-updates`).
 
 ---
 
@@ -17,7 +18,7 @@ Valence is structured as a **monorepo** containing a **modular monolithic REST A
 flowchart LR
     USER["End User / Admin<br/>(Web Browser)"]
     SPA["React 19 SPA<br/>(frontend/ · Vite :5173)"]
-    API["Spring Boot 4.1 API<br/>(backend/ · :8080 /api/v1)"]
+    API["Spring Boot 4.2 API<br/>(backend/ · :8080 /api/v1)"]
     DB[("PostgreSQL 16<br/>(finance_tracker)")]
 
     USER -->|"HTTP / UI"| SPA
@@ -32,7 +33,7 @@ flowchart LR
     USER["End User / Admin<br/>(Web Browser)"]
     CF["Cloudflare Workers<br/>(https://valenceapp.dev · Static SPA)"]
     NGINX["Nginx + Certbot SSL<br/>(https://api.valenceapp.dev)"]
-    API["Spring Boot 4.1 API<br/>(Oracle Cloud ARM · Docker :8080)"]
+    API["Spring Boot 4.2 API<br/>(Oracle Cloud ARM · Docker :8080)"]
     DB[("PostgreSQL 16<br/>(Docker :5432)")]
 
     USER -->|"HTTPS"| CF
@@ -47,9 +48,10 @@ flowchart LR
 
 ```text
 Finance-Tracker/
-├── .github/workflows/        # GitHub Actions CI (ci.yml)
-├── backend/                  # Spring Boot 4.1 REST API (Java 21, Maven, Dockerfile)
+├── .github/workflows/        # GitHub Actions CI/CD & Security (ci.yml, security.yml, release-please.yml)
+├── backend/                  # Spring Boot 4.2 REST API (Java 21, Maven, Flyway, Dockerfile)
 ├── frontend/                 # React 19 + TypeScript + Vite 6 SPA (wrangler.jsonc)
+├── mobile/                   # React Native + Expo SDK 58 mobile app (eas.json)
 ├── docs/                     # Project documentation
 ├── docker-compose.yml        # PostgreSQL 16 + Backend container stack
 ├── AGENTS.md                 # Engineering rules & AI agent guidelines

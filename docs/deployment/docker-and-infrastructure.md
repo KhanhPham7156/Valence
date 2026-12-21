@@ -28,7 +28,7 @@ flowchart LR
     VITE["Vite Dev Server<br/>(Local host · npm run dev)"]
 
     subgraph DockerCompose ["Docker Compose Network (docker-compose.yml)"]
-        APP["finance-tracker-app<br/>(Spring Boot 4.1 · :8080)"]
+        APP["finance-tracker-app<br/>(Spring Boot 4.2 · :8080)"]
         DB[("finance-tracker-db<br/>(postgres:16-alpine · :5432)")]
         VOL[("Volume: postgres_data")]
     end
@@ -49,7 +49,7 @@ flowchart LR
     subgraph OracleARM ["Oracle Cloud ARM Instance (linux/arm64)"]
         NGINX["Nginx + Certbot SSL<br/>(https://api.valenceapp.dev · :80/:443)"]
         subgraph ProdCompose ["Docker Compose (docker-compose.yml)"]
-            APP["finance-tracker-app<br/>(Spring Boot 4.1 · :8080)"]
+            APP["finance-tracker-app<br/>(Spring Boot 4.2 · :8080)"]
             DB[("finance-tracker-db<br/>(postgres:16-alpine · :5432)")]
             VOL[("Volume: postgres_data")]
         end
@@ -62,27 +62,32 @@ flowchart LR
     DB --- VOL
 ```
 
-### Health Checks, Deployment & CI Notes (Current)
+### Health Checks, Deployment & CI/CD Notes (Current)
 - **PostgreSQL health:** `docker compose ps` checks the `pg_isready` health check.
-- **Backend readiness:** Spring Boot Actuator (`/actuator/health`) is **not** currently included in `backend/pom.xml`. Verify backend startup via `docker compose logs -f app` or `/swagger-ui.html`.
+- **Backend readiness:** Spring Boot Actuator is enabled (`management.endpoints.web.exposure.include: health`, `probes.enabled: true`), exposing `/actuator/health`, `/actuator/health/liveness`, and `/actuator/health/readiness` (with `show-details: never`).
+- **Database migrations:** Managed automatically on startup by **Flyway** (`V1__baseline.sql`, `baseline-on-migrate: true`, `ddl-auto: validate`).
 - **Frontend deployment:** Deployed as static assets on Cloudflare Workers (`frontend/wrangler.jsonc` with `workers_dev: false`, `preview_urls: false`, and SPA `not_found_handling` → `https://valenceapp.dev`), built with `VITE_API_BASE_URL=https://api.valenceapp.dev/api/v1`. There is no `frontend/Dockerfile` in `docker-compose.yml`.
-- **Backend & Reverse Proxy (Production):** Running on an Oracle Cloud ARM (`arm64`) instance via `docker compose up -d --build`, fronted by Nginx reverse proxy (`127.0.0.1:8080`) + Let's Encrypt SSL (`certbot`) at `https://api.valenceapp.dev`. Note on Oracle Ubuntu instances: ingress ports (`80`, `443`) must be opened in both the VCN Security List and OS `iptables` (inserted *above* the default `REJECT` rule).
+- **Backend & Reverse Proxy (Production):** Running on an Oracle Cloud ARM (`arm64`) instance via Docker Compose pulling prebuilt images from GHCR (`ghcr.io/khanhpham7156/valence-backend`), fronted by Nginx reverse proxy (`127.0.0.1:8080`) + Let's Encrypt SSL (`certbot`) at `https://api.valenceapp.dev`. Note on Oracle Ubuntu instances: ingress ports (`80`, `443`) must be opened in both the VCN Security List and OS `iptables` (inserted *above* the default `REJECT` rule).
 - **CI/CD:** Configured in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml):
-  - **CI** runs on every `push` / `pull_request` to `main` (and `workflow_dispatch`): `mvn -B test` (Java 21) for `backend/`, `npm run lint`, `npm test`, `npm run build` (Node 22) for `frontend/`, and `npm run typecheck`, `npm run lint`, `npm test` (Node 22) for `mobile/`.
-  - **Backend CD (`deploy-backend`)** runs after `backend` tests pass when `backend/` or `docker-compose.yml` changes on `main` (or via `workflow_dispatch`). It connects over SSH to the Oracle Cloud ARM instance (`ORACLE_HOST`, `ORACLE_USER`, `ORACLE_SSH_KEY`), pulls `main`, runs `docker compose up -d --build --remove-orphans`, prunes dangling images, and verifies readiness on `http://127.0.0.1:${APP_PORT:-8080}/v3/api-docs`.
-  - **Frontend CD (`deploy-frontend`)** runs after `frontend` checks pass when `frontend/` changes on `main` (or via `workflow_dispatch`). It builds with `VITE_API_BASE_URL=https://api.valenceapp.dev/api/v1` and deploys static assets to Cloudflare Workers via `cloudflare/wrangler-action@v3` (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`).
-  - **Mobile OTA CD (`deploy-mobile-ota`)** runs after `mobile` checks pass when `mobile/` changes on `main` (or via `workflow_dispatch`), serialized under concurrency group `deploy-mobile-ota-production`. It publishes an EAS OTA bundle via `npx eas-cli update --branch production --environment production --auto --non-interactive` with `EXPO_PUBLIC_API_BASE_URL=https://api.valenceapp.dev/api/v1`.
-    - **GitHub Secret `EXPO_TOKEN`:** Create an Access Token at `expo.dev → Account Settings → Access Tokens` and store it in GitHub repository **Settings → Secrets and variables → Actions** as `EXPO_TOKEN` (never commit `EXPO_TOKEN` to Git or `.env`).
-    - **Channel & native binary prerequisites:** Devices must have a native build containing `expo-updates` (`eas build --profile production`), and the `production` channel must be linked to the `production` branch (done automatically by the first `eas build --profile production`, or via `eas channel:create` / `eas channel:edit production --branch production`).
-    - **Native rebuild & rollback rules:** `mobile/app.json` uses `runtimeVersion: { policy: "appVersion" }`; increment `expo.version` and run a new `eas build` whenever native dependencies, Expo SDK versions, or native `app.json` config change so older binaries do not fetch incompatible JS bundles. To roll back a faulty OTA update immediately, run `npx eas-cli update:republish --group <previous-working-group-id>`.
+  - **Change detection (`changes`) & CI checks:** Runs on every `push` / `pull_request` to `main` (and `workflow_dispatch`):
+    - `backend`: `mvn -B test` (Java 21) with a PostgreSQL 16 service container, JUnit test reporter, and JaCoCo coverage artifact upload.
+    - `frontend`: `npm run lint`, `npm test`, `npm run build` (Node 22), plus `preview-frontend` on pull requests.
+    - `mobile`: `npm run typecheck`, `npm run lint`, `npm test` (Node 22), with native-config change warnings.
+    - `ci-gate`: unified status check aggregating all CI jobs.
+  - **Backend Image & CD (`build-backend-image` → `deploy-backend`):** Builds and pushes the `linux/arm64` image to GHCR, scans it with **Trivy**, then connects over SSH to the Oracle Cloud ARM instance (`ORACLE_HOST`, `ORACLE_USER`, `ORACLE_SSH_KEY`), pulls the new image, verifies `/actuator/health/readiness`, and **automatically rolls back** to the previous image tag if the health check fails.
+  - **Frontend CD (`deploy-frontend`):** Builds with `VITE_API_BASE_URL=https://api.valenceapp.dev/api/v1` and deploys static assets to Cloudflare Workers via `cloudflare/wrangler-action@v3` (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`).
+  - **Mobile OTA CD (`deploy-mobile-ota`):** Serialized under concurrency group `deploy-mobile-ota-production`, publishes an EAS OTA bundle via `npx eas-cli update --branch production --environment production --auto --non-interactive` with `EXPO_PUBLIC_API_BASE_URL=https://api.valenceapp.dev/api/v1` (`EXPO_TOKEN`).
+    - **Native rebuild & rollback rules:** `mobile/app.json` uses `runtimeVersion: { policy: "appVersion" }`; increment `expo.version` and run a new `eas build` whenever native dependencies, Expo SDK versions, or native `app.json` config change. To roll back a faulty OTA update, run `npx eas-cli update:republish --group <previous-working-group-id>`.
+- **Security & Release Automation:**
+  - [`.github/workflows/security.yml`](../../.github/workflows/security.yml): **Gitleaks** secret scanning, **Trivy** filesystem vulnerability/misconfig scanning, and **CodeQL** SAST (`java-kotlin` & `javascript-typescript`).
+  - [`.github/workflows/release-please.yml`](../../.github/workflows/release-please.yml) & [`.github/dependabot.yml`](../../.github/dependabot.yml): automated semantic versioning/changelogs and grouped monthly dependency updates.
 
 ---
 
 ## 2. Production Recommendations *(Not Yet Implemented)*
 
-Before deploying this application to a production environment, address the following gaps (also tracked in Phase 6 of [`docs/roadmap.md`](../roadmap.md)):
+Remaining infrastructure enhancements (also tracked in Phase 6 of [`docs/reference/roadmap.md`](../reference/roadmap.md)):
 
-1. **Database Migrations:** Replace `spring.jpa.hibernate.ddl-auto: update` with versioned **Flyway** or **Liquibase** migrations and set `ddl-auto: validate` in production.
-2. **Secrets & Port Hardening:** Never use the `docker-compose.yml` fallback `JWT_SECRET` or `postgres/postgres` credentials in production; override them in the server's `.env` file. When running behind Nginx, avoid exposing port `5432` (PostgreSQL) or direct `:8080` publicly (bind to `127.0.0.1` or block in Security Lists/`iptables`).
-3. **Observability & Health Probes:** Add `spring-boot-starter-actuator` (`/actuator/health`) and metrics (`/actuator/prometheus`) for container health checks and monitoring.
-4. **Distributed Rate Limiting & Caching:** Move Bucket4j state out of JVM `ConcurrentHashMap` into Redis if running multiple backend instances, and ensure trusted proxy headers are configured for `X-Forwarded-For`.
+1. **Secrets & Port Hardening:** Never use the `docker-compose.yml` fallback `JWT_SECRET` or `postgres/postgres` credentials in production; override them in the server's `.env` file. When running behind Nginx, avoid exposing port `5432` (PostgreSQL) or direct `:8080` publicly (bind to `127.0.0.1` or block in Security Lists/`iptables`).
+2. **Metrics & Dashboards:** Add Micrometer Prometheus (`/actuator/prometheus`) and Grafana dashboards for latency, JVM, and HikariCP metrics.
+3. **Distributed Rate Limiting & Caching:** Move Bucket4j state and Caffeine cache out of JVM memory into Redis if scaling beyond a single backend instance, and ensure trusted proxy headers are configured for `X-Forwarded-For`.

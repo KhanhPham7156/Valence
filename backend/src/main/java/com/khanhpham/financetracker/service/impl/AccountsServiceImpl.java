@@ -7,8 +7,10 @@ import com.khanhpham.financetracker.exception.AccountAlreadyExistsException;
 import com.khanhpham.financetracker.exception.AccountNotFoundException;
 import com.khanhpham.financetracker.exception.UsernameNotFoundException;
 import com.khanhpham.financetracker.model.Accounts;
+import com.khanhpham.financetracker.model.BankAccountMappings;
 import com.khanhpham.financetracker.model.Users;
 import com.khanhpham.financetracker.repository.AccountsRepository;
+import com.khanhpham.financetracker.repository.BankAccountMappingsRepository;
 import com.khanhpham.financetracker.repository.UsersRepository;
 import com.khanhpham.financetracker.security.SecurityUserContext;
 import com.khanhpham.financetracker.service.AccountsService;
@@ -32,6 +34,7 @@ public class AccountsServiceImpl implements AccountsService {
     private final AccountsRepository accountsRepository;
     private final UsersRepository usersRepository;
     private final TransactionsRepository transactionsRepository;
+    private final BankAccountMappingsRepository bankAccountMappingsRepository;
 
     @Override
     @Transactional
@@ -136,9 +139,19 @@ public class AccountsServiceImpl implements AccountsService {
         Accounts account = accountsRepository.findByIdAndUserIdAndDeletedAtIsNull(id, user.getId())
                 .orElseThrow(() -> new AccountNotFoundException("Account not found with id: " + id));
 
-        account.setDeletedAt(LocalDateTime.now());
+        LocalDateTime now = LocalDateTime.now();
+        account.setDeletedAt(now);
         account.setIsActive(false);
         accountsRepository.save(account);
+
+        List<BankAccountMappings> activeMappings =
+                bankAccountMappingsRepository.findByAccountIdAndDeletedAtIsNull(account.getId());
+        if (!activeMappings.isEmpty()) {
+            for (BankAccountMappings mapping : activeMappings) {
+                mapping.setDeletedAt(now);
+            }
+            bankAccountMappingsRepository.saveAll(activeMappings);
+        }
     }
 
     @Override

@@ -54,7 +54,7 @@ Env vars: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`,
 * **Frontend:** Feature-based SPA calling `/api/v1` via Vite dev proxy
   (`http://localhost:5173` → `http://localhost:8080`).
 
-Details: `docs/architecture.md`.
+Details: `docs/reference/architecture.md`.
 
 ---
 
@@ -110,14 +110,14 @@ frontend/src
 
 Tables: `users`, `accounts`, `transactions`, `categories`, `budgets`,
 `receipts`, `refresh_tokens`. Columns: `snake_case`. Full schema:
-`docs/database.md`.
+`docs/reference/database.md`.
 
 ---
 
 ## API
 
 Base URL: `/api/v1` (e.g. `POST /api/v1/transactions`). Full endpoint list:
-`docs/api.md`.
+`docs/reference/api.md`.
 
 ---
 
@@ -142,16 +142,16 @@ Base URL: `/api/v1` (e.g. `POST /api/v1/transactions`). Full endpoint list:
 * Whenever `/teamwork` is used for feature implementation, the coordinator must follow the full 7-phase `/superpowers-cycle` workflow (`.agents/workflows/superpowers-cycle.md`) in **FULL AUTONOMY** mode: **skip interactive interviews, clarifying Q&A, and routine phase approvals** (infer minor ambiguities from existing repo conventions, document assumptions in the design spec, and only interrupt for genuine blockers). Only the coordinator manages the feature branch, isolated worktree, `docs/` updates, commit, push (without creating a PR), and worktree cleanup, while workers execute assigned independent tasks in parallel using TDD (`RED-GREEN-REFACTOR`) without modifying overlapping files.
 * Always check `graphify-out/` and use the `graphify` skill (`~/.gemini/config/skills/graphify/SKILL.md`) to query codebase structure and relationships before exploring or reading source files directly (including inside workflows like `/superpowers-cycle`).
 * OCR/AI features are not implemented — don't scaffold them unless asked
-  (see `docs/roadmap.md`).
+  (see `docs/reference/roadmap.md`).
 
 ---
 
 ## Reference Docs
 
-* `docs/architecture.md` — layer responsibilities, design rationale
-* `docs/database.md` — full schema, migration conventions
-* `docs/api.md` — full endpoint list, request/response conventions
-* `docs/roadmap.md` — planned/future features
+* `docs/reference/architecture.md` — layer responsibilities, design rationale
+* `docs/reference/database.md` — full schema, migration conventions
+* `docs/reference/api.md` — full endpoint list, request/response conventions
+* `docs/reference/roadmap.md` — planned/future features
 * Global skills: `~/.gemini/config/skills/`
 * Project-specific skills (if any): `.agents/skills/`
 

@@ -13,6 +13,14 @@ Verified against `backend/src/main/resources/application.yaml`, `docker-compose.
 | `DB_PASSWORD` | Yes | *(none — must be set)* | `postgres` | PostgreSQL password |
 | `JWT_SECRET` | Yes | *(none — must be set)* | `change-this-to-a-secure-256-bit-secret-key-in-production` | HMAC-SHA signing key for JWTs (must be at least 256 bits / 32+ characters; **always override in production**) |
 | `JWT_EXPIRATION` | No | `900000` (15 min) | `900000` | Access token lifetime in milliseconds |
+| `FLYWAY_ENABLED` | No | `true` | `true` | Enable Flyway SQL migrations on startup (`db/migration/V1__baseline.sql`, ...) |
+| `JPA_DDL_AUTO` | No | `validate` | `validate` | Hibernate DDL validation mode (`validate` recommended with Flyway) |
+| `JPA_SHOW_SQL` | No | `false` | `false` | Log SQL statements emitted by Hibernate |
+| `JPA_FORMAT_SQL` | No | `false` | `false` | Pretty-print logged Hibernate SQL |
+| `HIKARI_MIN_IDLE` | No | `5` | `5` | Minimum idle PostgreSQL connections in HikariCP pool |
+| `HIKARI_MAX_POOL_SIZE` | No | `15` | `15` | Maximum PostgreSQL connections in HikariCP pool |
+| `AVATAR_UPLOAD_DIR` | No | `./uploads/avatars` | `./uploads/avatars` | Local directory for storing validated user avatar images |
+| `AVATAR_MAX_BYTES` | No | `2097152` (2 MB) | `2097152` | Maximum allowed avatar upload size in bytes |
 | `SEPAY_ENABLED` | No | `false` | `false` | Master switch for SePay webhook ingestion (`POST /api/v1/webhooks/sepay` returns `503` when `false`) |
 | `SEPAY_WEBHOOK_AUTH_MODE` | No | `HMAC` | `HMAC` | Webhook verification mode: `HMAC` (`X-SePay-Signature` + `X-SePay-Timestamp`, recommended) or `API_KEY` (`Authorization: Apikey <KEY>`) |
 | `SEPAY_WEBHOOK_SECRET` | No | `""` | `""` | HMAC-SHA256 signing secret configured on `my.sepay.vn` (required when `SEPAY_ENABLED=true` and mode is `HMAC`) |
@@ -38,3 +46,11 @@ Verified against `backend/src/main/resources/application.yaml`, `docker-compose.
 | Variable | Default | Description |
 |---|---|---|
 | `VITE_API_BASE_URL` | `/api/v1` | Base URL used by `apiClient` (`frontend/src/lib/api-client.ts`). Keep `/api/v1` in local dev to use Vite's `/api` proxy; set to `https://api.valenceapp.dev/api/v1` in production builds on Cloudflare Workers. |
+
+---
+
+## Mobile Variables (`mobile/`)
+
+| Variable | Default | Description |
+|---|---|---|
+| `EXPO_PUBLIC_API_BASE_URL` | *(set per EAS profile / `.env`)* | Base URL used by the Expo mobile app (`mobile/src/lib/api-client.ts`), e.g. `https://api.valenceapp.dev/api/v1` in production. |

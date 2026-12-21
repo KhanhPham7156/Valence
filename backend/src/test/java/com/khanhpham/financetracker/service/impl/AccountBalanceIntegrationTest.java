@@ -10,6 +10,7 @@ import com.khanhpham.financetracker.model.Users;
 import com.khanhpham.financetracker.model.enums.AccountType;
 import com.khanhpham.financetracker.model.enums.CategoryType;
 import com.khanhpham.financetracker.repository.AccountsRepository;
+import com.khanhpham.financetracker.repository.BankAccountMappingsRepository;
 import com.khanhpham.financetracker.repository.CategoriesRepository;
 import com.khanhpham.financetracker.repository.ReceiptsRepository;
 import com.khanhpham.financetracker.repository.TransactionsRepository;
@@ -51,6 +52,9 @@ class AccountBalanceIntegrationTest {
 
     @MockitoBean
     private AccountsRepository accountsRepository;
+
+    @MockitoBean
+    private BankAccountMappingsRepository bankAccountMappingsRepository;
 
     @MockitoBean
     private CategoriesRepository categoriesRepository;

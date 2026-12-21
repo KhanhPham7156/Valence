@@ -7,10 +7,13 @@ import com.khanhpham.financetracker.exception.AccountAlreadyExistsException;
 import com.khanhpham.financetracker.exception.AccountNotFoundException;
 import com.khanhpham.financetracker.exception.UsernameNotFoundException;
 import com.khanhpham.financetracker.model.Accounts;
+import com.khanhpham.financetracker.model.BankAccountMappings;
 import com.khanhpham.financetracker.model.Users;
 import com.khanhpham.financetracker.model.enums.AccountType;
+import com.khanhpham.financetracker.model.enums.BankProvider;
 import com.khanhpham.financetracker.model.enums.CategoryType;
 import com.khanhpham.financetracker.repository.AccountsRepository;
+import com.khanhpham.financetracker.repository.BankAccountMappingsRepository;
 import com.khanhpham.financetracker.repository.TransactionsRepository;
 import com.khanhpham.financetracker.repository.UsersRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +47,9 @@ class AccountsServiceImplTest {
 
     @Mock
     private TransactionsRepository transactionsRepository;
+
+    @Mock
+    private BankAccountMappingsRepository bankAccountMappingsRepository;
 
     @InjectMocks
     private AccountsServiceImpl accountsService;
@@ -304,6 +310,32 @@ class AccountsServiceImplTest {
         assertThat(existingAccount.getDeletedAt()).isNotNull();
         assertThat(existingAccount.getIsActive()).isFalse();
         verify(accountsRepository).save(existingAccount);
+        verify(bankAccountMappingsRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void deleteAccount_whenActiveBankMappingsExist_softDeletesMappingsWithSameTimestamp() {
+        BankAccountMappings activeMapping = BankAccountMappings.builder()
+                .id(55L)
+                .user(user)
+                .account(existingAccount)
+                .provider(BankProvider.SEPAY)
+                .accountNumber("0123456789")
+                .autoSyncEnabled(true)
+                .build();
+
+        when(usersRepository.findByUsernameAndDeletedAtIsNull("alice")).thenReturn(Optional.of(user));
+        when(accountsRepository.findByIdAndUserIdAndDeletedAtIsNull(10L, 1L)).thenReturn(Optional.of(existingAccount));
+        when(bankAccountMappingsRepository.findByAccountIdAndDeletedAtIsNull(10L))
+                .thenReturn(List.of(activeMapping));
+
+        accountsService.deleteAccount("alice", 10L);
+
+        assertThat(existingAccount.getDeletedAt()).isNotNull();
+        assertThat(existingAccount.getIsActive()).isFalse();
+        assertThat(activeMapping.getDeletedAt()).isEqualTo(existingAccount.getDeletedAt());
+        verify(accountsRepository).save(existingAccount);
+        verify(bankAccountMappingsRepository).saveAll(List.of(activeMapping));
     }
 
     @Test
@@ -315,6 +347,7 @@ class AccountsServiceImplTest {
                 .isInstanceOf(AccountNotFoundException.class);
 
         verify(accountsRepository, never()).save(any());
+        verifyNoInteractions(bankAccountMappingsRepository);
     }
 
     // ==================== updateAccountBalance ====================

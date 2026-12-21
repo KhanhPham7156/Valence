@@ -26,6 +26,7 @@ docker compose ps
 ```
 
 - **Backend API:** `http://localhost:8080/api/v1`
+- **Health Probe:** `http://localhost:8080/actuator/health`
 - **Swagger UI:** `http://localhost:8080/swagger-ui.html`
 - **Note:** `docker-compose.yml` does **not** currently include a `frontend` service. Run `frontend/` locally via Vite (see Option 2, step 3).
 
@@ -53,13 +54,19 @@ mvn -f backend/pom.xml spring-boot:run
 ```
 
 On startup:
-- Hibernate (`spring.jpa.hibernate.ddl-auto: update`) creates/updates the schema automatically.
+- **Flyway** applies versioned SQL migrations (`backend/src/main/resources/db/migration/V1__baseline.sql`, ...) and Hibernate (`ddl-auto: validate`) verifies schema alignment.
 - `DefaultCategoryDataLoader` seeds default system categories (`INCOME` and `EXPENSE`) if none exist.
 
-### 3. Run the Frontend (`:5173`)
+### 3. Run the Web Frontend (`:5173`)
 ```bash
 npm --prefix frontend install
 npm --prefix frontend run dev
 ```
 
 Vite serves the SPA at `http://localhost:5173` and proxies `/api/*` requests to `http://localhost:8080` (`frontend/vite.config.ts`).
+
+### 4. (Optional) Run the Mobile App (`mobile/`)
+```bash
+npm --prefix mobile install
+npm --prefix mobile start
+```

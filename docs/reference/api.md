@@ -1,6 +1,6 @@
 # API Documentation
 
-Base URL: `/api/v1` — Organized by phase to align 1:1 with [`docs/roadmap.md`](./roadmap.md).
+Base URL: `/api/v1` — Organized by phase to align 1:1 with [`docs/reference/roadmap.md`](./roadmap.md).
 
 ---
 
@@ -49,7 +49,7 @@ Base URL: `/api/v1` — Organized by phase to align 1:1 with [`docs/roadmap.md`]
 | GET | `/api/v1/accounts` | - | List active financial accounts with current balance | ✅ Implemented |
 | GET | `/api/v1/accounts/{id}` | - | Get financial account details | ✅ Implemented |
 | PATCH | `/api/v1/accounts/{id}` | - | Partial update financial account properties | ✅ Implemented |
-| DELETE | `/api/v1/accounts/{id}` | - | Soft delete financial account | ✅ Implemented |
+| DELETE | `/api/v1/accounts/{id}` | - | Soft delete financial account (cascades soft-delete to active SePay bank mappings so the bank account can be re-linked) | ✅ Implemented |
 | GET | `/api/v1/admin/accounts` | `userId`, `includeDeleted` | *(Admin)* List all financial accounts across system | ✅ Implemented |
 | PUT | `/api/v1/admin/accounts/{id}/restore` | - | *(Admin)* Restore soft-deleted financial account | ✅ Implemented |
 
@@ -131,7 +131,7 @@ Base URL: `/api/v1` — Organized by phase to align 1:1 with [`docs/roadmap.md`]
 
 | Method | Endpoint | Description | Status |
 |---|---|---|---|
-| GET | `/actuator/health` | Application & database health check | ⏳ Planned |
+| GET | `/actuator/health` | Application & database health check (incl. `/actuator/health/liveness` & `/actuator/health/readiness` probes) | ✅ Implemented |
 | GET | `/actuator/prometheus` | Prometheus metrics scrape endpoint | ⏳ Planned |
 
 ---
