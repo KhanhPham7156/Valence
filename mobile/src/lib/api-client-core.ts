@@ -149,6 +149,60 @@ function setAuthorizationHeader(
   config.headers.Authorization = `Bearer ${token}`;
 }
 
+export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
+
+export function generateIdempotencyKey(): string {
+  if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+  const timestamp = Date.now().toString(36);
+  const partA = Math.random().toString(36).slice(2, 12);
+  const partB = Math.random().toString(36).slice(2, 12);
+  return `${timestamp}-${partA}-${partB}`;
+}
+
+export function shouldAttachIdempotencyKey(
+  method?: string,
+  url?: string,
+  data?: unknown,
+): boolean {
+  if (!method || method.toUpperCase() !== 'POST') {
+    return false;
+  }
+  if (url && (url.includes('/auth/') || url.includes('/webhooks/'))) {
+    return false;
+  }
+  if (typeof FormData !== 'undefined' && data instanceof FormData) {
+    return false;
+  }
+  return true;
+}
+
+export function applyIdempotencyKey(
+  method: string | undefined,
+  url: string | undefined,
+  data: unknown,
+  headers: AxiosHeaders | Record<string, unknown>,
+): void {
+  if (!shouldAttachIdempotencyKey(method, url, data)) {
+    return;
+  }
+
+  if (headers instanceof AxiosHeaders) {
+    if (!headers.has(IDEMPOTENCY_KEY_HEADER)) {
+      headers.set(IDEMPOTENCY_KEY_HEADER, generateIdempotencyKey());
+    }
+    return;
+  }
+
+  const hasExistingKey = Object.keys(headers).some(
+    (headerName) => headerName.toLowerCase() === IDEMPOTENCY_KEY_HEADER.toLowerCase(),
+  );
+  if (!hasExistingKey) {
+    headers[IDEMPOTENCY_KEY_HEADER] = generateIdempotencyKey();
+  }
+}
+
 export function createApiClient(options: CreateApiClientOptions): AxiosInstance {
   const {
     baseURL,
@@ -214,6 +268,10 @@ export function createApiClient(options: CreateApiClientOptions): AxiosInstance 
     if (accessToken) {
       setAuthorizationHeader(config, accessToken);
     }
+    if (!config.headers) {
+      config.headers = new AxiosHeaders();
+    }
+    applyIdempotencyKey(config.method, config.url, config.data, config.headers);
     return config;
   });
 

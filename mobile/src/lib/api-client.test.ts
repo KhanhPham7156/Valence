@@ -388,4 +388,88 @@ describe('api-client-core', () => {
     assert.equal(refreshCalls, 1);
     assert.equal(requestCalls, 2);
   });
+
+  it('attaches Idempotency-Key automatically on POST requests and skips GET/auth/FormData', async () => {
+    const captured: { url: string | undefined; key: unknown }[] = [];
+    const adapter: AxiosAdapter = async (config) => {
+      captured.push({
+        url: config.url,
+        key: config.headers?.get?.('Idempotency-Key') ?? config.headers?.['Idempotency-Key'],
+      });
+      return {
+        data: { ok: true },
+        status: 201,
+        statusText: 'Created',
+        headers: {},
+        config,
+      };
+    };
+
+    const { storage } = createMemoryTokenStorage({ accessToken: 'token-123' });
+    const client = createApiClient({
+      baseURL: 'http://localhost:8080/api/v1',
+      tokenStorage: storage,
+      adapter,
+    });
+
+    await client.post('/transactions', { amount: 50000 });
+    await client.post('/transactions', { amount: 50000 }, { headers: { 'Idempotency-Key': 'caller-key-1' } });
+    await client.get('/transactions');
+    await client.post('/auth/login', { username: 'alice', password: 'secret' });
+    await client.post('/users/me/avatar', new FormData());
+
+    assert.equal(typeof captured[0].key, 'string');
+    assert.ok((captured[0].key as string).length > 0);
+    assert.equal(captured[1].key, 'caller-key-1');
+    assert.equal(captured[2].key, undefined);
+    assert.equal(captured[3].key, undefined);
+    assert.equal(captured[4].key, undefined);
+  });
+
+  it('preserves the exact same Idempotency-Key across 401 token refresh retries on POST', async () => {
+    const { storage } = createMemoryTokenStorage({
+      accessToken: 'expired-access',
+      refreshToken: 'refresh-v1',
+    });
+
+    const seenKeys: unknown[] = [];
+    const refreshClient = createAxios({
+      baseURL: 'http://localhost:8080/api/v1',
+      adapter: async (config) => ({
+        data: { accessToken: 'fresh-access-v2', refreshToken: 'refresh-v2' },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      }),
+    });
+
+    const adapter: AxiosAdapter = async (config) => {
+      const key = config.headers?.get?.('Idempotency-Key') ?? config.headers?.['Idempotency-Key'];
+      seenKeys.push(key);
+      if (config.headers?.Authorization === 'Bearer expired-access') {
+        throw createHttpError(config, 401, { message: 'JWT expired' });
+      }
+      return {
+        data: { id: 42 },
+        status: 201,
+        statusText: 'Created',
+        headers: {},
+        config,
+      };
+    };
+
+    const client = createApiClient({
+      baseURL: 'http://localhost:8080/api/v1',
+      tokenStorage: storage,
+      adapter,
+      refreshClient,
+    });
+
+    const res = await client.post('/transactions', { amount: 120000 });
+    assert.equal(res.status, 201);
+    assert.equal(seenKeys.length, 2);
+    assert.equal(typeof seenKeys[0], 'string');
+    assert.equal(seenKeys[1], seenKeys[0]);
+  });
 });
