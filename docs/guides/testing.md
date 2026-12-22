@@ -49,7 +49,7 @@ npm --prefix frontend run build       # tsc -b && vite build
 
 ## Mobile App Verification (`mobile/`)
 
-`mobile/package.json` defines TypeScript typechecking, Expo ESLint, and unit testing (`node --experimental-strip-types --test`, **28 test files / 180 tests across 51 suites**):
+`mobile/package.json` defines TypeScript typechecking, Expo ESLint, and unit testing (`node --experimental-strip-types --test`, **29 test files / 185 tests across 52 suites**):
 
 ```bash
 npm --prefix mobile run typecheck     # tsc --noEmit
