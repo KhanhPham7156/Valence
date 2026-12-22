@@ -1,9 +1,11 @@
 package com.khanhpham.financetracker.config;
 
 import com.khanhpham.financetracker.security.AuthEntryPointJwt;
+import com.khanhpham.financetracker.security.IdempotencyFilter;
 import com.khanhpham.financetracker.security.JwtAuthenticationFilter;
 import com.khanhpham.financetracker.security.RateLimitingFilter;
 import com.khanhpham.financetracker.security.UserDetailsServiceImpl;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -35,15 +37,18 @@ public class SecurityConfig {
     private final AuthEntryPointJwt unauthorizedHandler;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final RateLimitingFilter rateLimitingFilter;
+    private final ObjectProvider<IdempotencyFilter> idempotencyFilterProvider;
 
     public SecurityConfig(UserDetailsServiceImpl userDetailsService,
                           AuthEntryPointJwt unauthorizedHandler,
                           JwtAuthenticationFilter jwtAuthenticationFilter,
-                          RateLimitingFilter rateLimitingFilter) {
+                          RateLimitingFilter rateLimitingFilter,
+                          ObjectProvider<IdempotencyFilter> idempotencyFilterProvider) {
         this.userDetailsService = userDetailsService;
         this.unauthorizedHandler = unauthorizedHandler;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.rateLimitingFilter = rateLimitingFilter;
+        this.idempotencyFilterProvider = idempotencyFilterProvider;
     }
 
     @Bean
@@ -75,6 +80,7 @@ public class SecurityConfig {
         ));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
+        configuration.setExposedHeaders(List.of(IdempotencyFilter.HEADER_IDEMPOTENCY_REPLAYED));
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -100,6 +106,7 @@ public class SecurityConfig {
         http.authenticationProvider(authenticationProvider());
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         http.addFilterAfter(rateLimitingFilter, JwtAuthenticationFilter.class);
+        idempotencyFilterProvider.ifAvailable(filter -> http.addFilterAfter(filter, RateLimitingFilter.class));
 
         return http.build();
     }

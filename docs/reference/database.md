@@ -2,7 +2,7 @@
 
 ## Conventions
 
-- **Table names:** plural, snake_case (`users`, `accounts`, `bank_account_mappings`, `categories`, `user_hidden_categories`, `transactions`, `recurring_transactions`, `budgets`, `receipts`, `refresh_tokens`).
+- **Table names:** plural, snake_case (`users`, `accounts`, `bank_account_mappings`, `categories`, `user_hidden_categories`, `transactions`, `recurring_transactions`, `budgets`, `receipts`, `refresh_tokens`, `idempotency_keys`).
 - **Column names:** snake_case (`created_at`, `updated_at`, `deleted_at`, `parent_category_id`).
 - **Timestamps:** Every table has `created_at` / `updated_at` (`LocalDateTime`, mapped via `@CreationTimestamp` / `@UpdateTimestamp`). Soft-deleted tables include `deleted_at`.
 - **Primary keys:** `IDENTITY` generation strategy (`Long` / `BIGINT`).
@@ -22,6 +22,7 @@
 | `budgets` | `Budgets` | Category spending limits and active period status. Linked to `categories` and `users`. |
 | `receipts` | `Receipts` | *(Schema present, workflow not implemented)* Receipt metadata and OCR fields. Linked to `users` and optionally referenced by `transactions.receipt_id`. |
 | `refresh_tokens` | `RefreshTokens` | JWT Refresh token store (`token`, `expiry_date`, `revoked`). Linked to `users`. |
+| `idempotency_keys` | `IdempotencyKey` | Per-user HTTP `Idempotency-Key` store (`user_scope`, `idempotency_key`, `request_hash`, `status`, cached response, `expires_at`) for safe retries on mutating API calls. Unique on `(user_scope, idempotency_key)`. |
 
 ## Key Relationships & Constraints
 

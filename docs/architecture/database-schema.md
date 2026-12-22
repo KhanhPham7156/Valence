@@ -234,6 +234,10 @@ erDiagram
 - **Columns:** `file_name` (`VARCHAR(255)`, `nullable = false`), `storage_key` (`VARCHAR(500)`, `nullable = false`), `mime_type` (`VARCHAR(100)`), `file_size` (`BIGINT`), `ocr_status` (`OCRStatus`: `PENDING`, `PROCESSING`, `DONE`, `FAILED`, `VARCHAR(20)`, `nullable = false`, default `PENDING`), `ocr_raw_text` (`TEXT`), `ocr_amount` (`NUMERIC(19, 4)`), `ocr_date` (`DATE`), `ocr_merchant` (`VARCHAR(255)`), `deleted_at`.
 - **Implementation Status:** `Receipts` entity, `OCRStatus` enum, `ReceiptsRepository`, and `transactions.receipt_id` exist in the codebase, **but** no `ReceiptsService`, `ReceiptsController`, file storage integration (S3/MinIO), or OCR pipeline is implemented.
 
+### 9. `idempotency_keys` (`IdempotencyKey.java`)
+- **Columns:** `user_scope` (`VARCHAR(100)`, `nullable = false`), `idempotency_key` (`VARCHAR(128)`, `nullable = false`), `http_method` (`VARCHAR(10)`, `nullable = false`), `request_path` (`VARCHAR(512)`, `nullable = false`), `request_hash` (`VARCHAR(64)`, `nullable = false`), `status` (`IdempotencyStatus`: `IN_PROGRESS`, `COMPLETED`, `VARCHAR(20)`, `nullable = false`), `response_status` (`INTEGER`), `response_content_type` (`VARCHAR(255)`), `response_body` (`TEXT`), `created_at` (`TIMESTAMP`, `nullable = false`), `updated_at` (`TIMESTAMP`, `nullable = false`), `expires_at` (`TIMESTAMP`, `nullable = false`).
+- **Constraints & Indexes:** Unique constraint `uq_idempotency_keys_user_key (user_scope, idempotency_key)` and index `idx_idempotency_keys_expires_at (expires_at)` (added in `V3__create_idempotency_keys_table.sql`).
+
 ### Indexes Note
 Composite indexes are defined across hot query paths in `V1__baseline.sql` and JPA `@Index` annotations, including:
 - `accounts`: `idx_accounts_user_deleted (user_id, deleted_at)`
@@ -244,5 +248,6 @@ Composite indexes are defined across hot query paths in `V1__baseline.sql` and J
 - `recurring_transactions`: `idx_recurring_due_active (is_active, deleted_at, next_execution_date)`, `idx_recurring_user_deleted (user_id, deleted_at)`
 - `refresh_tokens`: `idx_refresh_tokens_user_revoked (user_id, is_revoked)`
 - `transactions`: `idx_transactions_account_deleted (account_id, deleted_at)`, `idx_transactions_category_deleted (category_id, deleted_at)`, `idx_transactions_user_deleted_date (user_id, deleted_at, transaction_date)`
+- `idempotency_keys`: `idx_idempotency_keys_expires_at (expires_at)`
 
-Unique constraints enforce uniqueness on `users.email`, `users.username`, `refresh_tokens.token`, `user_hidden_categories (user_id, category_id)`, and `transactions` (`uq_transactions_external_webhook_id`, `uq_transactions_external_api_id`).
+Unique constraints enforce uniqueness on `users.email`, `users.username`, `refresh_tokens.token`, `user_hidden_categories (user_id, category_id)`, `transactions` (`uq_transactions_external_webhook_id`, `uq_transactions_external_api_id`), and `idempotency_keys (user_scope, idempotency_key)`.

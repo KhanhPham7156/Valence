@@ -4,7 +4,7 @@
 
 ## Backend Testing (`backend/src/test/`)
 
-The backend uses **JUnit 5**, **Mockito**, **Spring MockMvc** (`@WebMvcTest` with Spring Security test support), **AssertJ**, and **JaCoCo** (**597 active tests passing**, 1 `@Disabled`, across **30 test files**).
+The backend uses **JUnit 5**, **Mockito**, **Spring MockMvc** (`@WebMvcTest` with Spring Security test support), **AssertJ**, and **JaCoCo** (**615 active tests passing**, 1 `@Disabled`, across **32 test files**).
 
 ### Running Backend Tests
 
@@ -20,13 +20,13 @@ cd backend && .\mvnw.cmd test    # Windows
 mvn -f backend/pom.xml test -Dtest=AuthControllerTest
 ```
 
-### Test Suite Structure (30 Test Files)
+### Test Suite Structure (32 Test Files)
 
 | Category | Test Classes | Notes |
 |---|---|---|
 | **Controller Tests (`@WebMvcTest`)** | `AuthControllerTest`, `UsersControllerTest`, `AccountsControllerTest`, `BankAccountMappingControllerTest`, `SepayWebhookControllerTest`, `CategoriesControllerTest`, `TransactionsControllerTest`, `RecurringTransactionsControllerTest`, `BudgetsControllerTest`, `AnalyticsControllerTest`, `AdminControllerTest`, `AdminCategoriesControllerTest` | Verify HTTP routing, Bean Validation (`400`), security/RBAC (`401`/`403`), webhook auth, avatar upload/serving, and DTO serialization |
-| **Service Unit Tests (Mockito)** | `AuthServiceImplTest`, `UserServiceImplTest`, `LocalAvatarStorageServiceImplTest`, `AccountsServiceImplTest`, `BankAccountMappingServiceImplTest`, `SepayWebhookServiceImplTest`, `SepayApiClientTest`, `CategoriesServiceImplTest`, `TransactionsServiceImplTest`, `RecurringTransactionsServiceImplTest`, `BudgetsServiceImplTest`, `AnalyticsServiceImplTest`, `AdminServiceImplTest`, `AdminCategoriesServiceImplTest` | Verify business rules, ownership checks, SePay sync/dedup, avatar magic-byte validation, edge cases, and exceptions |
-| **Security & Caching Tests** | `SecurityUserContextTest`, `UserDetailsServiceImplCachingTest` | Verify authenticated user context resolution and Caffeine `UserDetails` cache behavior |
+| **Service Unit Tests (Mockito)** | `AuthServiceImplTest`, `UserServiceImplTest`, `LocalAvatarStorageServiceImplTest`, `AccountsServiceImplTest`, `BankAccountMappingServiceImplTest`, `SepayWebhookServiceImplTest`, `SepayApiClientTest`, `CategoriesServiceImplTest`, `TransactionsServiceImplTest`, `RecurringTransactionsServiceImplTest`, `BudgetsServiceImplTest`, `AnalyticsServiceImplTest`, `AdminServiceImplTest`, `AdminCategoriesServiceImplTest`, `IdempotencyServiceImplTest` | Verify business rules, ownership checks, SePay sync/dedup, HTTP idempotency key lifecycle, avatar magic-byte validation, edge cases, and exceptions |
+| **Security & Caching Tests** | `SecurityUserContextTest`, `UserDetailsServiceImplCachingTest`, `IdempotencyFilterTest` | Verify authenticated user context resolution, Caffeine `UserDetails` cache behavior, and `Idempotency-Key` filter replay/conflict/validation |
 | **Domain Event Integration Test** | `AccountBalanceIntegrationTest` | Uses `@SpringJUnitConfig` wiring `TransactionsServiceImpl`, `AccountBalanceEventListener`, and `AccountsServiceImpl` with mocked repositories to verify balance recalculation on transaction updates/deletes |
 | **Application Context Test** | `FinanceManagerApplicationTests` | `contextLoads()` is marked `@Disabled("Requires live PostgreSQL database instance")` so the suite runs without a live database |
 
@@ -36,7 +36,7 @@ mvn -f backend/pom.xml test -Dtest=AuthControllerTest
 
 ## Web Frontend Verification (`frontend/`)
 
-`frontend/package.json` defines typechecking, linting, unit testing (`node --experimental-strip-types --test`, **22 test files / 155 tests across 62 suites**), and production build scripts:
+`frontend/package.json` defines typechecking, linting, unit testing (`node --experimental-strip-types --test`, **23 test files / 158 tests across 63 suites**), and production build scripts:
 
 ```bash
 npm --prefix frontend run typecheck   # tsc --noEmit
