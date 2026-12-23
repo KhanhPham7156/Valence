@@ -1,134 +1,41 @@
 # Changelog
 
-## [0.1.1](https://github.com/KhanhPham7156/Valence/compare/v0.1.0...v0.1.1) (2026-12-20)
+## 0.1.1 (2026-12-20)
 
+Release **v0.1.1** marks the first packaged milestone of **Valence**, bringing together the Spring Boot backend API, React web app, Expo React Native mobile app, SePay bank integration, and CI/CD pipeline.
 
-### Features
+### Highlights
 
-* **accounts,categories:** implement Accounts and Categories management pages, drawers, modals, and trees ([8895a5c](https://github.com/KhanhPham7156/Valence/commit/8895a5c7911073a07edcb4020697c6842b2a4edf))
-* **accounts:** unify SePay card and modal linking on web and mobile ([e31bee5](https://github.com/KhanhPham7156/Valence/commit/e31bee51d16e88cb6369ef14f547a090505439dd))
-* add CORS config ([080b363](https://github.com/KhanhPham7156/Valence/commit/080b363a69669bfa037fab99a74304ed446eebd9))
-* add create and view account ([c2d5ac8](https://github.com/KhanhPham7156/Valence/commit/c2d5ac82a1a8433f467d27ed38f53decc75e43a6))
-* add design system configuration and preview for personal finance manager ([dadcf70](https://github.com/KhanhPham7156/Valence/commit/dadcf70f9021869269a1cd821c091f442a2f133f))
-* add Dockerfile ([5fbc736](https://github.com/KhanhPham7156/Valence/commit/5fbc7363f23da29079e5ddc6eada93b4fb2c005c))
-* add feature to revoke active session ([583842b](https://github.com/KhanhPham7156/Valence/commit/583842b81347ca7360aae77076e95242c89f3e14))
-* add personal finance manager design system ([4b4c3d6](https://github.com/KhanhPham7156/Valence/commit/4b4c3d68169476922d1592579a14187b2c50a6e7))
-* add SePay bank integration plan and skill configuration ([6cd0918](https://github.com/KhanhPham7156/Valence/commit/6cd0918eaee9be943c00ed3a3fa3af028a78baaf))
-* add ui-ux-pro-max agent skill ([920cc26](https://github.com/KhanhPham7156/Valence/commit/920cc2657a2d2e0fe82620b392208ac230039639))
-* adding swagger for api testing ([f86a4a5](https://github.com/KhanhPham7156/Valence/commit/f86a4a55ec90e76ccc84900c8ba670481df35113))
-* **admin:** implement Admin Console for Users, Accounts, and Default Categories ([7e10db7](https://github.com/KhanhPham7156/Valence/commit/7e10db7a84b6aca88d94a1dc02a38e1515b3c586))
-* **analytics:** add balance history endpoint ([d5cae17](https://github.com/KhanhPham7156/Valence/commit/d5cae1744f17ffa210825b2bb469100a97e2a751))
-* **analytics:** add balance history endpoint ([41629cd](https://github.com/KhanhPham7156/Valence/commit/41629cd76a4d885138ea2329b35c7ee962dc7e04))
-* **analytics:** implement GET /api/v1/analytics/categories endpoint ([01d4b55](https://github.com/KhanhPham7156/Valence/commit/01d4b55c82c8a61aaff47f43e92e92134a080692))
-* **analytics:** implement GET /api/v1/analytics/categories endpoint ([4858cf2](https://github.com/KhanhPham7156/Valence/commit/4858cf29df4a58fb871d922b98b559c975be1e35))
-* **analytics:** implement GET /api/v1/analytics/summary endpoint ([de4c5bc](https://github.com/KhanhPham7156/Valence/commit/de4c5bc40c3586e17d76cd078b30d388bfa9bd0f))
-* **analytics:** implement GET /api/v1/analytics/summary endpoint ([be35697](https://github.com/KhanhPham7156/Valence/commit/be356972fdb2472f5e8bec6085fbeb866aa77622))
-* **analytics:** implement top-categories and comparison endpoints ([6cfebd4](https://github.com/KhanhPham7156/Valence/commit/6cfebd415ee1740f5f8dfe72186df3112cc5c77f))
-* **analytics:** implement top-categories and comparison endpoints ([8f063f8](https://github.com/KhanhPham7156/Valence/commit/8f063f839647b39f0aa395f5c86e3d2108928af6))
-* auto update account balance when transactions occur ([b12c508](https://github.com/KhanhPham7156/Valence/commit/b12c5082f6ed023764c0aaec740cfa3b85ad942e))
-* **backend:** add bank account mappings, balance reconciliation, and SePay API v2 sync ([44df89b](https://github.com/KhanhPham7156/Valence/commit/44df89bdec4c7f731dc2912a1db71c34c59a2f50))
-* **backend:** add SePay config, bank mapping schema, and exceptions ([638f44c](https://github.com/KhanhPham7156/Valence/commit/638f44c8c36a2c09b62ff4d51eda4a6392a7d7fd))
-* **backend:** add SePay webhook controller and transaction ingestion ([338b4f7](https://github.com/KhanhPham7156/Valence/commit/338b4f7331fe2718e24d4b478a42a8cddde46481))
-* **backend:** add validated avatar file upload, delete, and public serving endpoints ([ef30cfc](https://github.com/KhanhPham7156/Valence/commit/ef30cfc02de2fb5742ee298ee4e9accc2a26358a))
-* **budgets:** implement Budgets & Alerts page, cards, banner, and modal ([1fc673d](https://github.com/KhanhPham7156/Valence/commit/1fc673d87bd34e43d297c5fd70428e40ab77fba7))
-* **budgets:** implement DELETE /api/v1/budgets/{id} endpoint ([3b7fb0d](https://github.com/KhanhPham7156/Valence/commit/3b7fb0d7915fc442e648afeef6448f3a732387b4))
-* **budgets:** implement DELETE /api/v1/budgets/{id} endpoint ([8fd8a7c](https://github.com/KhanhPham7156/Valence/commit/8fd8a7cc0229447a8ba3fe565fe738bc3669b188))
-* **budgets:** implement GET /api/v1/budgets/{id}/progress endpoint ([65cc377](https://github.com/KhanhPham7156/Valence/commit/65cc377b9a2aeeed414b664a1532072f712c7dc3))
-* **budgets:** implement GET /api/v1/budgets/{id}/progress endpoint ([94cbab6](https://github.com/KhanhPham7156/Valence/commit/94cbab63ffd238c692a959067f8e6f3877a3399f))
-* **budgets:** implement GET /api/v1/budgets/alerts endpoint ([e8c605f](https://github.com/KhanhPham7156/Valence/commit/e8c605fc2139288700ffb085f6450d8941910368))
-* **budgets:** implement GET /api/v1/budgets/alerts endpoint ([ae65ccc](https://github.com/KhanhPham7156/Valence/commit/ae65ccc69b36ca0ec1c17050f4a76bb996f75818))
-* **budgets:** implement POST /api/v1/budgets endpoint ([3c0d762](https://github.com/KhanhPham7156/Valence/commit/3c0d76210f088ba2ebac9c574d6c49aff30b506d))
-* **budgets:** implement POST /api/v1/budgets endpoint ([b25c64c](https://github.com/KhanhPham7156/Valence/commit/b25c64c501a47a2c382150355d89f08f8489ae8d))
-* **budgets:** implement PUT /api/v1/budgets/{id} endpoint ([2864020](https://github.com/KhanhPham7156/Valence/commit/28640200a6d390b71328bca3f0db13094550419c))
-* **budgets:** implement PUT /api/v1/budgets/{id} endpoint ([022d106](https://github.com/KhanhPham7156/Valence/commit/022d1069d60e10b4ff0a14060d561bd4aa4f3fe0))
-* **categories:** allow users to delete/hide default categories for their own account ([ee9444c](https://github.com/KhanhPham7156/Valence/commit/ee9444c8e53ec56f4c7ec0f43900c8fda0915db0))
-* create category and sub-category feature ([697ce00](https://github.com/KhanhPham7156/Valence/commit/697ce00b4109addfb509f2f8892031e71d434b43))
-* create category and sub-category feature ([c62671c](https://github.com/KhanhPham7156/Valence/commit/c62671cf3515f644c82fad04f84fc2f9a8a00720))
-* create transactions feature ([0bb5143](https://github.com/KhanhPham7156/Valence/commit/0bb514314923c33732fa8c775bb93b49b2d04748))
-* create transactions feature ([fb14f6c](https://github.com/KhanhPham7156/Valence/commit/fb14f6cca196c190836f95dc7e3773da80a8e660))
-* **dashboard:** implement Dashboard and full 5-endpoint analytics ([15452a5](https://github.com/KhanhPham7156/Valence/commit/15452a558ae8ca74d9832d7314c333aa00a5c24e))
-* **dashboard:** implement Dashboard and full 5-endpoint analytics ([648f20f](https://github.com/KhanhPham7156/Valence/commit/648f20fb194a56d908c9954d9ff5363d029bdc61))
-* default categories management for admin ([7a89c06](https://github.com/KhanhPham7156/Valence/commit/7a89c063b822de44ff7e0e5dbcb34b9c38f7a987))
-* default categories management for admin ([f07d64b](https://github.com/KhanhPham7156/Valence/commit/f07d64b3ef40adfcd1fad94f3389a35686aba754))
-* delete category feature ([d007c99](https://github.com/KhanhPham7156/Valence/commit/d007c99a50b7227b14fb9ad9e9f6b363e0857039))
-* delete category feature ([386862e](https://github.com/KhanhPham7156/Valence/commit/386862e5fac59652210e58374b595a20665b03a0))
-* **frontend:** add avatar file upload and Vietnamese i18n synced with profile ([b8acc44](https://github.com/KhanhPham7156/Valence/commit/b8acc4454c56fce6264acd49909f2f94bb95eb49))
-* **frontend:** add design tokens, typography, and theme store ([2eb4cfb](https://github.com/KhanhPham7156/Valence/commit/2eb4cfb2a7239bab6aebaa04a4510e230d271162))
-* **frontend:** add design tokens, typography, and theme store ([c19dc43](https://github.com/KhanhPham7156/Valence/commit/c19dc43e0448adf247e44cba7aeb01dc6a079926))
-* **frontend:** add SePay bank sync mappings, reconciliation, and sync UI ([f98fa02](https://github.com/KhanhPham7156/Valence/commit/f98fa02df0958200fa20d5008e749e0d044f80c9))
-* **frontend:** add shared accessible UI primitives and toast store ([3a214a7](https://github.com/KhanhPham7156/Valence/commit/3a214a73cd10e7c9ad38eb5f904b4ec2493d6e51))
-* **frontend:** add shared accessible UI primitives and toast store ([3b7d4a3](https://github.com/KhanhPham7156/Valence/commit/3b7d4a3b335719321807cc64787302fc5329f3aa))
-* **frontend:** implement domain types, decimal money helpers, and ty… ([c414e0b](https://github.com/KhanhPham7156/Valence/commit/c414e0bee398d88b15c6c68a8030e20d56094914))
-* **frontend:** implement domain types, decimal money helpers, and typed API clients ([6384ae8](https://github.com/KhanhPham7156/Valence/commit/6384ae8b4e9a8aeffc1add8b5fbc53f37c355c3e))
-* **frontend:** merge SePay linking into bank account modal and remove webhook banner ([fb66298](https://github.com/KhanhPham7156/Valence/commit/fb66298976855587c816c9a296fd4bf5889814d3))
-* **frontend:** upgrade app shell, add AdminRoute, and wire auth pages ([3919652](https://github.com/KhanhPham7156/Valence/commit/3919652c47c77d89fa82e2a4d3c35cf81c1c9ce9))
-* **frontend:** upgrade app shell, add AdminRoute, and wire auth pages ([eec5e85](https://github.com/KhanhPham7156/Valence/commit/eec5e85296d875748e270e8205f437bb6e909d5c))
-* implement basic function for repository ([a64ca48](https://github.com/KhanhPham7156/Valence/commit/a64ca484719c501c6eb6a8a7e0d4d18be4bf02a7))
-* implement category update feature ([f0b77e0](https://github.com/KhanhPham7156/Valence/commit/f0b77e01ab5254edef0132bb1b9d0e9624de39ed))
-* implement entity ([dd9eb74](https://github.com/KhanhPham7156/Valence/commit/dd9eb740a6152006113218da6ad340dc03139c8e))
-* implement feature to view active sessions ([55ce254](https://github.com/KhanhPham7156/Valence/commit/55ce254f86e14499a0b1be628fa10f696efc7646))
-* implement GET /api/v1/budgets active budgets with period calcul… ([ffd0af3](https://github.com/KhanhPham7156/Valence/commit/ffd0af3dc870afe99f83ffd9660fdc83f9d6606b))
-* implement GET /api/v1/budgets active budgets with period calculation ([c38b6e0](https://github.com/KhanhPham7156/Valence/commit/c38b6e064f0fe64c0877c978f9715c32442c1c1d))
-* implement get transaction details ([c16e293](https://github.com/KhanhPham7156/Valence/commit/c16e2932d6a3d795f8ed3a001b92675d9fd02250))
-* implement get transaction details ([0761af5](https://github.com/KhanhPham7156/Valence/commit/0761af50285eee081755f39fe03d539123edba52))
-* implement jwt authorization ([aa1c537](https://github.com/KhanhPham7156/Valence/commit/aa1c537dabe30531e4bccddfe874697c6ce11d0a))
-* implement rate limiting for all request ([a818776](https://github.com/KhanhPham7156/Valence/commit/a81877609f89ec53fdd74405948edc9f415a62a3))
-* implement user management, soft delete ([e3b01ec](https://github.com/KhanhPham7156/Valence/commit/e3b01ec4fe926572ee9ed017b26128974e55e1ac))
-* implement view account detail ([29d0ace](https://github.com/KhanhPham7156/Valence/commit/29d0ace20741d42b96c124ea55270b70245831af))
-* **mobile:** add auth flow, route guards, and login/register screens ([82d511a](https://github.com/KhanhPham7156/Valence/commit/82d511a4bfadd0640e1a403a9e72bb2c036adae7))
-* **mobile:** add auth flow, route guards, and login/register screens ([1fc51b2](https://github.com/KhanhPham7156/Valence/commit/1fc51b277aaf093a894cbdff08d59730b20619e0))
-* **mobile:** add avatar photo picker upload and Vietnamese i18n synced with profile ([4bc3244](https://github.com/KhanhPham7156/Valence/commit/4bc3244422ee24798b06a8d5cf2c477126c338f0))
-* **mobile:** add core dependencies, design tokens, theme store, and … ([7f5d0cd](https://github.com/KhanhPham7156/Valence/commit/7f5d0cd5ab4159d03487893034520e217aae5ec8))
-* **mobile:** add core dependencies, design tokens, theme store, and tab icons ([515aec9](https://github.com/KhanhPham7156/Valence/commit/515aec9d88875f9ce50ec8934ae82959146afb02))
-* **mobile:** add Expo React Native scaffold and development plan ([524410a](https://github.com/KhanhPham7156/Valence/commit/524410a132b5e895a3fc92ee0d15d1e11dd4ca95))
-* **mobile:** add non-blocking in-app OTA update prompt ([e8582a8](https://github.com/KhanhPham7156/Valence/commit/e8582a8288f27052f9010ba7b5a8c3cb05cffb8c))
-* **mobile:** add secure storage, decimal money helpers, api client, … ([baa7705](https://github.com/KhanhPham7156/Valence/commit/baa7705c6fb5c4e48b79935eb434c905934275d6))
-* **mobile:** add secure storage, decimal money helpers, api client, and domain types ([36d851d](https://github.com/KhanhPham7156/Valence/commit/36d851d2867a1a014359e1c75565fb389934af95))
-* **mobile:** add SePay bank sync mappings, reconciliation, and sync UI ([1cf2076](https://github.com/KhanhPham7156/Valence/commit/1cf2076ea6667d64b7d4485d28563ef7476912cf))
-* **mobile:** add shared UI primitives, toast store, and app providers ([058305e](https://github.com/KhanhPham7156/Valence/commit/058305ea6a85fe9e66e6e8b0d18e5683e3b56358))
-* **mobile:** add Valence app icons and animated launch splash ([ca33a9f](https://github.com/KhanhPham7156/Valence/commit/ca33a9f27a7e0b88348faaa0b7a2499013dd0355))
-* **mobile:** configure Expo EAS Update OTA pipeline ([66f97b2](https://github.com/KhanhPham7156/Valence/commit/66f97b2f8214359d3d442e78bf3129485774f408))
-* **mobile:** implement accounts and categories management ([a58205e](https://github.com/KhanhPham7156/Valence/commit/a58205e083f0b95c13da8a5ec7a2e4d387f15b44))
-* **mobile:** implement budgets, progress tracking, and alerts ([025f2c3](https://github.com/KhanhPham7156/Valence/commit/025f2c3100f091cd1a0fd6215236dbee7cc06c35))
-* **mobile:** implement dashboard overview and analytics ([f0f1afe](https://github.com/KhanhPham7156/Valence/commit/f0f1afeb7d92900aebfdf1dfcfa48ebfc981ae5a))
-* **mobile:** implement dashboard overview and analytics ([cf96815](https://github.com/KhanhPham7156/Valence/commit/cf9681501cb921bb943535a1227f94bfd2cab4d0))
-* **mobile:** implement recurring transactions management ([155fc2f](https://github.com/KhanhPham7156/Valence/commit/155fc2f5cef5dce320f12d34a599f73731cfc6e9))
-* **mobile:** implement settings hub, profile, security, and active sessions ([a6af750](https://github.com/KhanhPham7156/Valence/commit/a6af750d6ece01af625c3f4e5d2b163e39343781))
-* **mobile:** implement transactions ledger, filters, and quick entry ([9d2797a](https://github.com/KhanhPham7156/Valence/commit/9d2797a2adbb9e4aaa7b73a67f49570fd9c3338d))
-* **mobile:** install expo-updates and configure EAS channels ([ad90b19](https://github.com/KhanhPham7156/Valence/commit/ad90b199246e006f78bd533ab8010fa3d63a8c3c))
-* **mobile:** move Add Transaction to center tab bar, move Settings to header avatar, and fix -0 currency formatting ([30c9bd9](https://github.com/KhanhPham7156/Valence/commit/30c9bd915950dbb05edd41f50df5bd62b3b10253))
-* partial account update ([28f0139](https://github.com/KhanhPham7156/Valence/commit/28f0139dd872f6fd63ea91c22f440d9d583346b1))
-* profile update feature ([e8d1da2](https://github.com/KhanhPham7156/Valence/commit/e8d1da20aafb79082746ae29f5d37d43c245a4ae))
-* **recurring-transactions:** add DELETE /api/v1/recurring-transactions/{id} endpoint ([bd9d838](https://github.com/KhanhPham7156/Valence/commit/bd9d8388618f4e46fee94fe81e13632021e66c2f))
-* **recurring-transactions:** add GET /api/v1/recurring-transactions endpoint ([6cc2d4a](https://github.com/KhanhPham7156/Valence/commit/6cc2d4af07c7cc4df1b56550f08261a9e56f27db))
-* **recurring-transactions:** add POST /api/v1/recurring-transactions endpoint ([32edf2b](https://github.com/KhanhPham7156/Valence/commit/32edf2b79560df8033474264e06d620cd09744e5))
-* **recurring-transactions:** add PUT /api/v1/recurring-transactions/{id} endpoint ([ff6fa7d](https://github.com/KhanhPham7156/Valence/commit/ff6fa7d1c5511b2f1979aa544f69d5ad006095ac))
-* **settings:** implement User Profile, Change Password, and Active Sessions management ([26b4a13](https://github.com/KhanhPham7156/Valence/commit/26b4a1383b98542b24e98c16e9e8e60d6eda5faf))
-* show user information ([c486197](https://github.com/KhanhPham7156/Valence/commit/c4861974dbd0f807c53500a6ecbea61568a96857))
-* soft delete account for user and restore account for admin ([0518fa8](https://github.com/KhanhPham7156/Valence/commit/0518fa88f444665d4705a317f77555622dc02905))
-* **transactions:** implement filtered and paginated GET /api/v1/transactions ([bcdf84c](https://github.com/KhanhPham7156/Valence/commit/bcdf84c3a921308eb3edf865888556fd3dd1605d))
-* **transactions:** implement PUT update and DELETE soft-delete endpo… ([b857add](https://github.com/KhanhPham7156/Valence/commit/b857add2f7abfac263fa290d1ea3da38cebaff79))
-* **transactions:** implement PUT update and DELETE soft-delete endpoints ([4b4742c](https://github.com/KhanhPham7156/Valence/commit/4b4742cb45f3c540268ce28222114f54208deea6))
-* **transactions:** implement Transactions Ledger with filters, respo… ([58756d8](https://github.com/KhanhPham7156/Valence/commit/58756d880308d3f06a7711df74627b5b02e69f16))
-* **transactions:** implement Transactions Ledger with filters, responsive table, modal, and CSV export ([30bdd05](https://github.com/KhanhPham7156/Valence/commit/30bdd05b51116bf902127a77f6d749f3c7742db5))
-* **ui:** add Valence brand logo mark and favicon ([c00ba3b](https://github.com/KhanhPham7156/Valence/commit/c00ba3b764fa11d5989fac81f0c63cac042e8c28))
-* view categories feature ([ef1fadd](https://github.com/KhanhPham7156/Valence/commit/ef1fadd7bc6f65afd19f1f873312dcd6bd7e97ec))
-* view categories feature ([5b80948](https://github.com/KhanhPham7156/Valence/commit/5b809489864b78f1557c88a7cb0f6611fc0a35b0))
+#### Backend & API
+- **Authentication & Security:** JWT auth, active session viewing and revocation, rate limiting, and CORS configuration (including Expo web `localhost:8081`).
+- **Core Finance Modules:**
+  - **Accounts:** Full account CRUD with soft delete (admin restore) and automatic balance updates on transactions.
+  - **Transactions & Recurring Transactions:** Filtered/paginated ledger, detail view, update/soft-delete, and full recurring transaction management.
+  - **Categories:** Categories & sub-categories CRUD, admin default category management, and per-user hiding/deleting of default categories.
+  - **Budgets & Alerts:** Budget CRUD with period calculation, progress tracking, and alerts.
+  - **Analytics:** Summary, category breakdown, top categories, period comparison, and balance history endpoints.
+- **Profile & Avatars:** Profile updates, validated avatar upload/delete/public serving endpoints, and Swagger/OpenAPI docs.
 
+#### SePay Bank Integration
+- Added SePay webhook ingestion, bank account mappings, balance reconciliation, and SePay API v2 sync.
+- Unified SePay bank linking cards and modals across web and mobile.
+
+#### Web Frontend
+- Valence brand identity (logo, favicon, design tokens, theme store), shared accessible UI primitives, toast notifications, and `decimal.js` money helpers.
+- Complete pages for **Dashboard** (5-endpoint analytics), **Transactions** (filters, modal, CSV export), **Accounts & Categories**, **Budgets & Alerts**, **Settings** (profile, avatar upload, password, active sessions), and **Admin Console** (users, accounts, default categories).
+- Added **Vietnamese i18n** synced with user profile settings.
+
+#### Mobile App (Expo / React Native)
+- Full mobile app parity: auth flow, Dashboard & analytics, Transactions ledger & quick entry (center tab bar), Accounts & Categories, Budgets & Alerts, Recurring Transactions, Settings (header avatar entry, photo picker avatar upload, security, active sessions), and SePay sync UI.
+- Added Valence app icons, animated launch splash, Vietnamese i18n, and Expo EAS Update OTA pipeline with non-blocking in-app update prompts.
 
 ### Bug Fixes
+- **SePay:** Fixed SePay v2 active flag parsing and JSON parse error logging.
+- **Deploy:** Passed SePay environment variables into the app container and targeted the `valence` Cloudflare Worker for frontend deployment.
+- **Mobile:** Fixed `-0` currency formatting edge case.
+- **Backend:** Allowed Expo web origin (`localhost:8081`) in CORS config.
 
-* **backend:** allow Expo web origin localhost:8081 in CORS config ([a06bd87](https://github.com/KhanhPham7156/Valence/commit/a06bd8763ab6c75a1551bdec76aa38b4de130a99))
-* **ci:** scan linux/arm64 image in Trivy and upgrade codeql-action to v4 ([de2b535](https://github.com/KhanhPham7156/Valence/commit/de2b5357519c654927a024e9c8a96d8b10f4524b))
-* **ci:** scan only new commits in Gitleaks on push ([9b53b97](https://github.com/KhanhPham7156/Valence/commit/9b53b9782f3e5cffeb52b779198db2088a76027d))
-* **ci:** use trivy-action v0.36.0 and group dependabot updates ([1523b0a](https://github.com/KhanhPham7156/Valence/commit/1523b0a1fcea36e9e567825f2f21542bd45cca65))
-* **deploy:** pass SePay environment variables into app container ([973cb56](https://github.com/KhanhPham7156/Valence/commit/973cb567fc44d6adcf06ab2de32c6a9faa1b2125))
-* format of the code ([ca60bb8](https://github.com/KhanhPham7156/Valence/commit/ca60bb8c83f0e4091de80ebf60a798e229948ddc))
-* **frontend:** target valence Cloudflare Worker name for deployment ([8241294](https://github.com/KhanhPham7156/Valence/commit/8241294097114b3d22f832c338930586d4389ac3))
-* **sepay:** parse v2 active flags and log JSON parse errors ([715bbb0](https://github.com/KhanhPham7156/Valence/commit/715bbb07c3eecb8fbff9e843606ffd446792d9f8))
-
-
-### Performance Improvements
-
-* **backend:** optimize cold-start latency, caching, indexes, and ARM64 Docker config ([544ba1f](https://github.com/KhanhPham7156/Valence/commit/544ba1f60799715dfb56789d6b9c629d6e188dde))
-* **frontend:** prefetch route chunks, tune query staleTime, and redirect login to dashboard ([71da218](https://github.com/KhanhPham7156/Valence/commit/71da2182d72fdf9d008f601dfa40aa28c328a28b))
+### Performance & CI/CD
+- **Backend:** Optimized cold-start latency, caching, database indexes, and ARM64 Docker configuration.
+- **Frontend:** Prefetched route chunks, tuned query `staleTime`, and redirected login directly to the dashboard.
+- **CI/CD & Security:** Upgraded pipeline with GHCR, auto-rollback, Flyway, Actuator, Gitleaks (new-commit push scanning), Trivy v0.36.0 (`linux/arm64` scan), CodeQL v4, and grouped Dependabot updates.
