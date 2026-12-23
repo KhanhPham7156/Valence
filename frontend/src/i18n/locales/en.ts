@@ -888,6 +888,151 @@ export const en = {
   'admin.iconHint': 'Lucide icon identifier (max 50 chars).',
   'admin.colorHexLabel': 'Color Hex (optional)',
   'admin.colorHexHint': 'Optional 3- or 6-digit hex color.',
+  'admin.tabAuditLogs': 'Audit Logs',
+  'admin.unlock': 'Unlock',
+  'admin.cannotUnlockSelf': 'Cannot unlock your own signed-in admin account',
+  'admin.unlockUserTitle': 'Unlock user "{{username}}"?',
+  'admin.unlockUserBtn': 'Unlock User',
+  'admin.unlockUserDesc':
+    'Unlocking {{username}} resets failed login attempts and clears any temporary account lockout immediately.',
+  'admin.userUnlockedToast': 'User "{{username}}" has been unlocked.',
+  'admin.auditFilterUserId': 'Filter by User ID',
+  'admin.auditFilterEventType': 'Event Type',
+  'admin.allEventTypes': 'All event types',
+  'admin.auditLogsErrorTitle': 'Unable to load security audit logs',
+  'admin.auditLogsErrorDesc':
+    'An error occurred while fetching security audit logs.',
+  'admin.auditLogsEmptyTitle': 'No audit logs found',
+  'admin.auditLogsEmptyDesc':
+    'No security audit events match the current filter.',
+  'admin.auditTimestampCol': 'Timestamp',
+  'admin.auditEventCol': 'Event',
+  'admin.auditTargetUserCol': 'Target User',
+  'admin.auditActorCol': 'Actor',
+  'admin.auditIpCol': 'IP Address',
+  'admin.auditDetailsCol': 'Details',
+
+  // Navigation & Common additions
+  'nav.recurring': 'Recurring',
+  'common.none': 'None',
+
+  // Auth Verification & Password Reset
+  'auth.email': 'Email address',
+  'auth.forgotPasswordLink': 'Forgot password?',
+  'auth.verifyEmailLink': 'Verify email',
+  'auth.forgotPasswordTitle': 'Forgot your password?',
+  'auth.forgotPasswordSubtitle':
+    'Enter your email address and we will send you a password reset link.',
+  'auth.sendResetLink': 'Send reset link',
+  'auth.sendingResetLink': 'Sending reset link...',
+  'auth.forgotPasswordSentDefault':
+    'If an account exists for that email, a password reset link has been sent.',
+  'auth.forgotPasswordError':
+    'Unable to request a password reset. Please try again.',
+  'auth.haveResetTokenLink': 'I already have a reset token',
+  'auth.tryAnotherEmail': 'Try another email',
+  'auth.backToLogin': 'Back to sign in',
+  'auth.resetPasswordTitle': 'Reset your password',
+  'auth.resetPasswordSubtitle':
+    'Enter your reset token and choose a new password.',
+  'auth.resetTokenLabel': 'Reset token',
+  'auth.resetTokenPlaceholder': 'Paste the token from your email',
+  'auth.newPasswordLabel': 'New password',
+  'auth.newPasswordPlaceholder': 'At least 6 characters',
+  'auth.resetPasswordSubmit': 'Reset password',
+  'auth.resettingPassword': 'Resetting password...',
+  'auth.resetPasswordSuccess':
+    'Password has been reset successfully. You can now sign in.',
+  'auth.resetPasswordError':
+    'Unable to reset password. The token may be invalid or expired.',
+  'auth.requestNewLink': 'Request a new link',
+  'auth.verifyEmailTitle': 'Verify your email',
+  'auth.verifyEmailSubtitle':
+    'Confirm your email address using the verification link or token.',
+  'auth.verifyingEmail': 'Verifying your email address...',
+  'auth.verifyEmailSuccess': 'Your email address has been verified.',
+  'auth.verifyEmailError':
+    'Verification failed. The token may be invalid or expired.',
+  'auth.continueToLogin': 'Continue to sign in',
+  'auth.verificationTokenLabel': 'Verification token',
+  'auth.verificationTokenPlaceholder': 'Paste the token from your email',
+  'auth.verifyEmailSubmit': 'Verify email',
+  'auth.resendVerificationTitle': 'Need a new verification link?',
+  'auth.resendVerificationSubtitle':
+    'Enter your account email and we will send a fresh verification link.',
+  'auth.resendVerificationSubmit': 'Resend verification email',
+  'auth.resendVerificationSent':
+    'If an unverified account exists for that email, a verification link has been sent.',
+  'auth.resendVerificationError':
+    'Unable to resend verification email. Please try again.',
+  'settings.emailUnverifiedBannerTitle': 'Your email is not verified',
+  'settings.emailUnverifiedBannerDesc':
+    'Verify your email address to secure your account and enable password recovery.',
+
+  // Recurring Transactions
+  'recurring.title': 'Recurring Transactions',
+  'recurring.subtitle':
+    'Automate scheduled bills, subscriptions, and regular income.',
+  'recurring.newSchedule': 'New Schedule',
+  'recurring.activeCountLabel': 'Active schedules',
+  'recurring.pausedCountLabel': 'Paused schedules',
+  'recurring.nextDueLabel': 'Next scheduled run',
+  'recurring.searchLabel': 'Search schedules',
+  'recurring.searchPlaceholder':
+    'Search by merchant, category, account, or note...',
+  'recurring.filterAll': 'All schedules ({{count}})',
+  'recurring.filterActive': 'Active ({{count}})',
+  'recurring.filterPaused': 'Paused ({{count}})',
+  'recurring.loadErrorTitle': 'Unable to load recurring schedules',
+  'recurring.loadErrorDesc':
+    'An error occurred while fetching your recurring transactions.',
+  'recurring.emptyTitle': 'No recurring schedules yet',
+  'recurring.emptyDesc':
+    'Create a recurring schedule to automatically record regular bills or income.',
+  'recurring.noMatchTitle': 'No schedules match your filters',
+  'recurring.noMatchDesc':
+    'Try clearing your search query or changing the status filter.',
+  'recurring.scheduleCol': 'Schedule',
+  'recurring.accountCol': 'Account',
+  'recurring.nextRunCol': 'Next Run',
+  'recurring.paused': 'Paused',
+  'recurring.pauseAction': 'Pause',
+  'recurring.resumeAction': 'Resume',
+  'recurring.freqDaily': 'Daily',
+  'recurring.freqWeekly': 'Weekly',
+  'recurring.freqMonthly': 'Monthly',
+  'recurring.freqYearly': 'Yearly',
+  'recurring.createTitle': 'Create Recurring Schedule',
+  'recurring.createSubtitle':
+    'Set up an automatically recurring income or expense transaction.',
+  'recurring.editTitle': 'Edit Recurring Schedule',
+  'recurring.editSubtitle':
+    'Update the amount, frequency, or next execution date for this schedule.',
+  'recurring.createBtn': 'Create Schedule',
+  'recurring.accountLabel': 'Account',
+  'recurring.categoryLabel': 'Category',
+  'recurring.amountLabel': 'Amount',
+  'recurring.frequencyLabel': 'Frequency',
+  'recurring.startDateLabel': 'Start Date',
+  'recurring.endDateLabel': 'End Date (optional)',
+  'recurring.nextExecutionDateLabel': 'Next Execution Date',
+  'recurring.merchantLabel': 'Merchant (optional)',
+  'recurring.merchantPlaceholder': 'e.g. Netflix, Landlord',
+  'recurring.locationLabel': 'Location (optional)',
+  'recurring.locationPlaceholder': 'e.g. Online',
+  'recurring.descriptionLabel': 'Description (optional)',
+  'recurring.descriptionPlaceholder': 'Optional note about this schedule',
+  'recurring.isActiveLabel': 'Schedule is active',
+  'recurring.createdToast': 'Recurring schedule created.',
+  'recurring.updatedToast': 'Recurring schedule updated.',
+  'recurring.pausedToast': 'Recurring schedule paused.',
+  'recurring.resumedToast': 'Recurring schedule resumed.',
+  'recurring.deletedToast': 'Recurring schedule deleted.',
+  'recurring.saveError': 'Unable to save recurring schedule.',
+  'recurring.deleteError': 'Unable to delete recurring schedule.',
+  'recurring.deleteConfirmTitle': 'Delete recurring schedule?',
+  'recurring.deleteConfirmDesc':
+    'This stops future automatic transactions for this schedule. Past transactions already recorded will remain intact.',
 } as const;
 
 export type TranslationKey = keyof typeof en;

@@ -8,6 +8,7 @@ import {
   Search,
   ShieldAlert,
   Trash2,
+  Unlock,
   Users,
 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
@@ -38,6 +39,7 @@ import {
 type PendingUserAction =
   | { type: 'disable'; user: AdminUser }
   | { type: 'enable'; user: AdminUser }
+  | { type: 'unlock'; user: AdminUser }
   | { type: 'delete'; user: AdminUser };
 
 function formatDateTime(
@@ -102,13 +104,18 @@ export function AdminUsersTab() {
         await adminApi.disableUser(action.user.id);
       } else if (action.type === 'enable') {
         await adminApi.enableUser(action.user.id);
+      } else if (action.type === 'unlock') {
+        await adminApi.unlockUser(action.user.id);
       } else {
         await adminApi.deleteUser(action.user.id);
       }
       return action;
     },
     onSuccess: async (action) => {
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'users'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] }),
+      ]);
       setPendingAction(null);
       setActionError(null);
       const key =
@@ -116,7 +123,9 @@ export function AdminUsersTab() {
           ? 'admin.userDisabledToast'
           : action.type === 'enable'
             ? 'admin.userEnabledToast'
-            : 'admin.userDeletedToast';
+            : action.type === 'unlock'
+              ? 'admin.userUnlockedToast'
+              : 'admin.userDeletedToast';
       showToast({
         message: t(key, { username: action.user.username }),
         variant: 'success',
@@ -373,6 +382,20 @@ export function AdminUsersTab() {
                             </Button>
                           )}
                           <Button
+                            variant="secondary"
+                            size="sm"
+                            disabled={isSelf}
+                            title={
+                              isSelf ? t('admin.cannotUnlockSelf') : undefined
+                            }
+                            leftIcon={<Unlock className="size-3.5" />}
+                            onClick={() =>
+                              openActionModal({ type: 'unlock', user })
+                            }
+                          >
+                            {t('admin.unlock')}
+                          </Button>
+                          <Button
                             variant="destructive"
                             size="sm"
                             disabled={isSelf}
@@ -478,6 +501,17 @@ export function AdminUsersTab() {
                       </Button>
                     )}
                     <Button
+                      variant="secondary"
+                      size="sm"
+                      className="flex-1"
+                      disabled={isSelf}
+                      title={isSelf ? t('admin.cannotUnlockSelf') : undefined}
+                      leftIcon={<Unlock className="size-3.5" />}
+                      onClick={() => openActionModal({ type: 'unlock', user })}
+                    >
+                      {t('admin.unlock')}
+                    </Button>
+                    <Button
                       variant="destructive"
                       size="sm"
                       className="flex-1"
@@ -508,9 +542,11 @@ export function AdminUsersTab() {
             ? t('admin.disableUserTitle', { username: pendingAction.user.username })
             : pendingAction?.type === 'enable'
               ? t('admin.enableUserTitle', { username: pendingAction.user.username })
-              : pendingAction
-                ? t('admin.deleteUserTitle', { username: pendingAction.user.username })
-                : t('admin.confirmAction')
+              : pendingAction?.type === 'unlock'
+                ? t('admin.unlockUserTitle', { username: pendingAction.user.username })
+                : pendingAction
+                  ? t('admin.deleteUserTitle', { username: pendingAction.user.username })
+                  : t('admin.confirmAction')
         }
         description={
           pendingAction
@@ -529,7 +565,10 @@ export function AdminUsersTab() {
               </Button>
               <Button
                 variant={
-                  pendingAction.type === 'enable' ? 'primary' : 'destructive'
+                  pendingAction.type === 'enable' ||
+                  pendingAction.type === 'unlock'
+                    ? 'primary'
+                    : 'destructive'
                 }
                 loading={userMutation.isPending}
                 onClick={() => userMutation.mutate(pendingAction)}
@@ -538,7 +577,9 @@ export function AdminUsersTab() {
                   ? t('admin.disableUserBtn')
                   : pendingAction.type === 'enable'
                     ? t('admin.enableUserBtn')
-                    : t('admin.deleteUserBtn')}
+                    : pendingAction.type === 'unlock'
+                      ? t('admin.unlockUserBtn')
+                      : t('admin.deleteUserBtn')}
               </Button>
             </>
           )
@@ -564,6 +605,12 @@ export function AdminUsersTab() {
             {pendingAction.type === 'enable' && (
               <p className="text-muted-foreground">
                 {t('admin.enableUserDesc', { username: pendingAction.user.username })}
+              </p>
+            )}
+
+            {pendingAction.type === 'unlock' && (
+              <p className="text-muted-foreground">
+                {t('admin.unlockUserDesc', { username: pendingAction.user.username })}
               </p>
             )}
 

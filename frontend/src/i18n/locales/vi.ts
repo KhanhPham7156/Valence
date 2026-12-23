@@ -885,4 +885,149 @@ export const vi: Record<TranslationKey, string> = {
   'admin.iconHint': 'Mã biểu tượng Lucide (tối đa 50 ký tự).',
   'admin.colorHexLabel': 'Mã màu Hex (tùy chọn)',
   'admin.colorHexHint': 'Mã màu hex 3 hoặc 6 ký tự (tùy chọn).',
+  'admin.tabAuditLogs': 'Nhật ký bảo mật',
+  'admin.unlock': 'Mở khóa',
+  'admin.cannotUnlockSelf':
+    'Không thể tự mở khóa tài khoản quản trị đang đăng nhập',
+  'admin.unlockUserTitle': 'Mở khóa người dùng "{{username}}"?',
+  'admin.unlockUserBtn': 'Mở khóa người dùng',
+  'admin.unlockUserDesc':
+    'Mở khóa {{username}} sẽ đặt lại số lần đăng nhập sai và xóa trạng thái khóa tạm thời ngay lập tức.',
+  'admin.userUnlockedToast': 'Đã mở khóa người dùng "{{username}}".',
+  'admin.auditFilterUserId': 'Lọc theo ID người dùng',
+  'admin.auditFilterEventType': 'Loại sự kiện',
+  'admin.allEventTypes': 'Tất cả loại sự kiện',
+  'admin.auditLogsErrorTitle': 'Không thể tải nhật ký bảo mật',
+  'admin.auditLogsErrorDesc': 'Đã xảy ra lỗi khi tải nhật ký bảo mật.',
+  'admin.auditLogsEmptyTitle': 'Không có nhật ký bảo mật nào',
+  'admin.auditLogsEmptyDesc':
+    'Không có sự kiện bảo mật nào khớp bộ lọc hiện tại.',
+  'admin.auditTimestampCol': 'Thời gian',
+  'admin.auditEventCol': 'Sự kiện',
+  'admin.auditTargetUserCol': 'Người dùng',
+  'admin.auditActorCol': 'Người thực hiện',
+  'admin.auditIpCol': 'Địa chỉ IP',
+  'admin.auditDetailsCol': 'Chi tiết',
+
+  // Navigation & Common additions
+  'nav.recurring': 'Định kỳ',
+  'common.none': 'Không có',
+
+  // Auth Verification & Password Reset
+  'auth.email': 'Địa chỉ email',
+  'auth.forgotPasswordLink': 'Quên mật khẩu?',
+  'auth.verifyEmailLink': 'Xác minh email',
+  'auth.forgotPasswordTitle': 'Quên mật khẩu?',
+  'auth.forgotPasswordSubtitle':
+    'Nhập địa chỉ email của bạn để nhận liên kết đặt lại mật khẩu.',
+  'auth.sendResetLink': 'Gửi liên kết đặt lại',
+  'auth.sendingResetLink': 'Đang gửi liên kết...',
+  'auth.forgotPasswordSentDefault':
+    'Nếu tài khoản tồn tại với email này, liên kết đặt lại mật khẩu đã được gửi.',
+  'auth.forgotPasswordError':
+    'Không thể gửi yêu cầu đặt lại mật khẩu. Vui lòng thử lại.',
+  'auth.haveResetTokenLink': 'Tôi đã có mã đặt lại',
+  'auth.tryAnotherEmail': 'Thử email khác',
+  'auth.backToLogin': 'Quay lại đăng nhập',
+  'auth.resetPasswordTitle': 'Đặt lại mật khẩu',
+  'auth.resetPasswordSubtitle':
+    'Nhập mã đặt lại mật khẩu và tạo mật khẩu mới.',
+  'auth.resetTokenLabel': 'Mã đặt lại mật khẩu',
+  'auth.resetTokenPlaceholder': 'Dán mã từ email của bạn',
+  'auth.newPasswordLabel': 'Mật khẩu mới',
+  'auth.newPasswordPlaceholder': 'Tối thiểu 6 ký tự',
+  'auth.resetPasswordSubmit': 'Đặt lại mật khẩu',
+  'auth.resettingPassword': 'Đang đặt lại mật khẩu...',
+  'auth.resetPasswordSuccess':
+    'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập ngay bây giờ.',
+  'auth.resetPasswordError':
+    'Không thể đặt lại mật khẩu. Mã có thể không hợp lệ hoặc đã hết hạn.',
+  'auth.requestNewLink': 'Yêu cầu liên kết mới',
+  'auth.verifyEmailTitle': 'Xác minh email',
+  'auth.verifyEmailSubtitle':
+    'Xác nhận địa chỉ email của bạn bằng liên kết hoặc mã xác minh.',
+  'auth.verifyingEmail': 'Đang xác minh địa chỉ email...',
+  'auth.verifyEmailSuccess': 'Địa chỉ email của bạn đã được xác minh.',
+  'auth.verifyEmailError':
+    'Xác minh thất bại. Mã có thể không hợp lệ hoặc đã hết hạn.',
+  'auth.continueToLogin': 'Tiếp tục đăng nhập',
+  'auth.verificationTokenLabel': 'Mã xác minh',
+  'auth.verificationTokenPlaceholder': 'Dán mã từ email của bạn',
+  'auth.verifyEmailSubmit': 'Xác minh email',
+  'auth.resendVerificationTitle': 'Cần liên kết xác minh mới?',
+  'auth.resendVerificationSubtitle':
+    'Nhập email tài khoản để nhận lại liên kết xác minh.',
+  'auth.resendVerificationSubmit': 'Gửi lại email xác minh',
+  'auth.resendVerificationSent':
+    'Nếu tồn tại tài khoản chưa xác minh cho email này, liên kết xác minh đã được gửi.',
+  'auth.resendVerificationError':
+    'Không thể gửi lại email xác minh. Vui lòng thử lại.',
+  'settings.emailUnverifiedBannerTitle': 'Email của bạn chưa được xác minh',
+  'settings.emailUnverifiedBannerDesc':
+    'Xác minh địa chỉ email để bảo mật tài khoản và hỗ trợ khôi phục mật khẩu.',
+
+  // Recurring Transactions
+  'recurring.title': 'Giao dịch định kỳ',
+  'recurring.subtitle':
+    'Tự động hóa các hóa đơn định kỳ, gói đăng ký và thu nhập thường xuyên.',
+  'recurring.newSchedule': 'Tạo lịch mới',
+  'recurring.activeCountLabel': 'Lịch đang hoạt động',
+  'recurring.pausedCountLabel': 'Lịch tạm dừng',
+  'recurring.nextDueLabel': 'Lần chạy tiếp theo',
+  'recurring.searchLabel': 'Tìm lịch định kỳ',
+  'recurring.searchPlaceholder':
+    'Tìm theo đơn vị, danh mục, tài khoản hoặc ghi chú...',
+  'recurring.filterAll': 'Tất cả ({{count}})',
+  'recurring.filterActive': 'Đang hoạt động ({{count}})',
+  'recurring.filterPaused': 'Tạm dừng ({{count}})',
+  'recurring.loadErrorTitle': 'Không thể tải giao dịch định kỳ',
+  'recurring.loadErrorDesc':
+    'Đã xảy ra lỗi khi tải danh sách giao dịch định kỳ.',
+  'recurring.emptyTitle': 'Chưa có lịch định kỳ nào',
+  'recurring.emptyDesc':
+    'Tạo lịch định kỳ để tự động ghi nhận hóa đơn hoặc thu nhập thường xuyên.',
+  'recurring.noMatchTitle': 'Không có lịch nào khớp bộ lọc',
+  'recurring.noMatchDesc':
+    'Thử xóa từ khóa tìm kiếm hoặc đổi bộ lọc trạng thái.',
+  'recurring.scheduleCol': 'Lịch định kỳ',
+  'recurring.accountCol': 'Tài khoản',
+  'recurring.nextRunCol': 'Lần chạy tới',
+  'recurring.paused': 'Tạm dừng',
+  'recurring.pauseAction': 'Tạm dừng',
+  'recurring.resumeAction': 'Tiếp tục',
+  'recurring.freqDaily': 'Hàng ngày',
+  'recurring.freqWeekly': 'Hàng tuần',
+  'recurring.freqMonthly': 'Hàng tháng',
+  'recurring.freqYearly': 'Hàng năm',
+  'recurring.createTitle': 'Tạo giao dịch định kỳ',
+  'recurring.createSubtitle':
+    'Thiết lập giao dịch thu nhập hoặc chi tiêu tự động lặp lại.',
+  'recurring.editTitle': 'Sửa giao dịch định kỳ',
+  'recurring.editSubtitle':
+    'Cập nhật số tiền, tần suất hoặc ngày chạy tiếp theo của lịch này.',
+  'recurring.createBtn': 'Tạo lịch',
+  'recurring.accountLabel': 'Tài khoản',
+  'recurring.categoryLabel': 'Danh mục',
+  'recurring.amountLabel': 'Số tiền',
+  'recurring.frequencyLabel': 'Tần suất',
+  'recurring.startDateLabel': 'Ngày bắt đầu',
+  'recurring.endDateLabel': 'Ngày kết thúc (tùy chọn)',
+  'recurring.nextExecutionDateLabel': 'Ngày chạy tiếp theo',
+  'recurring.merchantLabel': 'Đơn vị / Đối tác (tùy chọn)',
+  'recurring.merchantPlaceholder': 'VD: Netflix, Tiền nhà',
+  'recurring.locationLabel': 'Địa điểm (tùy chọn)',
+  'recurring.locationPlaceholder': 'VD: Trực tuyến',
+  'recurring.descriptionLabel': 'Ghi chú (tùy chọn)',
+  'recurring.descriptionPlaceholder': 'Ghi chú thêm cho lịch định kỳ này',
+  'recurring.isActiveLabel': 'Đang kích hoạt lịch này',
+  'recurring.createdToast': 'Đã tạo lịch giao dịch định kỳ.',
+  'recurring.updatedToast': 'Đã cập nhật lịch giao dịch định kỳ.',
+  'recurring.pausedToast': 'Đã tạm dừng lịch định kỳ.',
+  'recurring.resumedToast': 'Đã tiếp tục lịch định kỳ.',
+  'recurring.deletedToast': 'Đã xóa lịch giao dịch định kỳ.',
+  'recurring.saveError': 'Không thể lưu lịch giao dịch định kỳ.',
+  'recurring.deleteError': 'Không thể xóa lịch giao dịch định kỳ.',
+  'recurring.deleteConfirmTitle': 'Xóa lịch giao dịch định kỳ?',
+  'recurring.deleteConfirmDesc':
+    'Thao tác này sẽ dừng các giao dịch tự động trong tương lai. Các giao dịch đã ghi nhận trước đó vẫn được giữ nguyên.',
 };

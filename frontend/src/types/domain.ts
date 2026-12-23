@@ -16,9 +16,46 @@ export type BudgetAlertLevel = 'WARNING' | 'EXCEEDED';
 
 export type AnalyticsPeriod = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
 
+export type RecurringFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
+
+export type SecurityAuditEventType =
+  | 'LOGIN_SUCCESS'
+  | 'LOGIN_FAILED'
+  | 'ACCOUNT_LOCKED'
+  | 'LOGOUT'
+  | 'SESSION_REVOKED'
+  | 'PASSWORD_CHANGED'
+  | 'EMAIL_VERIFIED'
+  | 'PASSWORD_RESET_REQUESTED'
+  | 'PASSWORD_RESET_COMPLETED'
+  | 'ADMIN_USER_DISABLED'
+  | 'ADMIN_USER_ENABLED'
+  | 'ADMIN_USER_UNLOCKED'
+  | 'ADMIN_USER_DELETED'
+  | 'ADMIN_USER_RESTORED'
+  | 'SEPAY_WEBHOOK_AUTH_FAILED';
+
 export type UserRole = 'USER' | 'ADMIN' | 'ROLE_USER' | 'ROLE_ADMIN';
 
 export type SortDirection = 'asc' | 'desc' | 'ASC' | 'DESC';
+
+export interface MessageResponse {
+  message: string;
+}
+
+export interface VerifyEmailRequest {
+  token: string;
+}
+
+export interface EmailRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  token: string;
+  newPassword: string;
+  confirmPassword: string;
+}
 
 // ---------------------------------------------------------------------------
 // Auth Sessions & User Profile
@@ -445,4 +482,82 @@ export interface AdminCategoriesQueryParams {
 export interface SeedCategoriesResponse {
   message: string;
   count: number;
+}
+
+export interface SecurityAuditLog {
+  id: number;
+  userId: number | null;
+  actorUserId: number | null;
+  eventType: SecurityAuditEventType;
+  ipAddress: string | null;
+  userAgent: string | null;
+  details: string | null;
+  createdAt: string;
+}
+
+export interface AdminAuditLogsQueryParams {
+  userId?: number;
+  eventType?: SecurityAuditEventType;
+  page?: number;
+  size?: number;
+}
+
+// ---------------------------------------------------------------------------
+// Recurring Transactions
+// ---------------------------------------------------------------------------
+
+export interface RecurringTransaction {
+  id: number;
+  userId: number;
+  accountId: number;
+  accountName: string;
+  categoryId: number;
+  categoryName: string;
+  categoryType: CategoryType;
+  amount: MoneyAmount;
+  currencyCode: string;
+  merchant: string | null;
+  location: string | null;
+  description: string | null;
+  frequency: RecurringFrequency;
+  startDate: string;
+  endDate: string | null;
+  nextExecutionDate: string;
+  lastExecutedDate: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RecurringTransactionQueryParams {
+  isActive?: boolean;
+}
+
+export interface CreateRecurringTransactionRequest {
+  accountId: number;
+  categoryId: number;
+  amount: MoneyAmount;
+  currencyCode?: string;
+  merchant?: string;
+  location?: string;
+  description?: string;
+  frequency: RecurringFrequency;
+  startDate?: string;
+  endDate?: string;
+  isActive?: boolean;
+}
+
+export interface UpdateRecurringTransactionRequest {
+  accountId?: number;
+  categoryId: number;
+  amount: MoneyAmount;
+  currencyCode?: string;
+  merchant?: string;
+  location?: string;
+  description?: string;
+  frequency: RecurringFrequency;
+  startDate?: string;
+  endDate?: string;
+  nextExecutionDate?: string;
+  isActive?: boolean;
 }

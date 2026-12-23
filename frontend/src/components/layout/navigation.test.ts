@@ -9,14 +9,14 @@ import {
 } from './navigation.ts';
 
 describe('navigation', () => {
-  it('returns the 6 standard nav items for regular users', () => {
+  it('returns the 7 standard nav items for regular users', () => {
     const items = getVisibleNavItems({
       id: 1,
       email: 'user@example.com',
       role: 'ROLE_USER',
     });
     assert.equal(items.length, NAV_ITEMS.length);
-    assert.equal(items.length, 6);
+    assert.equal(items.length, 7);
     assert.equal(
       items.some((item) => item.to === ADMIN_NAV_ITEM.to),
       false,
@@ -29,7 +29,7 @@ describe('navigation', () => {
       email: 'admin@example.com',
       role: 'ROLE_ADMIN',
     });
-    assert.equal(items.length, 7);
+    assert.equal(items.length, 8);
     assert.equal(items[items.length - 1]?.to, '/admin');
     assert.equal(items[items.length - 1]?.label, 'Admin');
   });
@@ -40,6 +40,7 @@ describe('navigation', () => {
     assert.equal(getPageTitle('/transactions/123'), 'Transactions');
     assert.equal(getPageTitle('/accounts'), 'Accounts');
     assert.equal(getPageTitle('/budgets'), 'Budgets');
+    assert.equal(getPageTitle('/recurring'), 'Recurring');
     assert.equal(getPageTitle('/categories'), 'Categories');
     assert.equal(getPageTitle('/settings'), 'Settings');
     assert.equal(getPageTitle('/admin'), 'Admin Console');

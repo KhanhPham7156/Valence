@@ -1,13 +1,21 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { Shield, Tags, Users, Wallet, type LucideIcon } from 'lucide-react';
+import {
+  ScrollText,
+  Shield,
+  Tags,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
 import { Badge, Card } from '@/components/ui';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { AdminAccountsTab } from '../components/AdminAccountsTab';
+import { AdminAuditLogsTab } from '../components/AdminAuditLogsTab';
 import { AdminCategoriesTab } from '../components/AdminCategoriesTab';
 import { AdminUsersTab } from '../components/AdminUsersTab';
 
-type AdminTabId = 'users' | 'accounts' | 'categories';
+type AdminTabId = 'users' | 'accounts' | 'categories' | 'auditLogs';
 
 interface AdminTabDef {
   id: AdminTabId;
@@ -19,6 +27,7 @@ const ADMIN_TABS: readonly AdminTabDef[] = [
   { id: 'users', labelKey: 'admin.tabUsers', icon: Users },
   { id: 'accounts', labelKey: 'admin.tabAccounts', icon: Wallet },
   { id: 'categories', labelKey: 'admin.tabCategories', icon: Tags },
+  { id: 'auditLogs', labelKey: 'admin.tabAuditLogs', icon: ScrollText },
 ];
 
 export function AdminPage() {
@@ -119,6 +128,7 @@ export function AdminPage() {
         {activeTab === 'users' && <AdminUsersTab />}
         {activeTab === 'accounts' && <AdminAccountsTab />}
         {activeTab === 'categories' && <AdminCategoriesTab />}
+        {activeTab === 'auditLogs' && <AdminAuditLogsTab />}
       </div>
     </section>
   );

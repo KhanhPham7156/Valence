@@ -27,6 +27,7 @@ import {
 } from '@/components/ui';
 import { ENV } from '@/constants/env';
 import { Radii, Spacing, Typography } from '@/constants/theme';
+import { authApi } from '@/features/auth/api/authApi';
 import {
   CURRENCY_OPTIONS,
   LANGUAGE_OPTIONS,
@@ -92,6 +93,7 @@ export default function EditProfileScreen() {
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const [activePicker, setActivePicker] = useState<ActivePicker>(null);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  const [isResendingVerification, setIsResendingVerification] = useState(false);
 
   const formValues = useMemo(
     () =>
@@ -225,6 +227,25 @@ export default function EditProfileScreen() {
       setAvatarError(
         normalized.message || t('settings.profile.avatarRemoveError'),
       );
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!user?.email || isResendingVerification) return;
+    setIsResendingVerification(true);
+    try {
+      const response = await authApi.resendVerification({ email: user.email });
+      toast.success(
+        response?.message?.trim() ||
+          t('settings.profile.verificationSentToast'),
+      );
+    } catch (error) {
+      const normalized = normalizeApiError(error);
+      toast.error(
+        normalized.message || t('settings.profile.verificationSendError'),
+      );
+    } finally {
+      setIsResendingVerification(false);
     }
   };
 
@@ -433,6 +454,50 @@ export default function EditProfileScreen() {
                 ) : null}
               </View>
             </Card>
+
+            {user.emailVerified === false ? (
+              <View
+                accessibilityRole="alert"
+                style={[
+                  styles.warningBanner,
+                  {
+                    backgroundColor: theme.warningSubtle,
+                    borderColor: theme.warning,
+                  },
+                ]}
+              >
+                <View style={styles.warningHeaderRow}>
+                  <Ionicons
+                    name="mail-unread-outline"
+                    size={18}
+                    color={theme.warning}
+                  />
+                  <Text
+                    style={[styles.warningTitle, { color: theme.warning }]}
+                  >
+                    {t('settings.profile.unverifiedBannerTitle')}
+                  </Text>
+                </View>
+                <Text
+                  style={[styles.warningDesc, { color: theme.textSecondary }]}
+                >
+                  {t('settings.profile.unverifiedBannerDesc')}
+                </Text>
+                <View style={styles.warningActionRow}>
+                  <Button
+                    title={t('settings.profile.resendVerification')}
+                    loadingTitle={t('settings.profile.resendingVerification')}
+                    variant="secondary"
+                    size="sm"
+                    loading={isResendingVerification}
+                    disabled={isResendingVerification}
+                    onPress={() => {
+                      void handleResendVerification();
+                    }}
+                  />
+                </View>
+              </View>
+            ) : null}
 
             {apiError ? (
               <View
@@ -794,6 +859,29 @@ const styles = StyleSheet.create({
   },
   avatarHint: {
     fontSize: Typography.scale.xs.fontSize,
+  },
+  warningBanner: {
+    padding: Spacing.md,
+    borderRadius: Radii.lg,
+    borderWidth: 1,
+    gap: Spacing.xs + 2,
+  },
+  warningHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs + 2,
+  },
+  warningTitle: {
+    fontSize: Typography.scale.base.fontSize,
+    fontWeight: Typography.weights.semibold,
+  },
+  warningDesc: {
+    fontSize: Typography.scale.sm.fontSize,
+    lineHeight: Typography.scale.sm.lineHeight,
+  },
+  warningActionRow: {
+    flexDirection: 'row',
+    paddingTop: Spacing.xs,
   },
   errorBanner: {
     flexDirection: 'row',

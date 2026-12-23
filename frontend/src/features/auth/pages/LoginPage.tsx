@@ -170,6 +170,21 @@ export function LoginPage() {
               {...register('password')}
             />
 
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <Link
+                to="/verify-email"
+                className="font-medium text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                {t('auth.verifyEmailLink')}
+              </Link>
+              <Link
+                to="/forgot-password"
+                className="font-semibold text-transfer hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                {t('auth.forgotPasswordLink')}
+              </Link>
+            </div>
+
             <Button
               type="submit"
               variant="primary"
