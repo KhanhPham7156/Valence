@@ -51,11 +51,18 @@ services:
       retries: 3
       start_period: 40s
     environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-finance_tracker}
       DB_USERNAME: ${DB_USERNAME:-postgres}
       DB_PASSWORD: ${DB_PASSWORD:-postgres}
       JWT_SECRET: ${JWT_SECRET:-change-this-to-a-secure-256-bit-secret-key-in-production}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-900000}
+      LOCKOUT_MAX_FAILED_ATTEMPTS: ${LOCKOUT_MAX_FAILED_ATTEMPTS:-5}
+      LOCKOUT_DURATION_MINUTES: ${LOCKOUT_DURATION_MINUTES:-15}
+      MAIL_PROVIDER: ${MAIL_PROVIDER:-noop}
+      MAIL_FROM: ${MAIL_FROM:-Valence <no-reply@valenceapp.dev>}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-https://valenceapp.dev}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
       SEPAY_ENABLED: ${SEPAY_ENABLED:-false}
       SEPAY_WEBHOOK_AUTH_MODE: ${SEPAY_WEBHOOK_AUTH_MODE:-HMAC}
       SEPAY_WEBHOOK_SECRET: ${SEPAY_WEBHOOK_SECRET:-}
