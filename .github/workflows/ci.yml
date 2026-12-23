@@ -519,8 +519,8 @@ jobs:
           echo "Deploying ${NEW_IMAGE} from ${APP_DIR}..."
           cd "$APP_DIR"
           git fetch origin main
-          git checkout main
-          git pull --ff-only origin main
+          git checkout -f main
+          git reset --hard origin/main
 
           APP_PORT="$(grep -E '^APP_PORT=' .env 2>/dev/null | tail -n 1 | cut -d '=' -f2- | tr -d "\"'\r " || true)"
           APP_PORT="${APP_PORT:-8080}"
