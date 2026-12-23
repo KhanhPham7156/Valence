@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { RouterProvider } from 'react-router-dom';
 import { AppProviders } from '@/app/providers';
 import { router } from '@/app/router';
+import { refreshAccessToken } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/authStore';
 import { useLanguageStore } from '@/stores/languageStore';
 
@@ -13,6 +14,16 @@ export function App() {
   useEffect(() => {
     initLanguage();
   }, [initLanguage]);
+
+  useEffect(() => {
+    const { hasSession, accessToken, setHydrating } = useAuthStore.getState();
+    if (hasSession && !accessToken) {
+      setHydrating(true);
+      void refreshAccessToken().finally(() => {
+        useAuthStore.getState().setHydrating(false);
+      });
+    }
+  }, []);
 
   useEffect(() => {
     if (userLanguage) {

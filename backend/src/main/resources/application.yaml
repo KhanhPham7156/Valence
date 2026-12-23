@@ -48,10 +48,22 @@ spring:
 
 server:
   port: 8080
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      remote-ip-header: X-Forwarded-For
+      protocol-header: X-Forwarded-Proto
+      internal-proxies: ${TRUSTED_PROXIES:127\.0\.0\.1|::1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}}
   compression:
     enabled: true
     min-response-size: 1024
     mime-types: application/json,text/plain,text/html
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
 
 management:
   endpoint:
@@ -65,12 +77,24 @@ management:
         include: health
 
 app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:https://valenceapp.dev,http://localhost:5173,http://localhost:8081}
   jwt:
     secret: ${JWT_SECRET}
-    expiration-ms: ${JWT_EXPIRATION:900000} 
-    refresh-expiration-ms: 604800000 
+    allow-default-secret: ${JWT_ALLOW_DEFAULT_SECRET:true}
+    expiration-ms: ${JWT_EXPIRATION:900000}
+    refresh-expiration-ms: 604800000
+    cookie:
+      name: ${AUTH_COOKIE_NAME:refresh_token}
+      path: ${AUTH_COOKIE_PATH:/api/v1/auth}
+      domain: ${AUTH_COOKIE_DOMAIN:}
+      secure: ${AUTH_COOKIE_SECURE:false}
+      same-site: ${AUTH_COOKIE_SAME_SITE:Lax}
+      max-age-seconds: ${AUTH_COOKIE_MAX_AGE_SECONDS:604800}
   rate-limiting:
     enabled: true
+    max-entries-per-bucket-type: ${RATE_LIMIT_MAX_ENTRIES:10000}
+    bucket-idle-ttl-minutes: ${RATE_LIMIT_IDLE_TTL_MINUTES:30}
     login:
       capacity: 5
       duration-seconds: 60
@@ -100,3 +124,15 @@ app:
   storage:
     avatar-dir: ${AVATAR_UPLOAD_DIR:./uploads/avatars}
     avatar-max-bytes: ${AVATAR_MAX_BYTES:2097152}
+  security:
+    lockout:
+      max-failed-attempts: ${LOCKOUT_MAX_FAILED_ATTEMPTS:5}
+      duration-minutes: ${LOCKOUT_DURATION_MINUTES:15}
+  mail:
+    provider: ${MAIL_PROVIDER:noop}
+    from: ${MAIL_FROM:Valence <no-reply@valenceapp.dev>}
+    frontend-base-url: ${FRONTEND_BASE_URL:https://valenceapp.dev}
+    resend-api-key: ${RESEND_API_KEY:}
+    resend-base-url: ${RESEND_BASE_URL:https://api.resend.com}
+    verification-token-ttl-minutes: ${MAIL_VERIFICATION_TTL_MINUTES:1440}
+    password-reset-token-ttl-minutes: ${MAIL_RESET_TTL_MINUTES:30}

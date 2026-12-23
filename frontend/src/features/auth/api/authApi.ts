@@ -21,7 +21,7 @@ export interface RegisterPayload {
 export interface AuthTokenResponse {
   tokenType?: string;
   accessToken: string;
-  refreshToken: string;
+  refreshToken?: string | null;
   user: AuthUser;
 }
 
@@ -37,8 +37,8 @@ export const authApi = {
     const { data } = await apiClient.post<AuthUser>('/auth/register', payload);
     return data;
   },
-  logout: async (refreshToken: string): Promise<void> => {
-    await apiClient.post('/auth/logout', { refreshToken });
+  logout: async (refreshToken?: string | null): Promise<void> => {
+    await apiClient.post('/auth/logout', refreshToken ? { refreshToken } : {});
   },
   getSessions: async (): Promise<Session[]> => {
     const { data } = await apiClient.get<Session[]>('/auth/sessions');

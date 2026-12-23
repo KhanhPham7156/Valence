@@ -1,5 +1,7 @@
 package com.khanhpham.financetracker.service.impl;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.khanhpham.financetracker.config.RateLimitConfig;
 import com.khanhpham.financetracker.service.RateLimiterService;
 import io.github.bucket4j.Bandwidth;
@@ -8,22 +10,35 @@ import io.github.bucket4j.ConsumptionProbe;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class RateLimiterServiceImpl implements RateLimiterService {
 
     private final RateLimitConfig rateLimitConfig;
-    private final Map<String, Bucket> loginBuckets = new ConcurrentHashMap<>();
-    private final Map<String, Bucket> registerBuckets = new ConcurrentHashMap<>();
-    private final Map<String, Bucket> authBuckets = new ConcurrentHashMap<>();
-    private final Map<String, Bucket> apiBuckets = new ConcurrentHashMap<>();
-    private final Map<String, Bucket> adminBuckets = new ConcurrentHashMap<>();
-    private final Map<String, Bucket> webhookBuckets = new ConcurrentHashMap<>();
+    private final Cache<String, Bucket> loginBuckets;
+    private final Cache<String, Bucket> registerBuckets;
+    private final Cache<String, Bucket> authBuckets;
+    private final Cache<String, Bucket> apiBuckets;
+    private final Cache<String, Bucket> adminBuckets;
+    private final Cache<String, Bucket> webhookBuckets;
 
     public RateLimiterServiceImpl(RateLimitConfig rateLimitConfig) {
         this.rateLimitConfig = rateLimitConfig;
+        this.loginBuckets = buildCache(rateLimitConfig);
+        this.registerBuckets = buildCache(rateLimitConfig);
+        this.authBuckets = buildCache(rateLimitConfig);
+        this.apiBuckets = buildCache(rateLimitConfig);
+        this.adminBuckets = buildCache(rateLimitConfig);
+        this.webhookBuckets = buildCache(rateLimitConfig);
+    }
+
+    private Cache<String, Bucket> buildCache(RateLimitConfig config) {
+        long maxSize = Math.max(1L, config.getMaxEntriesPerBucketType());
+        long ttlMinutes = Math.max(1L, config.getBucketIdleTtlMinutes());
+        return Caffeine.newBuilder()
+                .maximumSize(maxSize)
+                .expireAfterAccess(Duration.ofMinutes(ttlMinutes))
+                .build();
     }
 
     @Override
@@ -42,7 +57,7 @@ public class RateLimiterServiceImpl implements RateLimiterService {
             case WEBHOOK -> rateLimitConfig.getWebhook();
         };
 
-        Map<String, Bucket> bucketMap = switch (type) {
+        Cache<String, Bucket> bucketCache = switch (type) {
             case LOGIN -> loginBuckets;
             case REGISTER -> registerBuckets;
             case AUTH -> authBuckets;
@@ -51,7 +66,7 @@ public class RateLimiterServiceImpl implements RateLimiterService {
             case WEBHOOK -> webhookBuckets;
         };
 
-        Bucket bucket = bucketMap.computeIfAbsent(key, k -> createNewBucket(limitProps));
+        Bucket bucket = bucketCache.get(key, k -> createNewBucket(limitProps));
         ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
 
         return new RateLimitResult(
@@ -75,11 +90,11 @@ public class RateLimiterServiceImpl implements RateLimiterService {
 
     @Override
     public void clearBuckets() {
-        loginBuckets.clear();
-        registerBuckets.clear();
-        authBuckets.clear();
-        apiBuckets.clear();
-        adminBuckets.clear();
-        webhookBuckets.clear();
+        loginBuckets.invalidateAll();
+        registerBuckets.invalidateAll();
+        authBuckets.invalidateAll();
+        apiBuckets.invalidateAll();
+        adminBuckets.invalidateAll();
+        webhookBuckets.invalidateAll();
     }
 }

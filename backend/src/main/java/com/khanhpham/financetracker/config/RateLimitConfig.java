@@ -12,6 +12,8 @@ import org.springframework.context.annotation.Configuration;
 public class RateLimitConfig {
 
     private boolean enabled = true;
+    private long maxEntriesPerBucketType = 10_000L;
+    private long bucketIdleTtlMinutes = 30L;
     private LimitProperties login = new LimitProperties(5, 60);
     private LimitProperties register = new LimitProperties(3, 60);
     private LimitProperties auth = new LimitProperties(10, 60);

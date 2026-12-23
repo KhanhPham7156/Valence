@@ -15,9 +15,10 @@ Base URL: `/api/v1` — Organized by phase to align 1:1 with [`docs/reference/ro
 | POST | `/api/v1/auth/logout` | Revoke refresh token and logout | ✅ Implemented |
 | GET | `/api/v1/auth/sessions` | List active login sessions/devices for current user | ✅ Implemented |
 | DELETE | `/api/v1/auth/sessions/{id}` | Revoke a specific active login session/device | ✅ Implemented |
-| POST | `/api/v1/auth/forgot-password` | Request password reset token via email | ⏳ Planned |
-| POST | `/api/v1/auth/reset-password` | Reset password using reset token | ⏳ Planned |
-| POST | `/api/v1/auth/verify-email` | Verify user email ownership (`email_verified = true`) | ⏳ Planned |
+| POST | `/api/v1/auth/forgot-password` | Request password reset token via email (Resend HTTP API / noop) | ✅ Implemented |
+| POST | `/api/v1/auth/reset-password` | Reset password using reset token & revoke all active refresh tokens | ✅ Implemented |
+| POST | `/api/v1/auth/verify-email` | Verify user email ownership (`email_verified = true`) | ✅ Implemented |
+| POST | `/api/v1/auth/resend-verification` | Resend email verification link (anti-enumeration response) | ✅ Implemented |
 
 ### Users / Profile (`/api/v1/users`)
 | Method | Endpoint | Description | Status |
@@ -34,7 +35,9 @@ Base URL: `/api/v1` — Organized by phase to align 1:1 with [`docs/reference/ro
 |---|---|---|---|
 | GET | `/api/v1/admin/users` | List all system users | ✅ Implemented |
 | PUT | `/api/v1/admin/users/{id}/disable` | Disable user account and revoke all active refresh tokens | ✅ Implemented |
-| PUT | `/api/v1/admin/users/{id}/enable` | Enable a disabled user account | ✅ Implemented |
+| PUT | `/api/v1/admin/users/{id}/enable` | Enable a disabled user account (also clears lockout) | ✅ Implemented |
+| PUT | `/api/v1/admin/users/{id}/unlock` | Unlock a temporarily locked user account | ✅ Implemented |
+| GET | `/api/v1/admin/audit-logs` | Paginated security audit logs (filterable by `userId`, `eventType`) | ✅ Implemented |
 | DELETE | `/api/v1/admin/users/{id}` | Soft delete user account and revoke refresh tokens | ✅ Implemented |
 | PUT | `/api/v1/admin/users/{id}/restore` | Restore soft-deleted user account | ✅ Implemented |
 

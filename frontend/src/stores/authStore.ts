@@ -46,8 +46,11 @@ interface AuthState {
   refreshToken: string | null;
   user: AuthUser | null;
   isAuthenticated: boolean;
-  setTokens: (accessToken: string, refreshToken: string) => void;
+  hasSession: boolean;
+  isHydrating: boolean;
+  setTokens: (accessToken: string, refreshToken?: string | null) => void;
   setUser: (user: AuthUser | null) => void;
+  setHydrating: (isHydrating: boolean) => void;
   logout: () => void;
 }
 
@@ -58,23 +61,35 @@ export const useAuthStore = create<AuthState>()(
       refreshToken: null,
       user: null,
       isAuthenticated: false,
-      setTokens: (accessToken, refreshToken) =>
+      hasSession: false,
+      isHydrating: false,
+      setTokens: (accessToken, refreshToken = null) =>
         set({
           accessToken,
           refreshToken,
           isAuthenticated: true,
+          hasSession: true,
         }),
       setUser: (user) => set({ user }),
+      setHydrating: (isHydrating) => set({ isHydrating }),
       logout: () =>
         set({
           accessToken: null,
           refreshToken: null,
           user: null,
           isAuthenticated: false,
+          hasSession: false,
+          isHydrating: false,
         }),
     }),
     {
       name: 'finance-tracker-auth',
+      // Never persist accessToken or refreshToken to localStorage (XSS hardening).
+      // Refresh tokens are managed via HttpOnly cookies for web clients.
+      partialize: (state) => ({
+        user: state.user,
+        hasSession: state.hasSession,
+      }),
     },
   ),
 );

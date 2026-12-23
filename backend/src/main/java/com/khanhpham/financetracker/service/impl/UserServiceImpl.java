@@ -5,8 +5,10 @@ import com.khanhpham.financetracker.dto.request.ChangePasswordRequest;
 import com.khanhpham.financetracker.dto.request.UserUpdateRequest;
 import com.khanhpham.financetracker.dto.response.UserResponse;
 import com.khanhpham.financetracker.model.Users;
+import com.khanhpham.financetracker.model.enums.SecurityAuditEventType;
 import com.khanhpham.financetracker.repository.UsersRepository;
 import com.khanhpham.financetracker.service.AvatarStorageService;
+import com.khanhpham.financetracker.service.SecurityAuditService;
 import com.khanhpham.financetracker.service.UserService;
 import com.khanhpham.financetracker.util.UserMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +26,9 @@ public class UserServiceImpl implements UserService {
     private final UsersRepository usersRepository;
     private final PasswordEncoder passwordEncoder;
     private final AvatarStorageService avatarStorageService;
+
+    @Autowired(required = false)
+    private SecurityAuditService securityAuditService;
 
     @Autowired
     public UserServiceImpl(
@@ -88,6 +93,9 @@ public class UserServiceImpl implements UserService {
 
         user.setPassword(passwordEncoder.encode(changePasswordRequest.getNewPassword()));
         user = usersRepository.save(user);
+        if (securityAuditService != null) {
+            securityAuditService.recordEvent(user.getId(), user.getId(), SecurityAuditEventType.PASSWORD_CHANGED, null, null, "User changed password");
+        }
 
         return UserMapper.mapToUserResponse(user);
     }
