@@ -160,6 +160,11 @@ Base URL: `/api/v1` — Organized by phase to align 1:1 with [`docs/reference/ro
 
 - **DTO Enforce:** All endpoints return DTOs — JPA entities are never exposed directly.
 - **Security:** Authenticated endpoints require header `Authorization: Bearer <JWT_ACCESS_TOKEN>`.
+- **Idempotency (`Idempotency-Key`):** Authenticated mutating requests (`POST`, `PUT`, `PATCH`, `DELETE`) under `/api/v1/**` (excluding `/api/v1/auth/**`, `/api/v1/webhooks/**`, and `multipart/*` uploads) support an optional `Idempotency-Key` header (printable ASCII, max 128 chars, scoped per user, 24h TTL).
+  - Replays return the original status/body with response header `Idempotency-Replayed: true`.
+  - Reusing a key with a different method, path, or body returns `422 Unprocessable Entity`.
+  - Concurrent duplicate requests while the first is still running return `409 Conflict`.
+  - Transient `5xx` errors automatically release the key so retries succeed.
 - **Monetary Amounts:** Serialized from `BigDecimal` — never floating point (`double`/`float`).
 - **Error Format:** Handled globally by `GlobalExceptionHandler`:
   ```json
