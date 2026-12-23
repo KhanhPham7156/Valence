@@ -1,13 +1,15 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { useAuthStore } from '@/stores/authStore';
+import { useAuthStore, type AuthUser } from '@/stores/authStore';
 import { applyIdempotencyKey } from '@/lib/idempotency';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
+    'X-Client-Type': 'web',
   },
 });
 
@@ -26,21 +28,31 @@ interface RetryableRequestConfig extends InternalAxiosRequestConfig {
 
 let refreshPromise: Promise<string | null> | null = null;
 
-async function refreshAccessToken(): Promise<string | null> {
-  const { refreshToken, setTokens, logout } = useAuthStore.getState();
-  if (!refreshToken) {
-    logout();
-    return null;
-  }
+export async function refreshAccessToken(): Promise<string | null> {
+  const { refreshToken, setTokens, setUser, logout } = useAuthStore.getState();
 
   try {
     const response = await axios.post<{
       accessToken: string;
-      refreshToken: string;
-    }>(`${API_BASE_URL}/auth/refresh`, { refreshToken });
+      refreshToken?: string | null;
+      user?: AuthUser;
+    }>(
+      `${API_BASE_URL}/auth/refresh`,
+      refreshToken ? { refreshToken } : {},
+      {
+        withCredentials: true,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Client-Type': 'web',
+        },
+      },
+    );
 
-    const { accessToken: newAccess, refreshToken: newRefresh } = response.data;
-    setTokens(newAccess, newRefresh);
+    const { accessToken: newAccess, refreshToken: newRefresh, user } = response.data;
+    setTokens(newAccess, newRefresh ?? null);
+    if (user) {
+      setUser(user);
+    }
     return newAccess;
   } catch {
     logout();

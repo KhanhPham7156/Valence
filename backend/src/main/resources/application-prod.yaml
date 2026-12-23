@@ -1,0 +1,15 @@
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:https://valenceapp.dev}
+  jwt:
+    allow-default-secret: false
+    cookie:
+      domain: ${AUTH_COOKIE_DOMAIN:.valenceapp.dev}
+      secure: ${AUTH_COOKIE_SECURE:true}
+      same-site: ${AUTH_COOKIE_SAME_SITE:Lax}

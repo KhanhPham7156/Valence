@@ -2,6 +2,7 @@ package com.khanhpham.financetracker.service;
 
 import com.khanhpham.financetracker.dto.request.LoginRequest;
 import com.khanhpham.financetracker.dto.request.RegisterRequest;
+import com.khanhpham.financetracker.dto.request.ResetPasswordRequest;
 import com.khanhpham.financetracker.dto.request.TokenRefreshRequest;
 import com.khanhpham.financetracker.dto.response.AuthResponse;
 import com.khanhpham.financetracker.dto.response.SessionResponse;
@@ -21,4 +22,12 @@ public interface AuthService {
     List<SessionResponse> getActiveSessions(String username);
 
     void revokeSession(String username, Long sessionId);
+
+    void verifyEmail(String token, String ipAddress, String userAgent);
+
+    void resendVerificationEmail(String email, String ipAddress, String userAgent);
+
+    void requestPasswordReset(String email, String ipAddress, String userAgent);
+
+    void resetPassword(ResetPasswordRequest request, String ipAddress, String userAgent);
 }

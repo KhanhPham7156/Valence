@@ -24,6 +24,19 @@ import java.util.Map;
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(AccountLockedException.class)
+    public ResponseEntity<ApiException> handleAccountLockedException(AccountLockedException ex, WebRequest request) {
+        log.warn("Account locked: {}", ex.getMessage());
+        ApiException apiException = ApiException.builder()
+                .timestamp(LocalDateTime.now())
+                .status(HttpStatus.LOCKED.value())
+                .error(HttpStatus.LOCKED.getReasonPhrase())
+                .message(ex.getMessage())
+                .path(request.getDescription(false).replace("uri=", ""))
+                .build();
+        return new ResponseEntity<>(apiException, HttpStatus.LOCKED);
+    }
+
     @ExceptionHandler({DisabledException.class, UserDisabledException.class})
     public ResponseEntity<ApiException> handleDisabledException(Exception ex, WebRequest request) {
         log.warn("Account disabled: {}", ex.getMessage());

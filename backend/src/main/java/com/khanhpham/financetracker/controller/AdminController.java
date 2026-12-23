@@ -1,9 +1,14 @@
 package com.khanhpham.financetracker.controller;
 
 import com.khanhpham.financetracker.dto.response.AccountResponse;
+import com.khanhpham.financetracker.dto.response.SecurityAuditLogResponse;
 import com.khanhpham.financetracker.dto.response.UserResponse;
+import com.khanhpham.financetracker.model.enums.SecurityAuditEventType;
 import com.khanhpham.financetracker.service.AdminService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -45,6 +50,20 @@ public class AdminController {
     public ResponseEntity<Void> enableUser(@PathVariable long id) {
         adminService.enableUser(id);
         return ResponseEntity.ok().build();
+    }
+
+    @PutMapping("/users/{id}/unlock")
+    public ResponseEntity<Void> unlockUser(@PathVariable long id) {
+        adminService.unlockUser(id);
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/audit-logs")
+    public ResponseEntity<Page<SecurityAuditLogResponse>> getAuditLogs(
+            @RequestParam(required = false) Long userId,
+            @RequestParam(required = false) SecurityAuditEventType eventType,
+            @PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(adminService.getAuditLogs(userId, eventType, pageable));
     }
 
     @DeleteMapping("/users/{id}")

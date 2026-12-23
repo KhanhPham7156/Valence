@@ -16,9 +16,11 @@ import com.khanhpham.financetracker.model.Categories;
 import com.khanhpham.financetracker.model.Transactions;
 import com.khanhpham.financetracker.model.enums.BankProvider;
 import com.khanhpham.financetracker.model.enums.CategoryType;
+import com.khanhpham.financetracker.model.enums.SecurityAuditEventType;
 import com.khanhpham.financetracker.repository.BankAccountMappingsRepository;
 import com.khanhpham.financetracker.repository.CategoriesRepository;
 import com.khanhpham.financetracker.repository.TransactionsRepository;
+import com.khanhpham.financetracker.service.SecurityAuditService;
 import com.khanhpham.financetracker.service.SepayWebhookService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -65,6 +67,9 @@ public class SepayWebhookServiceImpl implements SepayWebhookService {
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
     private final ObjectMapper objectMapper;
+
+    @Autowired(required = false)
+    private SecurityAuditService securityAuditService;
 
     @Autowired
     public SepayWebhookServiceImpl(
@@ -121,7 +126,14 @@ public class SepayWebhookServiceImpl implements SepayWebhookService {
         }
 
         byte[] bodyBytes = rawBody != null ? rawBody : new byte[0];
-        verifyAuthentication(bodyBytes, signatureHeader, timestampHeader, authorizationHeader);
+        try {
+            verifyAuthentication(bodyBytes, signatureHeader, timestampHeader, authorizationHeader);
+        } catch (SepayWebhookAuthException ex) {
+            if (securityAuditService != null) {
+                securityAuditService.recordEvent(null, null, SecurityAuditEventType.SEPAY_WEBHOOK_AUTH_FAILED, null, null, ex.getMessage());
+            }
+            throw ex;
+        }
 
         SepayWebhookPayload payload = parsePayload(bodyBytes);
         if (payload == null || payload.id() == null || !StringUtils.hasText(payload.accountNumber())) {
