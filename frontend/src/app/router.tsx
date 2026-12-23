@@ -18,7 +18,23 @@ const RegisterPage = lazy(() =>
     default: m.RegisterPage,
   })),
 );
+const ForgotPasswordPage = lazy(() =>
+  import('@/features/auth/pages/ForgotPasswordPage').then((m) => ({
+    default: m.ForgotPasswordPage,
+  })),
+);
+const ResetPasswordPage = lazy(() =>
+  import('@/features/auth/pages/ResetPasswordPage').then((m) => ({
+    default: m.ResetPasswordPage,
+  })),
+);
+const VerifyEmailPage = lazy(() =>
+  import('@/features/auth/pages/VerifyEmailPage').then((m) => ({
+    default: m.VerifyEmailPage,
+  })),
+);
 const BudgetsPage = lazy(routeLoaders['/budgets']);
+const RecurringPage = lazy(routeLoaders['/recurring']);
 const CategoriesPage = lazy(routeLoaders['/categories']);
 const DashboardPage = lazy(routeLoaders['/']);
 const SettingsPage = lazy(routeLoaders['/settings']);
@@ -52,6 +68,18 @@ export const router = createBrowserRouter([
     element: withSuspense(<RegisterPage />),
   },
   {
+    path: '/forgot-password',
+    element: withSuspense(<ForgotPasswordPage />),
+  },
+  {
+    path: '/reset-password',
+    element: withSuspense(<ResetPasswordPage />),
+  },
+  {
+    path: '/verify-email',
+    element: withSuspense(<VerifyEmailPage />),
+  },
+  {
     element: <ProtectedRoute />,
     children: [
       {
@@ -61,6 +89,7 @@ export const router = createBrowserRouter([
           { path: '/transactions', element: withSuspense(<TransactionsPage />) },
           { path: '/accounts', element: withSuspense(<AccountsPage />) },
           { path: '/budgets', element: withSuspense(<BudgetsPage />) },
+          { path: '/recurring', element: withSuspense(<RecurringPage />) },
           { path: '/categories', element: withSuspense(<CategoriesPage />) },
           { path: '/settings', element: withSuspense(<SettingsPage />) },
           {

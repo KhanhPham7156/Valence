@@ -3,9 +3,13 @@ import { describe, it } from 'node:test';
 
 import {
   extractApiErrorMessage,
+  forgotPasswordSchema,
   getSafeRedirectPath,
   loginSchema,
   registerSchema,
+  resendVerificationSchema,
+  resetPasswordSchema,
+  verifyEmailSchema,
 } from './authSchemas.ts';
 
 describe('loginSchema', () => {
@@ -135,6 +139,84 @@ describe('getSafeRedirectPath', () => {
     assert.equal(getSafeRedirectPath('//evil.example'), '/');
     assert.equal(getSafeRedirectPath('/login'), '/');
     assert.equal(getSafeRedirectPath('/register'), '/');
+    assert.equal(getSafeRedirectPath('/forgot-password'), '/');
+    assert.equal(getSafeRedirectPath('/reset-password'), '/');
+    assert.equal(getSafeRedirectPath('/verify-email'), '/');
     assert.equal(getSafeRedirectPath(undefined), '/');
+  });
+});
+
+describe('forgotPasswordSchema & resendVerificationSchema', () => {
+  it('accepts valid email and trims whitespace', () => {
+    const res1 = forgotPasswordSchema.safeParse({ email: '  alice@example.com  ' });
+    assert.equal(res1.success, true);
+    if (res1.success) {
+      assert.equal(res1.data.email, 'alice@example.com');
+    }
+
+    const res2 = resendVerificationSchema.safeParse({ email: 'bob@example.com' });
+    assert.equal(res2.success, true);
+  });
+
+  it('rejects blank or invalid email', () => {
+    assert.equal(forgotPasswordSchema.safeParse({ email: '' }).success, false);
+    assert.equal(forgotPasswordSchema.safeParse({ email: 'not-an-email' }).success, false);
+    assert.equal(resendVerificationSchema.safeParse({ email: 'bad' }).success, false);
+  });
+});
+
+describe('verifyEmailSchema', () => {
+  it('accepts non-empty token and trims whitespace', () => {
+    const res = verifyEmailSchema.safeParse({ token: '  abc123token  ' });
+    assert.equal(res.success, true);
+    if (res.success) {
+      assert.equal(res.data.token, 'abc123token');
+    }
+  });
+
+  it('rejects blank token', () => {
+    assert.equal(verifyEmailSchema.safeParse({ token: '   ' }).success, false);
+  });
+});
+
+describe('resetPasswordSchema', () => {
+  it('accepts valid token and matching password', () => {
+    const res = resetPasswordSchema.safeParse({
+      token: '  reset-token  ',
+      newPassword: 'newPassword123',
+      confirmPassword: 'newPassword123',
+    });
+    assert.equal(res.success, true);
+    if (res.success) {
+      assert.equal(res.data.token, 'reset-token');
+    }
+  });
+
+  it('rejects blank token, short password, and mismatched confirmation', () => {
+    assert.equal(
+      resetPasswordSchema.safeParse({
+        token: '',
+        newPassword: 'password123',
+        confirmPassword: 'password123',
+      }).success,
+      false,
+    );
+    assert.equal(
+      resetPasswordSchema.safeParse({
+        token: 'tok',
+        newPassword: '12345',
+        confirmPassword: '12345',
+      }).success,
+      false,
+    );
+    const mismatch = resetPasswordSchema.safeParse({
+      token: 'tok',
+      newPassword: 'password123',
+      confirmPassword: 'password999',
+    });
+    assert.equal(mismatch.success, false);
+    if (!mismatch.success) {
+      assert.ok(mismatch.error.issues.some((i) => i.path.join('.') === 'confirmPassword'));
+    }
   });
 });

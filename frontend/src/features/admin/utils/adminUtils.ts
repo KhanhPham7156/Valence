@@ -3,7 +3,26 @@ import type {
   AdminCategory,
   AdminUser,
   CategoryType,
+  SecurityAuditEventType,
 } from '../../../types/domain.ts';
+
+export const SECURITY_AUDIT_EVENT_TYPES: readonly SecurityAuditEventType[] = [
+  'LOGIN_SUCCESS',
+  'LOGIN_FAILED',
+  'ACCOUNT_LOCKED',
+  'LOGOUT',
+  'SESSION_REVOKED',
+  'PASSWORD_CHANGED',
+  'EMAIL_VERIFIED',
+  'PASSWORD_RESET_REQUESTED',
+  'PASSWORD_RESET_COMPLETED',
+  'ADMIN_USER_DISABLED',
+  'ADMIN_USER_ENABLED',
+  'ADMIN_USER_UNLOCKED',
+  'ADMIN_USER_DELETED',
+  'ADMIN_USER_RESTORED',
+  'SEPAY_WEBHOOK_AUTH_FAILED',
+];
 
 export type AdminUserStatusFilter = 'ALL' | 'ACTIVE' | 'DISABLED';
 

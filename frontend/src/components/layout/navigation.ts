@@ -6,6 +6,7 @@ export type NavIconKey =
   | 'transactions'
   | 'accounts'
   | 'budgets'
+  | 'recurring'
   | 'categories'
   | 'settings'
   | 'admin';
@@ -53,6 +54,14 @@ export const NAV_ITEMS: readonly NavItemConfig[] = [
     heading: 'Budgets',
     headingKey: 'nav.budgets',
     icon: 'budgets',
+  },
+  {
+    to: '/recurring',
+    label: 'Recurring',
+    labelKey: 'nav.recurring',
+    heading: 'Recurring',
+    headingKey: 'nav.recurring',
+    icon: 'recurring',
   },
   {
     to: '/categories',

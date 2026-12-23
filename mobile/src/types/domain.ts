@@ -42,6 +42,24 @@ export interface TokenRefreshRequest {
   refreshToken: string;
 }
 
+export interface MessageResponse {
+  message: string;
+}
+
+export interface VerifyEmailRequest {
+  token: string;
+}
+
+export interface EmailRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  token: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
 export interface User {
   id: number;
   email: string;

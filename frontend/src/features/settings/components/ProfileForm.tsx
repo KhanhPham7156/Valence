@@ -27,6 +27,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton';
+import { authApi } from '@/features/auth/api/authApi';
 import { extractApiErrorMessage } from '@/features/auth/schemas/authSchemas';
 import { useTranslation } from '@/i18n';
 import {
@@ -173,6 +174,25 @@ export function ProfileForm() {
       setAvatarError(
         extractApiErrorMessage(error, t('settings.avatarRemoveError')),
       );
+    },
+  });
+
+  const resendVerificationMutation = useMutation({
+    mutationFn: (email: string) => authApi.resendVerification({ email }),
+    onSuccess: (response) => {
+      showToast({
+        message: response.message || t('auth.resendVerificationSent'),
+        variant: 'success',
+      });
+    },
+    onError: (error) => {
+      showToast({
+        message: extractApiErrorMessage(
+          error,
+          t('auth.resendVerificationError'),
+        ),
+        variant: 'error',
+      });
     },
   });
 
@@ -340,6 +360,35 @@ export function ProfileForm() {
           </div>
         </div>
       </CardHeader>
+
+      {!profile.emailVerified && (
+        <div
+          role="status"
+          className="mb-5 flex flex-col gap-3 rounded-lg border border-warning/40 bg-warning-subtle p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-2.5 text-sm text-foreground">
+            <AlertCircle
+              className="mt-0.5 size-4 shrink-0 text-warning"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="font-semibold">{t('settings.emailUnverifiedBannerTitle')}</p>
+              <p className="text-xs text-muted-foreground">
+                {t('settings.emailUnverifiedBannerDesc')}
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            loading={resendVerificationMutation.isPending}
+            onClick={() => resendVerificationMutation.mutate(profile.email)}
+          >
+            {t('auth.resendVerificationSubmit')}
+          </Button>
+        </div>
+      )}
 
       {/* Avatar Upload Control */}
       <div className="mb-5 rounded-lg border border-border bg-background p-4">

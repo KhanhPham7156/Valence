@@ -10,6 +10,7 @@ import {
   Menu,
   Moon,
   PiggyBank,
+  Repeat,
   Settings,
   Shield,
   Sun,
@@ -38,13 +39,14 @@ const NAV_ICON_MAP: Record<NavIconKey, LucideIcon> = {
   transactions: ArrowLeftRight,
   accounts: Wallet,
   budgets: PiggyBank,
+  recurring: Repeat,
   categories: Tags,
   settings: Settings,
   admin: Shield,
 };
 
 const OVERVIEW_PATHS = new Set(['/', '/transactions', '/accounts']);
-const PLANNING_PATHS = new Set(['/budgets', '/categories']);
+const PLANNING_PATHS = new Set(['/budgets', '/recurring', '/categories']);
 const FOOTER_PATHS = new Set(['/settings', '/admin']);
 
 function getUserInitials(name?: string, email?: string): string {

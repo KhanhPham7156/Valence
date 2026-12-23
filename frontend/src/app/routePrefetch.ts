@@ -3,6 +3,7 @@ import { accountsApi } from '@/features/accounts/api/accountsApi';
 import { budgetsApi } from '@/features/budgets/api/budgetsApi';
 import { categoriesApi } from '@/features/categories/api/categoriesApi';
 import { analyticsApi } from '@/features/dashboard/api/analyticsApi';
+import { recurringApi } from '@/features/recurring/api/recurringApi';
 import { transactionsApi } from '@/features/transactions/api/transactionsApi';
 import {
   parseTransactionSearchParams,
@@ -49,6 +50,17 @@ const ROUTE_PREFETCH_QUERIES: Record<string, readonly PrefetchQuerySpec[]> = {
       queryKey: ['categories', 'EXPENSE', true],
       queryFn: () =>
         categoriesApi.getCategories({ type: 'EXPENSE', tree: true }),
+    },
+  ],
+  '/recurring': [
+    {
+      queryKey: ['recurring-transactions'],
+      queryFn: () => recurringApi.getRecurringTransactions(),
+    },
+    { queryKey: ['accounts'], queryFn: accountsApi.getAccounts },
+    {
+      queryKey: ['categories', 'tree'],
+      queryFn: () => categoriesApi.getCategories({ tree: true }),
     },
   ],
   '/categories': [

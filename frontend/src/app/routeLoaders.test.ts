@@ -4,12 +4,13 @@ import { describe, it } from 'node:test';
 import { preloadRoute, routeLoaders } from './routeLoaders.ts';
 
 describe('routeLoaders & preloadRoute', () => {
-  it('registers loaders for all 7 protected application routes', () => {
+  it('registers loaders for all 8 protected application routes', () => {
     assert.deepEqual(Object.keys(routeLoaders).sort(), [
       '/accounts',
       '/admin',
       '/budgets',
       '/categories',
+      '/recurring',
       '/settings',
       '/transactions',
       '/',

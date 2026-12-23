@@ -21,6 +21,10 @@ export const routeLoaders = {
     import('@/features/budgets/pages/BudgetsPage').then((m) => ({
       default: m.BudgetsPage,
     })),
+  '/recurring': () =>
+    import('@/features/recurring/pages/RecurringPage').then((m) => ({
+      default: m.RecurringPage,
+    })),
   '/categories': () =>
     import('@/features/categories/pages/CategoriesPage').then((m) => ({
       default: m.CategoriesPage,

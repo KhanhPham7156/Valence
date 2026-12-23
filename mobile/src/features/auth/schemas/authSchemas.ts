@@ -55,3 +55,45 @@ export function toRegisterRequest(values: RegisterFormValues): RegisterRequest {
 
   return payload;
 }
+
+const emailField = z
+  .string()
+  .trim()
+  .min(1, 'Email is required')
+  .email('Please enter a valid email address');
+
+export const forgotPasswordSchema = z.object({
+  email: emailField,
+});
+
+export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
+
+export const resendVerificationSchema = z.object({
+  email: emailField,
+});
+
+export type ResendVerificationFormValues = z.infer<
+  typeof resendVerificationSchema
+>;
+
+export const verifyEmailSchema = z.object({
+  token: z.string().trim().min(1, 'Verification token is required'),
+});
+
+export type VerifyEmailFormValues = z.infer<typeof verifyEmailSchema>;
+
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().trim().min(1, 'Reset token is required'),
+    newPassword: z
+      .string()
+      .min(6, 'Password must be at least 6 characters')
+      .max(100, 'Password must be at most 100 characters'),
+    confirmPassword: z.string().min(1, 'Please confirm your password'),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
+
+export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;

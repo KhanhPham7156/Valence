@@ -206,6 +206,39 @@ export default function LoginScreen() {
                 />
               </View>
 
+              <View style={styles.auxLinksRow}>
+                <Link href="/(auth)/forgot-password" asChild>
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityLabel={t('auth.login.forgotPasswordLink')}
+                    hitSlop={8}
+                    style={styles.auxLinkButton}
+                  >
+                    <Text style={[styles.auxLinkText, { color: theme.transfer }]}>
+                      {t('auth.login.forgotPasswordLink')}
+                    </Text>
+                  </Pressable>
+                </Link>
+
+                <Link href="/(auth)/verify-email" asChild>
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityLabel={t('auth.login.verifyEmailLink')}
+                    hitSlop={8}
+                    style={styles.auxLinkButton}
+                  >
+                    <Text
+                      style={[
+                        styles.auxLinkText,
+                        { color: theme.mutedForeground },
+                      ]}
+                    >
+                      {t('auth.login.verifyEmailLink')}
+                    </Text>
+                  </Pressable>
+                </Link>
+              </View>
+
               <Button
                 title={t('auth.login.submit')}
                 loadingTitle={t('auth.login.submitting')}
@@ -316,6 +349,22 @@ const styles = StyleSheet.create({
   },
   fields: {
     gap: Spacing.md,
+  },
+  auxLinksRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
+  },
+  auxLinkButton: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 2,
+  },
+  auxLinkText: {
+    fontSize: Typography.scale.sm.fontSize,
+    lineHeight: Typography.scale.sm.lineHeight,
+    fontWeight: Typography.weights.medium,
   },
   submitButton: {
     marginTop: Spacing.xs,
